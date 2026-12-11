@@ -1799,6 +1799,12 @@ function CutsceneController:Play(kind, info)
 	if SkillData.ById[kind] then
 		-- Kỹ năng: chọn kịch bản theo thức (info.Form từ server, thiếu thì đọc attribute SkillCast)
 		info.Form = SkillFX.formOf(kind, info.Form, player.Character)
+		-- Cài đặt "Tắt cutscene kỹ năng": không chiếm camera, chỉ diễn hiệu ứng tại chỗ đúng thời lượng
+		if player:GetAttribute("SkipSkillCutscenes") == true then
+			self:Stop()
+			SkillFX.playInPlace(kind, info.Form, info.Surface, info.Duration or 2, info.BuffDuration)
+			return true
+		end
 	end
 	local sequence = SEQUENCES[kind .. "_" .. tostring(info.Form or 1)] or SEQUENCES[kind]
 	if not sequence then
