@@ -7,6 +7,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
 local ItemData = require(Shared.ItemData)
 local Formulas = require(Shared.Formulas)
+local Guard = require(Shared.Guard)
 local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
@@ -294,8 +295,7 @@ local function onAllocateStat(player, stat, amount)
 	if data.StatPoints <= 0 then
 		return
 	end
-	amount = if typeof(amount) == "number" and amount == amount then math.floor(amount) else 1
-	amount = math.clamp(amount, 1, data.StatPoints)
+	amount = Guard.quantity(amount, 1, data.StatPoints, 1)
 	data.StatPoints -= amount
 	data.Stats[stat] += amount
 	PlayerService:Changed(player, true)

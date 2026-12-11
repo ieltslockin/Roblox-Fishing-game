@@ -112,13 +112,16 @@ TrainingService._expire = expire
 local function onStart(player, facilityId, statA, statB)
 	local playerService = services.PlayerService
 	local data = playerService:GetData(player)
+	if not data then
+		return
+	end
+	local now = os.time()
+	expire(player, data, now)
 	local facility = facilityInfo(facilityId)
-	if not data or not facility then
+	if not facility then
 		return
 	end
 	local L = playerService:Lang(player)
-	local now = os.time()
-	expire(player, data, now)
 	if data.Training.Active then
 		notifyT(player, "Error", "Training.AlreadyActive")
 		return

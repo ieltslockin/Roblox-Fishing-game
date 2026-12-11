@@ -14,6 +14,7 @@ local Config = require(Shared.Config)
 local CraftData = require(Shared.CraftData)
 local FishData = require(Shared.FishData)
 local Formulas = require(Shared.Formulas)
+local Guard = require(Shared.Guard)
 local ItemData = require(Shared.ItemData)
 local Net = require(Shared.Net)
 
@@ -233,7 +234,13 @@ local function onGutFish(player, target)
 	if not data or not nearStation(player) then
 		return
 	end
-	if typeof(target) ~= "string" and typeof(target) ~= "number" then
+	-- "ALL", Uid của một con cá, hoặc độ hiếm (số nguyên 1–10)
+	if typeof(target) == "number" then
+		target = Guard.integer(target, 1, 10)
+		if not target then
+			return
+		end
+	elseif not Guard.isShortString(target) then
 		return
 	end
 	local derived = playerService:GetDerived(player)
@@ -299,8 +306,7 @@ local function onCraft(player, recipeId, times)
 	if not data or not recipe or not nearStation(player) then
 		return
 	end
-	times = if typeof(times) == "number" and times == times then math.floor(times) else 1
-	times = math.clamp(times, 1, MAX_CRAFT_TIMES)
+	times = Guard.quantity(times, 1, MAX_CRAFT_TIMES, 1)
 
 	-- Giảm số lần nếu không đủ nguyên liệu cho tất cả
 	local possible = times

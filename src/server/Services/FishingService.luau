@@ -20,6 +20,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
 local FishData = require(Shared.FishData)
 local Formulas = require(Shared.Formulas)
+local Guard = require(Shared.Guard)
 local ItemData = require(Shared.ItemData)
 local Net = require(Shared.Net)
 local Rarities = require(Shared.Rarities)
@@ -139,7 +140,7 @@ local function onThrowGroundBait(player, itemId)
 	if not data or not item or item.Type ~= "GroundBait" then
 		return
 	end
-	if services.CombatService:IsFighting(player) then
+	if services.CombatService:IsFighting(player) or services.CraftingService:IsBusy(player) then
 		return
 	end
 	local root = getRoot(player)
@@ -391,7 +392,11 @@ local function onCast(player)
 		end
 		return
 	end
-	if autoTokens[player] or services.CombatService:IsFighting(player) then
+	if
+		autoTokens[player]
+		or services.CombatService:IsFighting(player)
+		or services.CraftingService:IsBusy(player)
+	then
 		return
 	end
 	local root = getRoot(player)
@@ -402,15 +407,7 @@ local function onCast(player)
 end
 
 -- ===== Chạm vào mặt nước: tự rải mồi nền -> gắn mồi -> thả câu =====
-local function isFiniteVector(value)
-	return typeof(value) == "Vector3"
-		and value.X == value.X
-		and value.Y == value.Y
-		and value.Z == value.Z
-		and math.abs(value.X) < 1e6
-		and math.abs(value.Y) < 1e6
-		and math.abs(value.Z) < 1e6
-end
+local isFiniteVector = Guard.isFiniteVector
 
 -- Điểm thả câu: điểm người chơi chạm (kẹp khoảng cách ngang), không có thì phía trước mặt
 local function resolveTarget(root, target)

@@ -1,8 +1,18 @@
 -- Net: khai báo tập trung các RemoteEvent nối client <-> server.
 -- Server tạo các RemoteEvent trong ReplicatedStorage.Remotes; client chờ chúng xuất hiện.
+--
+-- BẢO MẬT (xem docs/GAME_DESIGN.md mục "Bảo mật"): mọi luật chơi chạy ở server, client chỉ gửi "ý định".
+-- Net.onServerEvent bọc mọi handler bằng 3 lớp trước khi gọi:
+--   1. Giới hạn tần suất (RateLimit): theo từng remote (số trong ClientToServer = lần/giây) + giới hạn chung.
+--   2. Lọc tham số (Guard.safeArgs): số tham số tối đa, NaN / ±vô cực, chuỗi quá dài, Instance, bảng lạ...
+--   3. pcall: lỗi trong handler không làm hỏng server.
+-- Handler vẫn phải tự kiểm giá trị cụ thể (id có tồn tại, đứng đúng chỗ, đúng trạng thái, đủ tiền...).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local Guard = require(script.Parent.Guard)
+local RateLimit = require(script.Parent.RateLimit)
 
 local Net = {}
 
@@ -40,6 +50,18 @@ Net.ClientToServer = {
 	TutorialStart = 2,
 	TutorialSkip = 2,
 }
+
+-- Giới hạn chung: tổng số lần gọi mọi remote của một người chơi mỗi giây
+Net.GlobalRateLimit = 60
+
+-- Remote được nhận bảng (các remote khác gửi bảng sẽ bị từ chối)
+Net.AllowTables = {
+	ReelResult = true, -- danh sách bước nhấp nhả (ReelSim.validateToggles kiểm chi tiết)
+}
+
+-- Số tham số tối đa của mỗi remote (mặc định Net.DefaultMaxArgs)
+Net.DefaultMaxArgs = 3
+Net.MaxArgs = {}
 
 -- Server -> Client
 Net.ServerToClient = {
@@ -91,33 +113,44 @@ function Net.event(name)
 end
 
 -- ===== Phía server =====
-local buckets = {} -- [player][name] = { Count, WindowStart }
+Net.Limiter = RateLimit.new({
+	Limits = Net.ClientToServer,
+	Default = 10,
+	Global = Net.GlobalRateLimit,
+})
 
-local function allow(player, name)
-	local limit = Net.ClientToServer[name] or 10
-	local perPlayer = buckets[player]
-	if not perPlayer then
-		perPlayer = {}
-		buckets[player] = perPlayer
-	end
+local lastWarn = {} -- [player] = os.clock() lần ghi cảnh báo gần nhất (tránh spam log)
+
+local function reject(player, name, reason)
 	local now = os.clock()
-	local bucket = perPlayer[name]
-	if not bucket or now - bucket.WindowStart >= 1 then
-		perPlayer[name] = { Count = 1, WindowStart = now }
-		return true
+	if not lastWarn[player] or now - lastWarn[player] >= 10 then
+		lastWarn[player] = now
+		warn(string.format("[Net] Bỏ qua %s từ %s: %s", name, player.Name, reason))
 	end
-	bucket.Count += 1
-	return bucket.Count <= limit
+end
+
+-- Kiểm tra một lần gọi remote (tách riêng để test được): trả về true nếu được chuyển cho handler
+function Net.screen(player, name, args)
+	if not Net.Limiter:allow(player, name) then
+		reject(player, name, "gọi quá nhanh")
+		return false
+	end
+	if not Guard.safeArgs(args, Net.MaxArgs[name] or Net.DefaultMaxArgs, Net.AllowTables[name] == true) then
+		reject(player, name, "tham số không hợp lệ")
+		return false
+	end
+	return true
 end
 
 -- Đăng ký xử lý một sự kiện từ client. Lỗi trong handler được bắt lại để không làm hỏng server.
 function Net.onServerEvent(name, handler)
 	assert(Net.ClientToServer[name], "Chưa khai báo remote: " .. tostring(name))
 	Net.event(name).OnServerEvent:Connect(function(player, ...)
-		if not allow(player, name) then
+		local args = table.pack(...)
+		if not Net.screen(player, name, args) then
 			return
 		end
-		local ok, err = pcall(handler, player, ...)
+		local ok, err = pcall(handler, player, table.unpack(args, 1, args.n))
 		if not ok then
 			warn(string.format("[Net] Lỗi khi xử lý %s từ %s: %s", name, player.Name, tostring(err)))
 		end
@@ -125,7 +158,8 @@ function Net.onServerEvent(name, handler)
 end
 
 function Net.clearPlayer(player)
-	buckets[player] = nil
+	Net.Limiter:clear(player)
+	lastWarn[player] = nil
 end
 
 function Net.fireClient(name, player, ...)
