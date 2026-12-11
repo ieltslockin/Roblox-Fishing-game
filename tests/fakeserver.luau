@@ -1513,10 +1513,14 @@ function FakeServer.new(options)
 			"src/server/Visuals/FishVisuals",
 			"src/server/Visuals/FishBuilder",
 			"src/server/World/MapBuilder",
+			"src/server/World/Environment", -- trời đỏ / sóng lớn khi có Boss Thế Giới
 		}
 	do
 		self.Overrides[path] = stubModule()
 	end
+	-- Boss Thế Giới chạy theo giờ thật (TimeBase rơi vào khung giờ boss thì cá thường không cắn câu):
+	-- tắt mặc định, kịch bản boss bật bằng FakeServer.new({ WorldBoss = true })
+	self:require("src/shared/Config").WorldBoss.Enabled = options.WorldBoss == true
 	for path, module in options.Overrides or {} do
 		self.Overrides[path] = module
 	end
