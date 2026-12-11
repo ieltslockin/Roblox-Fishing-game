@@ -248,6 +248,8 @@ Config.Premium = {
 
 -- Chế tạo: May Mắn tăng tỉ lệ ra đồ chất lượng cao hơn (xem Formulas.craftQualityChances)
 Config.Crafting = {
+	ActionTime = 2.2, -- giây hoạt ảnh khuấy mồi (attribute CraftAction = "Craft" trên nhân vật, ai cũng thấy)
+	GutActionTime = 1.6, -- giây hoạt ảnh mổ cá (CraftAction = "Gut")
 	FineBase = 0.10, -- tỉ lệ "Tốt" khi May Mắn = 0
 	FineBonus = 0.45,
 	FineScale = 400,

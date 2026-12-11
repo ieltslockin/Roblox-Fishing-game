@@ -269,6 +269,7 @@ local function stepFights()
 end
 
 -- ===== Kỹ năng của người chơi =====
+local castSerial = 0 -- tăng mỗi lần dùng kỹ năng, để attribute SkillCast luôn đổi
 
 -- Áp dụng hiệu quả kỹ năng (ngay lập tức, hoặc sau khi cutscene kết thúc)
 local function applySkill(player, fight, skill, skillLevel)
@@ -281,7 +282,8 @@ local function applySkill(player, fight, skill, skillLevel)
 		return
 	end
 	local now = os.clock()
-	local payload = { SkillId = skill.Id }
+	local _, form = SkillData.formFor(skill, skillLevel)
+	local payload = { SkillId = skill.Id, Form = form }
 	if skill.Kind == "Damage" or skill.Kind == "Stun" then
 		local damage = Formulas.skillDamage(skill, skillLevel, derived, now < fight.BuffUntil)
 		local crit = rng:NextNumber() < derived.CritChance
@@ -353,9 +355,18 @@ local function onUseSkill(player, skillId)
 	playerCooldowns[skillId] = now + cooldown
 	local skillLevel = data.SkillLevels[skillId] or 1
 	local cutscene = skill.Cutscene or 0
+	local _, form = SkillData.formFor(skill, skillLevel)
 
+	-- Người chơi khác nhìn thấy chiêu qua attribute (đổi mỗi lần dùng): "<SkillId>:<thức>:<serial>"
+	local character = player.Character
+	if character then
+		castSerial += 1
+		character:SetAttribute("SkillCast", string.format("%s:%d:%d", skillId, form, castSerial))
+	end
 	Net.fireClient("Combat", player, "Skill", {
 		SkillId = skillId,
+		Form = form,
+		Level = skillLevel,
 		Cooldown = cooldown,
 		Cutscene = cutscene,
 		Mana = fight.Mana,

@@ -197,6 +197,34 @@ local function onPromptTriggered(prompt, player)
 	end
 end
 
+-- ===== Hoạt ảnh chế tạo / mổ cá (thuần hình ảnh) =====
+-- Đặt attribute trên nhân vật trong Config.Crafting.ActionTime / GutActionTime giây rồi xóa:
+--   CraftAction = "Craft" | "Gut", CraftItem = Id vật phẩm làm ra. Mọi client (Visuals/CharacterActivities)
+--   tự dựng hoạt ảnh, vật phẩm bật lên khi CraftAction về nil. Vật phẩm đã được cộng ngay, không chờ hoạt ảnh.
+local actionUntil = {} -- [player] = os.clock() lúc hết hoạt ảnh hiện tại
+
+local function showAction(player, kind, itemId)
+	local character = player.Character
+	if not character then
+		return
+	end
+	local length = if kind == "Gut" then Config.Crafting.GutActionTime else Config.Crafting.ActionTime
+	local finish = os.clock() + length
+	actionUntil[player] = finish
+	character:SetAttribute("CraftItem", itemId)
+	character:SetAttribute("CraftAction", kind)
+	task.delay(length, function()
+		if actionUntil[player] ~= finish then
+			return -- có lượt mới nối tiếp, để lượt đó tự xóa
+		end
+		actionUntil[player] = nil
+		if character.Parent then
+			character:SetAttribute("CraftAction", nil)
+			character:SetAttribute("CraftItem", nil)
+		end
+	end)
+end
+
 -- ===== Mổ cá =====
 -- target: Uid của một con cá, "ALL" (mổ cả giỏ) hoặc số độ hiếm (mổ mọi cá thuộc độ hiếm đó)
 local function onGutFish(player, target)
@@ -248,6 +276,13 @@ local function onGutFish(player, target)
 		end
 	end
 	playerService:Changed(player)
+	for tier = 10, 1, -1 do
+		local materialId = ItemData.materialFor(tier)
+		if gained[materialId] then
+			showAction(player, "Gut", materialId)
+			break
+		end
+	end
 	local bonusText = if bonusCount > 0 then L.t("Crafting.GutBonus", bonusCount) else ""
 	playerService:Notify(
 		player,
@@ -321,6 +356,15 @@ local function onCraft(player, recipeId, times)
 	end
 	local kind = if byQuality[3] > 0 then "Rare" else "Success"
 	notifyT(player, kind, "Crafting.CraftDone", table.concat(parts, ", "))
+	-- Vật phẩm bật lên: biến thể chất lượng cao nhất vừa làm được
+	local best = output.ItemId
+	for quality = 3, 2, -1 do
+		if byQuality[quality] > 0 then
+			best = ItemData.qualityVariant(outputItem.BaseId or output.ItemId, quality)
+			break
+		end
+	end
+	showAction(player, "Craft", best)
 	playerService.Events.ItemCrafted:Fire(player, output.ItemId, total)
 end
 
@@ -342,6 +386,7 @@ function CraftingService:Start()
 		poopReady[player] = nil
 		pooping[player] = nil
 		wheatReady[player] = nil
+		actionUntil[player] = nil
 	end)
 end
 

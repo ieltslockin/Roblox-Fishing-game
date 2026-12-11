@@ -586,15 +586,18 @@ local function onSkill(payload)
 		return
 	end
 	local length = payload.Cutscene or 0
-	CharacterFX.onSkill(skill.Id, length > 0)
+	CharacterFX.onSkill(skill.Id, length > 0, payload.Form)
 	if length > 0 then
 		-- Kỹ năng mạnh: chuyển sang cutscene ngay, cá mất máu khi cutscene kết thúc
 		cancelAttackFx()
 		fight.BusyUntil = os.clock() + length
-		cutscene():Play(skill.Id, cutsceneInfo({ Duration = length, BuffDuration = skill.Duration }))
+		cutscene():Play(
+			skill.Id,
+			cutsceneInfo({ Duration = length, BuffDuration = skill.Duration, Form = payload.Form })
+		)
 	else
 		local root = getRoot()
-		CombatFX.skill(skill.Id, root and root.Position, fight.Surface)
+		CombatFX.skill(skill.Id, root and root.Position, fight.Surface, payload.Form)
 	end
 end
 

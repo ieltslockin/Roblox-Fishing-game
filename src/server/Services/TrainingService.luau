@@ -130,6 +130,15 @@ local function onStart(player, facilityId, statA, statB)
 	)
 end
 
+-- Attribute TrainingFacility trên nhân vật = nơi đang tập (chỉ khi đang ở gần), nil khi không.
+-- Mọi client (Visuals/CharacterActivities) dựng hoạt ảnh tập theo attribute này.
+local function setFacility(player, facilityId)
+	local character = player.Character
+	if character and character:GetAttribute("TrainingFacility") ~= facilityId then
+		character:SetAttribute("TrainingFacility", facilityId)
+	end
+end
+
 local function onCancel(player)
 	local data = services.PlayerService:GetData(player)
 	if not data or not data.Training.Active then
@@ -137,6 +146,7 @@ local function onCancel(player)
 	end
 	data.Training.Active = nil
 	nearState[player] = nil
+	setFacility(player, nil)
 	services.PlayerService:Changed(player)
 	Net.fireClient("World", player, "TrainingProgress", { Active = false })
 	notifyT(player, "Info", "Training.Cancelled")
@@ -157,6 +167,7 @@ local function complete(player, data)
 		)
 	end
 	nearState[player] = nil
+	setFacility(player, nil)
 	services.PlayerService:Changed(player, true)
 	Net.fireClient("World", player, "TrainingProgress", { Active = false, Completed = true })
 	local facility = Config.Training.Facilities[active.Facility]
@@ -182,6 +193,7 @@ local function tick(dt)
 			if near then
 				active.Elapsed = math.min(Config.Training.Duration, active.Elapsed + dt)
 			end
+			setFacility(player, if near then active.Facility else nil)
 			if active.Elapsed >= Config.Training.Duration then
 				complete(player, data)
 			else

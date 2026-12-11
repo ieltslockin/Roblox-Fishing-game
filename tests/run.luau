@@ -258,6 +258,22 @@ test("kỹ năng tốn mana, đòn diện rộng không né được", function(
 	check(unavoidable >= 2, "cần ít nhất 2 đòn diện rộng phải tank")
 end)
 
+test("mỗi kỹ năng có 3 thức (tên song ngữ, mô tả hình ảnh), formFor theo cấp", function()
+	for _, skill in SkillData.List do
+		check(type(skill.Forms) == "table" and #skill.Forms == 3, skill.Id .. ": cần đúng 3 thức")
+		for index, form in skill.Forms or {} do
+			for _, field in { "Name", "NameEn", "Look", "LookEn" } do
+				check(type(form[field]) == "string" and form[field] ~= "", skill.Id .. " thức " .. index .. ": thiếu " .. field)
+			end
+		end
+		local _, first = SkillData.formFor(skill, 1)
+		local _, second = SkillData.formFor(skill, 10)
+		local _, third = SkillData.formFor(skill, 20)
+		local _, nine = SkillData.formFor(skill, 9)
+		check(first == 1 and nine == 1 and second == 2 and third == 3, skill.Id .. ": formFor sai mốc cấp")
+	end
+end)
+
 local Locale = Loader.shared("Locale")
 local SkillDataAll = Loader.shared("SkillData")
 local ZoneData = Loader.shared("ZoneData")
