@@ -45,9 +45,10 @@ local TAB_ENTRIES = {
 	{ Id = "Robux", Key = "Shop.TabRobux", Icon = "Robux" },
 }
 
-local WINDOW_W, WINDOW_H = 940, 600
+local WINDOW_W, WINDOW_H = 1000, 600
 local TAB_W = 156
-local CARD_W, CARD_H = 170, 252
+-- Thẻ rộng 184: đủ chỗ cho 3 chip chỉ số (trước 170, chip tràn ra ngoài thẻ)
+local CARD_W, CARD_H = 184, 252
 local QUANTITIES = { 1, 5, 10 }
 local PEARL_COLOR = Color3.fromRGB(120, 80, 190)
 local ROBUX_COLOR = Color3.fromRGB(40, 160, 90)
@@ -122,11 +123,11 @@ local function chip(parent, order, iconName, text, color)
 		Parent = parent,
 	})
 	UIKit.corner(frame, 13)
-	UIKit.padding(frame, if iconName then 4 else 8, 0, 8, 0)
+	UIKit.padding(frame, if iconName then 3 else 7, 0, 6, 0)
 	UIKit.list(
 		frame,
 		Enum.FillDirection.Horizontal,
-		3,
+		2,
 		Enum.HorizontalAlignment.Left,
 		Enum.VerticalAlignment.Center
 	)
@@ -136,7 +137,7 @@ local function chip(parent, order, iconName, text, color)
 	UIKit.label({
 		Text = text,
 		Font = Theme.FontBold,
-		TextSize = 15,
+		TextSize = 14,
 		TextColor3 = color or Theme.Text,
 		Size = UDim2.fromOffset(0, 26),
 		AutomaticSize = Enum.AutomaticSize.X,
@@ -304,7 +305,7 @@ local function card(spec)
 		UIKit.list(
 			row,
 			Enum.FillDirection.Horizontal,
-			4,
+			3,
 			Enum.HorizontalAlignment.Center,
 			Enum.VerticalAlignment.Center
 		)

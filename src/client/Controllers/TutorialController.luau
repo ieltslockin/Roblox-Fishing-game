@@ -196,22 +196,30 @@ end
 local function buildCard(root)
 	local frame = UIKit.panel({
 		Name = "TutorialCard",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 82),
-		Size = UDim2.fromOffset(330, 0),
+		-- Cùng chỗ thẻ nhiệm vụ của HUD: bên trái, dưới hàng nút nhỏ
+		Position = UDim2.fromOffset(14, 192),
+		Size = UDim2.fromOffset(340, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = Theme.Panel,
 		Visible = false,
 		Parent = root,
 	})
 	UIKit.stroke(frame, Theme.Accent, 3, 0)
-	UIKit.padding(frame, 82, 10, 12, 12)
-	UIKit.list(frame, Enum.FillDirection.Vertical, 4)
+	UIKit.padding(frame, 10, 10, 12, 12)
+	-- Huy hiệu bên trái, cột chữ bên phải (huy hiệu không nằm trong UIListLayout)
 	card.Badge = Icons.badge("Fish", {
-		Position = UDim2.fromOffset(-72, 0),
 		Size = UDim2.fromOffset(62, 62),
 		Parent = frame,
 	})
+	local body = UIKit.create("Frame", {
+		Name = "Body",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(72, 0),
+		Size = UDim2.new(1, -72, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Parent = frame,
+	})
+	UIKit.list(body, Enum.FillDirection.Vertical, 4)
 	card.Step = UIKit.label({
 		Text = "",
 		Font = Theme.FontBold,
@@ -219,7 +227,7 @@ local function buildCard(root)
 		TextColor3 = Theme.Accent,
 		Size = UDim2.new(1, 0, 0, 16),
 		LayoutOrder = 1,
-		Parent = frame,
+		Parent = body,
 	})
 	card.Title = UIKit.label({
 		Text = "",
@@ -229,7 +237,7 @@ local function buildCard(root)
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.fromScale(1, 0),
 		LayoutOrder = 2,
-		Parent = frame,
+		Parent = body,
 	})
 	UIKit.textStroke(card.Title, 1.5)
 	card.Hint = UIKit.label({
@@ -240,13 +248,13 @@ local function buildCard(root)
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.fromScale(1, 0),
 		LayoutOrder = 3,
-		Parent = frame,
+		Parent = body,
 	})
 	local bottom = UIKit.create("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 40),
 		LayoutOrder = 4,
-		Parent = frame,
+		Parent = body,
 	})
 	card.Bar = UIKit.bar({
 		AnchorPoint = Vector2.new(0, 0.5),
