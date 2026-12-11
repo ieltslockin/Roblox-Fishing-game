@@ -502,15 +502,23 @@ local function onAutoFish(player, target, groundBaitId, baitId)
 		end
 		return
 	end
-	if
-		autoTokens[player]
-		or services.CombatService:IsFighting(player)
-		or services.CraftingService:IsBusy(player)
-	then
+	if autoTokens[player] then
+		return -- đang tự câu: client vẫn chờ lần đó
+	end
+	-- Fishing "AutoStopped" (payload rỗng): báo client tắt đồng hồ "Đang chuẩn bị..." khi tự câu dừng
+	-- giữa chừng mà không có sự kiện Fishing nào khác (docs/REQUESTS_FROM_UI.md mục 1)
+	local function stopped()
+		if player.Parent then
+			Net.fireClient("Fishing", player, "AutoStopped", {})
+		end
+	end
+	if services.CombatService:IsFighting(player) or services.CraftingService:IsBusy(player) then
+		stopped()
 		return
 	end
 	local root = getRoot(player)
 	if not root then
+		stopped()
 		return
 	end
 	local castTarget = resolveTarget(root, target)
@@ -519,6 +527,7 @@ local function onAutoFish(player, target, groundBaitId, baitId)
 	local problem, a, b = castProblem(player, data, root, zone, waterY)
 	if problem then
 		notify(player, playerService:Lang(player).t(problem, a, b), "Error")
+		stopped()
 		return
 	end
 	local token = {}
@@ -527,6 +536,10 @@ local function onAutoFish(player, target, groundBaitId, baitId)
 		local ok, err = pcall(runAutoFish, player, token, castTarget, groundBaitId, baitId, zone)
 		if autoTokens[player] == token then
 			autoTokens[player] = nil
+			-- Không thả câu được (đi xa, bị giao tranh, hết mồi...): báo client dừng chờ
+			if sessions[player] == nil then
+				stopped()
+			end
 		end
 		if not ok then
 			warn("[FishingService] AutoFish lỗi:", err)
