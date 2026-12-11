@@ -253,7 +253,7 @@ local function curve(kind, rig, look, t)
 		s.HeadYaw = headShare * turn
 		if kind == "Respect" then
 			local bowT = math.min(ease((t - 0.5) / 0.4), 1 - ease((t - 1.7) / 0.5))
-			s.Bow = (if rig.CanTurn then rad(30) else rad(12)) * bowT
+			s.Bow = (if rig.CanTurn then rad(30) else 0) * bowT -- đang câu: chỉ cúi đầu, không lệch dây câu
 			s.HeadPitch = rad(15) * bowT
 			s.ArmBlend = ease((t - 0.4) / 0.4) * turnOut
 		else
