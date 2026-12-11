@@ -13,7 +13,8 @@ Tài liệu này mô tả luật chơi đang chạy trong code. Mọi con số n
 
    Hết mồi nền thì hiện bảng **cách kiếm mồi nền**: thu phân ở nhà xí, gặt lúa, rồi chế ở Bàn Chế Tạo, mỗi chỗ có nút 📍 dịch chuyển tới. Hết mồi câu thì hiện bảng mua / chế mồi câu. Phím **G / R / E** vẫn dùng được như phím tắt.
 4. Cá cắn câu thì **giữ chuột / giữ ngón tay** để kéo, thả ra khi dây đỏ hoặc cá giãy (mini-game).
-5. Cá bậc 1–2 (Thường, Khá) không có máu, không phản kháng: lên bờ luôn và cho **kinh nghiệm câu** (= kinh nghiệm hạ cá × `Config.Fishing.CatchXpMultiplier`, tối thiểu 1). Cá từ bậc 3 (Hiếm) trở lên phản kháng và mở **giao tranh**; phải thắng mới câu được, và cho kinh nghiệm đầy đủ.
+5. Kinh nghiệm của cá tăng theo cấp cá **và theo bậc**: cùng cấp, bậc càng cao càng nhiều kinh nghiệm (`Config.Balance.FishXpTierMult`, bậc 10 = 3,5 lần bậc 1).
+   Cá bậc 1–2 (Thường, Khá) không có máu, không phản kháng: lên bờ luôn và cho **kinh nghiệm câu** (= kinh nghiệm hạ cá × `Config.Fishing.CatchXpMultiplier`, tối thiểu 1). Cá từ bậc 3 (Hiếm) trở lên phản kháng và mở **giao tranh**; phải thắng mới câu được, và cho kinh nghiệm đầy đủ.
 6. Bán cá lấy **xu** (Ông Tư), hoặc mổ cá lấy **nguyên liệu** để chế mồi nền và mồi câu cấp cao hơn.
 7. Dùng xu để mạnh lên: trang bị, kỹ năng, rèn luyện (ngọc trai nạp từ Robux mua thêm tinh hoa và đồ cấp 8–10). Từ đó câu được cá hiếm hơn ở vùng biển sâu hơn.
 
@@ -177,13 +178,12 @@ Kết quả `lune run tests/balance` cho một người chơi điển hình, **k
 | Mốc | Giờ chơi |
 | --- | --- |
 | Cấp 20 (mở Biển Khơi) | ~3 |
-| Cấp 50 (mở Vực Thẳm) | ~31 |
 | Cấp 60 | ~50 |
 | Cấp 75 | ~300 |
-| Đủ trang bị bán bằng xu (cấp 1–7) | ~31 |
-| Đầy rèn luyện (giới hạn theo ngày: 150 buổi) | ~458 |
-| Cấp 100 | ~1990 |
-| 6 kỹ năng cấp 20 | ~6900 (⚠ trước đường XP mới là ~770: lên cấp nhanh hơn nên xu kiếm được trước cấp 90 ít đi; cần cân lại giá kỹ năng / thu nhập cuối game) |
+| Đủ trang bị bán bằng xu (cấp 1–7) | ~30 |
+| Đầy rèn luyện (giới hạn theo ngày: 150 buổi) | ~456 |
+| Cấp 100 | ~2000 |
+| 6 kỹ năng cấp 20 | chưa đạt trong 20.000 giờ mô phỏng (⚠ trước đường XP mới là ~770: lên cấp nhanh hơn nên xu kiếm được trước cấp 90 ít đi, sau cấp 100 chỉ ~2K xu/giờ; cần cân lại giá kỹ năng / thu nhập cuối game) |
 
 Đường kinh nghiệm theo mốc: `Config.Balance.XpCurve` nhân thêm vào `XpBase × cấp ^ XpExponent`, nội suy hình học giữa các mốc (cấp 1/20/60/70/75/100). Lên cấp nhanh lúc đầu, chậm hẳn từ cấp 60–75, và cấp 75 → 100 mất ~1700 giờ. `tests/run` kiểm kinh nghiệm cần để lên cấp không bao giờ giảm.
 

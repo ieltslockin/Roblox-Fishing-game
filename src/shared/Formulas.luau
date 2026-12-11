@@ -128,8 +128,18 @@ function Formulas.xpToNext(level)
 end
 
 -- Kinh nghiệm khi đánh chết cá. Cá quá yếu so với người chơi cho rất ít kinh nghiệm.
-function Formulas.xpReward(fishLevel, playerLevel)
-	local base = Balance.FishXpBase * fishLevel ^ Balance.FishXpExponent
+function Formulas.fishXpTierMultiplier(tier)
+	local mults = Balance.FishXpTierMult
+	if not mults or #mults == 0 then
+		return 1
+	end
+	local index = math.clamp(math.floor(tonumber(tier) or 1), 1, #mults)
+	return mults[index]
+end
+
+-- tier: bậc (độ hiếm) của cá — bậc càng cao càng nhiều kinh nghiệm (Config.Balance.FishXpTierMult)
+function Formulas.xpReward(fishLevel, playerLevel, tier)
+	local base = Balance.FishXpBase * fishLevel ^ Balance.FishXpExponent * Formulas.fishXpTierMultiplier(tier)
 	local diff = playerLevel - fishLevel
 	local penaltyStart = Config.Combat.LowLevelXpPenaltyStart
 	if diff > penaltyStart then
@@ -153,12 +163,12 @@ function Formulas.fishFights(tier)
 end
 
 -- Kinh nghiệm khi câu được cá KHÔNG phản kháng (vào giỏ ngay)
-function Formulas.catchXpReward(fishLevel, playerLevel)
+function Formulas.catchXpReward(fishLevel, playerLevel, tier)
 	local multiplier = Config.Fishing.CatchXpMultiplier or 0
 	if multiplier <= 0 then
 		return 0
 	end
-	return math.max(1, math.floor(Formulas.xpReward(fishLevel, playerLevel) * multiplier))
+	return math.max(1, math.floor(Formulas.xpReward(fishLevel, playerLevel, tier) * multiplier))
 end
 
 function Formulas.fishCombatStats(level, tier)

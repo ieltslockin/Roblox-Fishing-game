@@ -161,7 +161,7 @@ function CombatService:EndFight(player, result)
 		local playerService = services.PlayerService
 		local data = playerService:GetData(player)
 		if data then
-			local xp = Formulas.xpReward(fight.Fish.Level, data.Level)
+			local xp = Formulas.xpReward(fight.Fish.Level, data.Level, fight.Fish.Tier)
 			data.Records.TotalDefeated += 1
 			payload.Fish = services.FishingService:GiveFish(player, fight.Fish, true)
 			playerService:AddXP(player, xp)

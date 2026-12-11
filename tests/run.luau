@@ -263,8 +263,9 @@ test("cá bậc 1–2 không phản kháng, từ bậc 3 phải giao tranh; kinh
 	local multiplier = Config.Fishing.CatchXpMultiplier
 	for level = 1, 16 do
 		for playerLevel = 1, 40, 13 do
-			local xp = Formulas.catchXpReward(level, playerLevel)
-			local full = Formulas.xpReward(level, playerLevel)
+			local tier = if level <= 8 then 1 else 2
+			local xp = Formulas.catchXpReward(level, playerLevel, tier)
+			local full = Formulas.xpReward(level, playerLevel, tier)
 			if multiplier > 0 then
 				check(xp == math.max(1, math.floor(full * multiplier)), "catchXpReward sai công thức")
 				check(
@@ -280,6 +281,39 @@ test("cá bậc 1–2 không phản kháng, từ bậc 3 phải giao tranh; kinh
 	Config.Fishing.CatchXpMultiplier = 0
 	check(Formulas.catchXpReward(10, 1) == 0, "hệ số 0 -> 0 XP")
 	Config.Fishing.CatchXpMultiplier = old
+end)
+
+test("kinh nghiệm cá tăng nghiêm ngặt theo bậc khi cùng cấp", function()
+	local mults = Config.Balance.FishXpTierMult
+	check(#mults == 10, "cần hệ số cho đủ 10 bậc")
+	for tier = 2, 10 do
+		check(
+			mults[tier] > mults[tier - 1],
+			"hệ số bậc " .. tier .. " phải lớn hơn bậc trước"
+		)
+	end
+	check(mults[10] >= 3 * mults[1], "bậc 10 phải nhiều hơn hẳn bậc 1")
+	for level = 1, Config.MaxLevel do
+		for tier = 2, 10 do
+			local lower = Formulas.xpReward(level, level, tier - 1)
+			local higher = Formulas.xpReward(level, level, tier)
+			check(
+				higher > lower,
+				string.format(
+					"cấp %d: bậc %d (%d) phải > bậc %d (%d)",
+					level,
+					tier,
+					higher,
+					tier - 1,
+					lower
+				)
+			)
+			check(
+				Formulas.catchXpReward(level, level, tier) >= Formulas.catchXpReward(level, level, tier - 1),
+				"kinh nghiệm câu không được giảm theo bậc"
+			)
+		end
+	end
 end)
 
 test("đường kinh nghiệm: mốc hợp lệ, xpToNext không bao giờ giảm theo cấp", function()
@@ -322,7 +356,7 @@ test("hướng dẫn: bước 2 là lên cấp 2, cá đầu tiên không giao t
 	check(not Formulas.fishFights(1), "cá bậc 1 (cá đầu tiên) không được phản kháng")
 	-- Vài con cá bậc 1 đủ để lên cấp 2
 	local minLevel = Formulas.fishLevelRange(1)
-	local xp = Formulas.catchXpReward(minLevel, 1)
+	local xp = Formulas.catchXpReward(minLevel, 1, 1)
 	check(xp > 0, "cá bậc 1 phải cho kinh nghiệm câu")
 	check(math.ceil(Formulas.xpToNext(1) / xp) <= 5, "lên cấp 2 không được cần quá 5 con cá")
 end)
@@ -1117,11 +1151,14 @@ test(
 		}, { __index = os })
 		local Training = Loader.load("src/server/Services/TrainingService.luau", {
 			Shared = { Net = net },
-			Services = { Players = {
-				GetPlayers = function()
-					return {}
-				end,
-			}, RunService = {} },
+			Services = {
+				Players = {
+					GetPlayers = function()
+						return {}
+					end,
+				},
+				RunService = {},
+			},
 			Globals = { os = fakeOs },
 		})
 		local data = {

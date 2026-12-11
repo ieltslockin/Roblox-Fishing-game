@@ -642,7 +642,7 @@ local function onReelResult(player, sessionId, toggles)
 			services.CombatService:StartFight(player, fish, session.BobberPosition, session.WaterY)
 		else
 			local entry = FishingService:GiveFish(player, fish, false)
-			local xp = Formulas.catchXpReward(fish.Level, data.Level)
+			local xp = Formulas.catchXpReward(fish.Level, data.Level, fish.Tier)
 			if entry and xp > 0 then
 				playerService:AddXP(player, xp)
 			end

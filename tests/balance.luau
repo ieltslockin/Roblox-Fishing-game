@@ -334,7 +334,7 @@ local function evaluate(d, points, zone, g)
 				result.Coins -= q * (outcome.PotionCost or 0)
 				if outcome.Win then
 					result.Wins += q
-					result.XP += q * Formulas.xpReward(level, state.Level)
+					result.XP += q * Formulas.xpReward(level, state.Level, tier)
 					result.Coins += q * price
 					result.Time += q * ASSUME.SellOverheadPerFish
 					if level >= bountyLevel then
@@ -345,7 +345,7 @@ local function evaluate(d, points, zone, g)
 				end
 			else
 				-- Cá bậc thấp không phản kháng: vào giỏ ngay + kinh nghiệm câu
-				result.XP += q * Formulas.catchXpReward(level, state.Level)
+				result.XP += q * Formulas.catchXpReward(level, state.Level, tier)
 				result.Coins += q * price
 				result.Time += q * ASSUME.SellOverheadPerFish
 			end

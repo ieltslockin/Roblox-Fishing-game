@@ -146,15 +146,18 @@ Config.Balance = {
 	-- (Formulas.xpCurveMultiplier). Mục tiêu (tests/balance -- --summary): cấp 20 ~3 giờ, cấp 60 ~50 giờ,
 	-- cấp 75 ~300 giờ, cấp 100 ~2000 giờ. xpToNext không bao giờ giảm theo cấp (tests/run kiểm).
 	XpCurve = {
-		{ 1, 0.1 },
-		{ 20, 0.1 },
-		{ 60, 0.16 },
-		{ 70, 1.43 },
-		{ 75, 1.43 },
-		{ 100, 1.04 },
+		{ 1, 0.125 },
+		{ 20, 0.125 },
+		{ 60, 0.45 },
+		{ 70, 3.85 },
+		{ 75, 3.85 },
+		{ 100, 2.33 },
 	},
 	FishXpBase = 8, -- kinh nghiệm khi giết cá cấp F = FishXpBase * F ^ FishXpExponent
 	FishXpExponent = 1.3,
+	-- Hệ số kinh nghiệm theo BẬC (độ hiếm 1 -> 10) của cá: cùng cấp, bậc càng cao càng nhiều kinh nghiệm.
+	-- Áp dụng cho cả kinh nghiệm câu (bậc 1–2) lẫn kinh nghiệm thắng giao tranh (bậc >= 3).
+	FishXpTierMult = { 1, 1.15, 1.3, 1.5, 1.75, 2, 2.3, 2.65, 3, 3.5 },
 	FishHpBase = 40, -- máu cá = FishHpBase * cấp ^ FishHpExponent
 	FishHpExponent = 1.45,
 	FishDamageBase = 4,
