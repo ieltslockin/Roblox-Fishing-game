@@ -1013,6 +1013,44 @@ function FakeServer:_buildServices()
 				return { Disconnect = function() end }
 			end,
 		},
+		-- MemoryStore SortedMap trong bộ nhớ (chợ người chơi: MarketService)
+		MemoryStoreService = {
+			GetSortedMap = function()
+				local items = {}
+				return {
+					SetAsync = function(_, key, value, _, sortKey)
+						items[key] = { key = key, value = value, sortKey = sortKey or 0 }
+						return true
+					end,
+					RemoveAsync = function(_, key)
+						items[key] = nil
+					end,
+					GetRangeAsync = function(_, _, count, lower)
+						local list = {}
+						for _, item in items do
+							if
+								not lower
+								or item.sortKey > lower.sortKey
+								or (item.sortKey == lower.sortKey and item.key > lower.key)
+							then
+								table.insert(list, item)
+							end
+						end
+						table.sort(list, function(x, y)
+							if x.sortKey ~= y.sortKey then
+								return x.sortKey < y.sortKey
+							end
+							return x.key < y.key
+						end)
+						local out = {}
+						for index = 1, math.min(count, #list) do
+							out[index] = list[index]
+						end
+						return out
+					end,
+				}
+			end,
+		},
 		Players = players,
 		ReplicatedStorage = replicatedStorage,
 		DataStoreService = dataStoreService,
