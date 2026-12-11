@@ -2,8 +2,10 @@
 -- Không cần upload animation: mỗi khung (RunService.Stepped, chạy SAU Animator) ghi đè/hòa trộn Motor6D.Transform.
 --
 -- LƯU Ý: Motor6D.Transform đổi trên client KHÔNG được sao chép sang server / người chơi khác.
--- Người chơi khác chỉ thấy tư thế mặc định. Muốn mọi người cùng thấy: upload animation trong Studio rồi dán
--- AnimationId vào bảng ANIMATION_IDS trong CharacterFX (track chạy qua Animator thì được sao chép).
+-- Vì vậy mỗi client tự dựng tư thế cho MỌI nhân vật nó thấy: rig chính (người chơi này) dùng API cấp module,
+-- nhân vật người chơi khác có rig riêng qua ProceduralAnim.rigFor(character) (CharacterActivities điều khiển
+-- bằng attribute được sao chép). Hoặc upload animation trong Studio rồi dán AnimationId vào ANIMATION_IDS
+-- trong CharacterFX (track chạy qua Animator thì được sao chép).
 --
 -- Mô tả tư thế bằng các góc "ngữ nghĩa" (độ), giống nhau cho R15 và R6:
 --   rArmFwd / lArmFwd   : giơ tay ra trước (90 = ngang vai, 180 = thẳng lên trời, âm = vung ra sau)
@@ -14,6 +16,7 @@
 --   torsoTurn           : xoay người sang trái;  torsoSide: nghiêng người sang phải
 --   neckNod             : cúi đầu (âm = ngẩng);  neckTurn: quay đầu sang trái;  neckTilt: nghiêng đầu sang phải
 --   rLegFwd / lLegFwd   : đưa chân ra trước;  rLegOut / lLegOut: dạng chân;  rKnee / lKnee: gập gối (chỉ R15)
+--   rLegTwist / lLegTwist: xoay đùi quanh trục dọc (sau khi dạng) — dùng cho thế ngồi kiết già
 --   rootDrop            : hạ thấp cả người (stud, âm = bật lên);  rootBend/rootSide/rootTurn: nghiêng/xoay cả người
 --   rootShift           : dịch cả người sang phải (stud)
 -- Góc được đổi thành phép quay trong hệ trục của Part0 rồi "liên hợp" với C0 (T = C0rot⁻¹ · R · C0rot), nên
@@ -41,9 +44,11 @@ local FIELDS = {
 	"neckTilt",
 	"rLegFwd",
 	"rLegOut",
+	"rLegTwist",
 	"rKnee",
 	"lLegFwd",
 	"lLegOut",
+	"lLegTwist",
 	"lKnee",
 	"rootDrop",
 	"rootBend",
@@ -78,18 +83,14 @@ local JOINTS_R6 = {
 local rad = math.rad
 local player = Players.LocalPlayer
 
-local rig = nil -- { Character, Humanoid, IsR15, Joints = { [key] = { Motor, Rot, RotInv } }, Written = {} }
-local clip = nil -- { Duration, Keys, Events, Shake, Start, From, Fired }
-local state = nil -- { Name, Fn, Start }
-local transition = nil -- { From, Start, Duration }
-local current = {}
-local weight = 0
+-- Mỗi nhân vật một Rig: { Character, Humanoid, IsR15, Joints, Written, Clip, State, Transition, Current, Weight }
+-- localRig = nhân vật của người chơi này (API cấp module); others = nhân vật người chơi khác (CharacterActivities)
+local Rig = {}
+Rig.__index = Rig
+local localRig = nil
+local others = {} -- [character] = Rig
 local characterCallbacks = {}
 local started = false
-
-for _, field in FIELDS do
-	current[field] = 0
-end
 
 -- ===== Tư thế =====
 local function emptyPose()
@@ -195,9 +196,9 @@ local function jointCFrame(key, p, isR15)
 		end
 		return cf
 	elseif key == "rHip" then
-		return CFrame.Angles(rad(p.rLegFwd), 0, rad(p.rLegOut))
+		return CFrame.Angles(rad(p.rLegFwd), rad(p.rLegTwist), rad(p.rLegOut))
 	elseif key == "lHip" then
-		return CFrame.Angles(rad(p.lLegFwd), 0, rad(-p.lLegOut))
+		return CFrame.Angles(rad(p.lLegFwd), rad(-p.lLegTwist), rad(-p.lLegOut))
 	elseif key == "rKnee" then
 		return CFrame.Angles(rad(-p.rKnee), 0, 0)
 	elseif key == "lKnee" then
@@ -208,18 +209,6 @@ end
 
 ProceduralAnim.jointCFrame = jointCFrame -- để kiểm thử
 
-local function restoreAll()
-	if not rig then
-		return
-	end
-	for joint, written in rig.Written do
-		if joint.Motor.Parent and joint.Motor.Transform == written then
-			joint.Motor.Transform = CFrame.identity
-		end
-	end
-	table.clear(rig.Written)
-end
-
 local function scanJoints(character, isR15)
 	local names = if isR15 then JOINTS_R15 else JOINTS_R6
 	local joints = {}
@@ -228,49 +217,70 @@ local function scanJoints(character, isR15)
 			local key = names[descendant.Name]
 			if key and not joints[key] then
 				local rot = descendant.C0.Rotation
-				joints[key] = { Motor = descendant, Rot = rot, RotInv = rot:Inverse() }
+				joints[key] = { Key = key, Motor = descendant, Rot = rot, RotInv = rot:Inverse() }
 			end
 		end
 	end
 	return joints
 end
 
-local function bindCharacter(character)
-	restoreAll()
-	clip = nil
-	state = nil
-	transition = nil
-	weight = 0
-	current = emptyPose()
-	rig = nil
-	local humanoid = character:WaitForChild("Humanoid", 10)
-	if not humanoid or player.Character ~= character then
-		return
-	end
+-- ===== Rig =====
+local function newRig(character, humanoid)
 	local isR15 = humanoid.RigType == Enum.HumanoidRigType.R15
-	rig = {
+	local self = setmetatable({
 		Character = character,
 		Humanoid = humanoid,
 		IsR15 = isR15,
 		Joints = scanJoints(character, isR15),
 		Written = {},
-	}
+		Clip = nil, -- { Duration, Keys, Events, Shake, Start, From, Fired }
+		State = nil, -- { Name, Fn, Start }
+		Transition = nil, -- { From, Start, Duration }
+		Current = emptyPose(),
+		Weight = 0,
+	}, Rig)
 	-- Motor6D có thể được tạo sau (nạp ngoại hình): quét lại khi có khớp mới
-	character.DescendantAdded:Connect(function(descendant)
-		if descendant:IsA("Motor6D") and rig and rig.Character == character then
-			rig.Joints = scanJoints(character, isR15)
+	self.Connection = character.DescendantAdded:Connect(function(descendant)
+		if descendant:IsA("Motor6D") then
+			self.Joints = scanJoints(character, isR15)
 		end
 	end)
-	for _, callback in characterCallbacks do
-		task.spawn(callback, character)
+	return self
+end
+
+function Rig:restore()
+	for joint, written in self.Written do
+		if joint.Motor.Parent and joint.Motor.Transform == written then
+			joint.Motor.Transform = CFrame.identity
+		end
+	end
+	table.clear(self.Written)
+end
+
+function Rig:destroy()
+	self:restore()
+	if self.Connection then
+		self.Connection:Disconnect()
+		self.Connection = nil
+	end
+	self.Clip = nil
+	self.State = nil
+	self.Transition = nil
+	if others[self.Character] == self then
+		others[self.Character] = nil
 	end
 end
 
-local function step(dt)
-	if not rig or not rig.Humanoid.Parent or rig.Humanoid.Health <= 0 then
+function Rig:step(dt)
+	local humanoid = self.Humanoid
+	if not humanoid.Parent or humanoid.Health <= 0 then
 		return
 	end
+	if not self.Clip and not self.State and not self.Transition and self.Weight == 0 then
+		return -- rảnh: không ghi gì, để Animator toàn quyền
+	end
 	local now = os.clock()
+	local clip = self.Clip
 	local target, targetWeight
 
 	-- Sự kiện trong clip (ví dụ: lúc buông tay ném mồi)
@@ -284,6 +294,7 @@ local function step(dt)
 		end
 	end
 
+	local state = self.State
 	local statePose = state and state.Fn(now - state.Start)
 	if clip then
 		local t = now - clip.Start
@@ -298,10 +309,12 @@ local function step(dt)
 			end
 			targetWeight = 1
 		else
-			transition = { From = sampleClip(clip, clip.Duration), Start = now, Duration = clip.Out or 0.25 }
-			clip = nil
+			self.Transition =
+				{ From = sampleClip(clip, clip.Duration), Start = now, Duration = clip.Out or 0.25 }
+			self.Clip = nil
 		end
 	end
+	local transition = self.Transition
 	if not target and transition then
 		local a = (now - transition.Start) / transition.Duration
 		if a < 1 then
@@ -309,7 +322,7 @@ local function step(dt)
 			target = lerpPose(transition.From, statePose or NEUTRAL, a)
 			targetWeight = if statePose then 1 else 1 - a
 		else
-			transition = nil
+			self.Transition = nil
 		end
 	end
 	if not target then
@@ -318,22 +331,24 @@ local function step(dt)
 	end
 
 	-- Làm mượt: tư thế bám theo mục tiêu rất nhanh, trọng số hòa trộn chậm hơn một chút
+	local current = self.Current
 	local poseRate = 1 - math.exp(-28 * dt)
 	for _, field in FIELDS do
 		local value = current[field]
 		current[field] = value + ((target[field] or 0) - value) * poseRate
 	end
-	local weightRate = if targetWeight > weight then 22 else 12
-	weight += (targetWeight - weight) * (1 - math.exp(-weightRate * dt))
-	if targetWeight <= 0 and weight < 0.002 then
-		weight = 0
-		restoreAll()
+	local weightRate = if targetWeight > self.Weight then 22 else 12
+	self.Weight += (targetWeight - self.Weight) * (1 - math.exp(-weightRate * dt))
+	if targetWeight <= 0 and self.Weight < 0.002 then
+		self.Weight = 0
+		self:restore()
 		return
 	end
 
-	local isR15 = rig.IsR15
-	local written = rig.Written
-	for key, joint in rig.Joints do
+	local isR15 = self.IsR15
+	local written = self.Written
+	local weight = self.Weight
+	for key, joint in self.Joints do
 		local motor = joint.Motor
 		if motor.Parent then
 			local pose = jointCFrame(key, current, isR15)
@@ -350,6 +365,122 @@ local function step(dt)
 	end
 end
 
+-- clip = { Duration = giây, Keys = { { t = giây, pose = {...}, ease = "inout" | "in" | "out" | "back" | "linear" } },
+--          Events = { { t = giây, fn = function } }, Shake = độ rung (độ), Out = giây hòa về trạng thái sau clip }
+function Rig:play(newClip)
+	local c = table.clone(newClip)
+	c.Start = os.clock()
+	c.From = copyPose(self.Current)
+	c.Fired = {}
+	self.Clip = c
+	self.Transition = nil
+end
+
+function Rig:stopClip()
+	if self.Clip then
+		self.Transition = { From = copyPose(self.Current), Start = os.clock(), Duration = 0.2 }
+		self.Clip = nil
+	end
+end
+
+-- Trạng thái lặp: fn(t) -> pose. Gọi với fn = nil để bỏ.
+function Rig:setState(name, fn)
+	if fn then
+		if self.State and self.State.Name == name then
+			self.State.Fn = fn
+			return
+		end
+		self.State = { Name = name, Fn = fn, Start = os.clock() }
+	else
+		self.State = nil
+	end
+end
+
+-- Bỏ trạng thái (chỉ khi đúng tên, nếu có truyền tên)
+function Rig:clearState(name)
+	if self.State and (name == nil or self.State.Name == name) then
+		self.State = nil
+		if not self.Clip then
+			self.Transition = { From = copyPose(self.Current), Start = os.clock(), Duration = 0.3 }
+		end
+	end
+end
+
+-- Động học thuận: CFrame của `partName` trong hệ trục HumanoidRootPart khi nhân vật ở tư thế `pose`
+-- (trọng số 1, các khớp khác đứng thẳng). Dùng để đặt đạo cụ khớp đúng vị trí tay/chân với mọi kích cỡ rig.
+function Rig:solve(pose, partName)
+	local character = self.Character
+	local target = character:FindFirstChild(partName)
+	local root = self.Humanoid.RootPart or character:FindFirstChild("HumanoidRootPart")
+	if not target or not root then
+		return nil
+	end
+	local byPart1, jointOf = {}, {}
+	for _, descendant in character:GetDescendants() do
+		if descendant:IsA("Motor6D") and descendant.Part1 then
+			byPart1[descendant.Part1] = descendant
+		end
+	end
+	for _, joint in self.Joints do
+		jointOf[joint.Motor] = joint
+	end
+	local full = copyPose(pose)
+	local chain = {}
+	local part = target
+	while part and part ~= root and #chain < 12 do
+		local motor = byPart1[part]
+		if not motor then
+			return nil
+		end
+		table.insert(chain, 1, motor)
+		part = motor.Part0
+	end
+	if part ~= root then
+		return nil
+	end
+	local cf = CFrame.identity
+	for _, motor in chain do
+		local joint = jointOf[motor]
+		local transform = if joint
+			then joint.RotInv * jointCFrame(joint.Key, full, self.IsR15) * joint.Rot
+			else CFrame.identity
+		cf = cf * motor.C0 * transform * motor.C1:Inverse()
+	end
+	return cf
+end
+
+-- ===== Gắn nhân vật =====
+local function bindCharacter(character)
+	if localRig then
+		localRig:destroy()
+		localRig = nil
+	end
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if not humanoid or player.Character ~= character then
+		return
+	end
+	if others[character] then
+		others[character]:destroy()
+	end
+	localRig = newRig(character, humanoid)
+	for _, callback in characterCallbacks do
+		task.spawn(callback, character)
+	end
+end
+
+local function stepAll(dt)
+	if localRig then
+		localRig:step(dt)
+	end
+	for character, rig in others do
+		if character.Parent then
+			rig:step(dt)
+		else
+			rig:destroy()
+		end
+	end
+end
+
 -- ===== API =====
 function ProceduralAnim.start()
 	if started then
@@ -361,72 +492,84 @@ function ProceduralAnim.start()
 		task.spawn(bindCharacter, player.Character)
 	end
 	RunService.Stepped:Connect(function(_, dt)
-		step(math.min(dt, 0.1))
+		stepAll(math.min(dt, 0.1))
 	end)
 end
 
--- clip = { Duration = giây, Keys = { { t = giây, pose = {...}, ease = "inout" | "in" | "out" | "back" | "linear" } },
---          Events = { { t = giây, fn = function } }, Shake = độ rung (độ), Out = giây hòa về trạng thái sau clip }
-function ProceduralAnim.play(newClip)
-	if not rig then
-		return
+-- Rig của một nhân vật bất kỳ (của mình: rig chính; người chơi khác: tạo khi cần). nil nếu chưa có Humanoid.
+function ProceduralAnim.rigFor(character)
+	if not character then
+		return nil
 	end
-	local c = table.clone(newClip)
-	c.Start = os.clock()
-	c.From = copyPose(current)
-	c.Fired = {}
-	clip = c
-	transition = nil
+	if localRig and localRig.Character == character then
+		return localRig
+	end
+	if character == player.Character then
+		return nil -- rig chính đang được gắn
+	end
+	local rig = others[character]
+	if rig then
+		return rig
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		return nil
+	end
+	rig = newRig(character, humanoid)
+	others[character] = rig
+	return rig
+end
+
+-- Bỏ rig của người chơi khác (trả khớp về cho Animator)
+function ProceduralAnim.release(character)
+	local rig = others[character]
+	if rig then
+		rig:destroy()
+	end
+end
+
+function ProceduralAnim.play(newClip)
+	if localRig then
+		localRig:play(newClip)
+	end
 end
 
 function ProceduralAnim.stopClip()
-	if clip then
-		transition = { From = copyPose(current), Start = os.clock(), Duration = 0.2 }
-		clip = nil
+	if localRig then
+		localRig:stopClip()
 	end
 end
 
--- Trạng thái lặp: fn(t) -> pose. Gọi với fn = nil để bỏ.
 function ProceduralAnim.setState(name, fn)
-	if fn then
-		if state and state.Name == name then
-			state.Fn = fn
-			return
-		end
-		state = { Name = name, Fn = fn, Start = os.clock() }
-	else
-		state = nil
+	if localRig then
+		localRig:setState(name, fn)
 	end
 end
 
--- Bỏ trạng thái (chỉ khi đúng tên, nếu có truyền tên)
 function ProceduralAnim.clearState(name)
-	if state and (name == nil or state.Name == name) then
-		state = nil
-		if not clip then
-			transition = { From = copyPose(current), Start = os.clock(), Duration = 0.3 }
-		end
+	if localRig then
+		localRig:clearState(name)
 	end
 end
 
 function ProceduralAnim.stateName()
-	return state and state.Name
+	return localRig and localRig.State and localRig.State.Name
 end
 
 function ProceduralAnim.isPlayingClip()
-	return clip ~= nil
+	return localRig ~= nil and localRig.Clip ~= nil
 end
 
 function ProceduralAnim.isR15()
-	return rig ~= nil and rig.IsR15
+	return localRig ~= nil and localRig.IsR15
 end
 
 function ProceduralAnim.character()
-	return rig and rig.Character
+	return localRig and localRig.Character
 end
 
 function ProceduralAnim.humanoid()
-	return rig and rig.Humanoid
+	return localRig and localRig.Humanoid
 end
 
 function ProceduralAnim.onCharacterChanged(callback)

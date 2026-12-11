@@ -48,3 +48,20 @@ cargo install --locked stylua@2.6.0 --features luau --force
 Phiên đồ họa đã thêm khối `Lighting` vào `default.project.json`. Lý do: `Technology = Future` không đặt được bằng script, nên phải đặt qua Rojo. Đây là phần "Lighting" thuộc phạm vi đồ họa.
 
 Khối này gồm `Technology = Future`, `ClockTime`, `Brightness`, đổ bóng. Nếu phiên hệ thống cần sửa file này, xin giữ nguyên khối đó.
+
+## 7. Hoạt ảnh chế tạo / mổ cá / tập luyện (đã làm phía đồ họa)
+
+Module mới `src/client/Visuals/CharacterActivities.luau` (khởi động trong `CharacterFX.init`) đọc các attribute trên Model nhân vật của **mọi** người chơi. Vì vậy người chơi khác cũng thấy:
+
+- `CraftAction` = `"Craft"` | `"Gut"` và `CraftItem` = Id vật phẩm làm ra. Khi `CraftAction` về `nil` thì vật phẩm bật lên theo màu độ hiếm và hiện tên.
+- `TrainingFacility` = `"Gym"` | `"Dojo"` | `"Meditation"`.
+
+Phiên hệ thống cần:
+
+1. Đặt attribute đúng như trên. Đồ họa không cần sự kiện `CraftAction` của World; nếu có thì cũng không sao.
+2. Thêm `Config.Crafting.ActionTime` (2.2) và `Config.Crafting.GutActionTime` (1.6). Nếu thiếu, đồ họa tự dùng 2.2 / 1.6. Thời lượng chỉ dùng để quyết định có bật vật phẩm hay không (lượt bị hủy giữa chừng thì không bật) và để đổi màu bát mồi.
+3. `CharacterFX.setTraining(facility)` vẫn hoạt động như cũ (TrainingController gọi). Khi đã có attribute `TrainingFacility` thì attribute được ưu tiên.
+
+Hành vi: nhân vật di chuyển thì dừng ngay và gỡ đạo cụ. Với chính người chơi thì xét `Humanoid.MoveDirection`; với người khác thì xét vận tốc. Tập luyện tự tiếp tục sau khi đứng yên khoảng 0.35 s. Lượt chế tạo bị hủy vì đi lại thì không chạy lại.
+
+Không có camera cận cảnh khi chế tạo, vì cửa sổ Bàn Chế Tạo đang che giữa màn hình. Đổi camera lúc đó chỉ gây rối.

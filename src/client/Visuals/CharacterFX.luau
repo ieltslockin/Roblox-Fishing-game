@@ -11,7 +11,6 @@
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -21,6 +20,8 @@ local SkillData = require(Shared.SkillData)
 local FXKit = require(script.Parent:WaitForChild("FXKit"))
 local Anim = require(script.Parent:WaitForChild("ProceduralAnim"))
 local FirstPerson = require(script.Parent:WaitForChild("FirstPerson"))
+local BaitModels = require(script.Parent:WaitForChild("BaitModels"))
+local Activities = require(script.Parent:WaitForChild("CharacterActivities"))
 
 local CharacterFX = {}
 
@@ -52,6 +53,8 @@ local ANIMATION_IDS = {
 	Train_Gym = "", -- (lặp) nâng tạ
 	Train_Dojo = "", -- (lặp) đấm cọc gỗ
 	Train_Meditation = "", -- (lặp) ngồi thiền
+	Craft = "", -- (lặp) bưng bát khuấy mồi ở bàn chế tạo
+	Gut = "", -- (lặp) chặt cá trên thớt
 	Teleport = "", -- xuất hiện sau dịch chuyển nhanh
 	Brace = "", -- gồng người chịu đòn diện rộng không né được
 }
@@ -64,6 +67,8 @@ local LOOPED = {
 	Train_Gym = true,
 	Train_Dojo = true,
 	Train_Meditation = true,
+	Craft = true,
+	Gut = true,
 }
 
 local UP = Vector3.yAxis
@@ -425,121 +430,7 @@ local function actionTime(field, default)
 	return if type(value) == "number" and value > 0 then value else default
 end
 
--- Mô hình mồi theo cấp (Giun Đất ... Mồi Hoàng Kim): danh sách khối { Shape, Size, Offset, Color, Neon }
-local BAIT_SHAPES = {
-	{ -- 1 giun đất: ba đốt hồng nâu cong
-		{
-			"Ball",
-			Vector3.new(0.16, 0.16, 0.28),
-			CFrame.new(0, 0, -0.18) * CFrame.Angles(0, 0.5, 0),
-			Color3.fromRGB(200, 120, 110),
-		},
-		{ "Ball", Vector3.new(0.17, 0.17, 0.3), CFrame.new(0, 0, 0), Color3.fromRGB(185, 105, 95) },
-		{
-			"Ball",
-			Vector3.new(0.15, 0.15, 0.26),
-			CFrame.new(0.08, 0, 0.18) * CFrame.Angles(0, -0.6, 0),
-			Color3.fromRGB(205, 130, 120),
-		},
-	},
-	{ -- 2 dế mèn
-		{ "Ball", Vector3.new(0.22, 0.18, 0.4), CFrame.new(0, 0, 0), Color3.fromRGB(70, 50, 30) },
-		{
-			"Block",
-			Vector3.new(0.4, 0.03, 0.03),
-			CFrame.new(0, -0.05, 0.08) * CFrame.Angles(0, 0, 0.4),
-			Color3.fromRGB(50, 35, 20),
-		},
-	},
-	{ -- 3 tôm tươi: thân cong cam + đuôi
-		{ "Ball", Vector3.new(0.2, 0.2, 0.3), CFrame.new(0, 0, -0.12), Color3.fromRGB(245, 140, 90) },
-		{
-			"Ball",
-			Vector3.new(0.17, 0.17, 0.26),
-			CFrame.new(0, -0.06, 0.1) * CFrame.Angles(0.6, 0, 0),
-			Color3.fromRGB(240, 120, 80),
-		},
-		{ "Block", Vector3.new(0.18, 0.03, 0.12), CFrame.new(0, -0.14, 0.24), Color3.fromRGB(250, 160, 110) },
-	},
-	{ -- 4 mực ống
-		{ "Block", Vector3.new(0.16, 0.16, 0.36), CFrame.new(0, 0, 0), Color3.fromRGB(245, 235, 225) },
-		{ "Block", Vector3.new(0.04, 0.04, 0.22), CFrame.new(-0.04, 0, 0.28), Color3.fromRGB(235, 200, 200) },
-		{ "Block", Vector3.new(0.04, 0.04, 0.22), CFrame.new(0.04, 0, 0.28), Color3.fromRGB(235, 200, 200) },
-	},
-	{ -- 5 cá mồi bạc
-		{ "Ball", Vector3.new(0.14, 0.2, 0.42), CFrame.new(0, 0, 0), Color3.fromRGB(205, 215, 225) },
-		{ "Block", Vector3.new(0.03, 0.16, 0.12), CFrame.new(0, 0, 0.26), Color3.fromRGB(180, 190, 205) },
-	},
-	{ -- 6 cua biển: mai + hai càng
-		{
-			"Cylinder",
-			Vector3.new(0.1, 0.34, 0.34),
-			CFrame.Angles(0, 0, math.pi / 2),
-			Color3.fromRGB(230, 110, 60),
-		},
-		{ "Ball", Vector3.new(0.12, 0.1, 0.16), CFrame.new(-0.2, 0, -0.14), Color3.fromRGB(215, 90, 50) },
-		{ "Ball", Vector3.new(0.12, 0.1, 0.16), CFrame.new(0.2, 0, -0.14), Color3.fromRGB(215, 90, 50) },
-	},
-	{ -- 7 sò huyết
-		{ "Ball", Vector3.new(0.3, 0.16, 0.26), CFrame.new(0, 0, 0), Color3.fromRGB(120, 40, 45) },
-	},
-	{ -- 8 bạch tuộc con
-		{ "Ball", Vector3.new(0.24, 0.24, 0.24), CFrame.new(0, 0.05, 0), Color3.fromRGB(150, 80, 170) },
-		{
-			"Block",
-			Vector3.new(0.04, 0.2, 0.04),
-			CFrame.new(-0.07, -0.12, 0) * CFrame.Angles(0, 0, 0.4),
-			Color3.fromRGB(170, 100, 190),
-		},
-		{
-			"Block",
-			Vector3.new(0.04, 0.2, 0.04),
-			CFrame.new(0.07, -0.12, 0) * CFrame.Angles(0, 0, -0.4),
-			Color3.fromRGB(170, 100, 190),
-		},
-	},
-	{ -- 9 mồi ngọc trai
-		{ "Ball", Vector3.new(0.22, 0.22, 0.22), CFrame.new(0, 0, 0), Color3.fromRGB(250, 245, 255), true },
-	},
-	{ -- 10 mồi hoàng kim
-		{ "Ball", Vector3.new(0.26, 0.22, 0.24), CFrame.new(0, 0, 0), Color3.fromRGB(255, 205, 70), true },
-	},
-}
-
-local function buildBait(tier)
-	local spec = BAIT_SHAPES[math.clamp(tier, 1, #BAIT_SHAPES)]
-	local parts = {}
-	for _, piece in spec do
-		local shape = piece[1]
-		local p = FXKit.part({
-			Name = "Bait",
-			Shape = Enum.PartType[shape],
-			Size = piece[2],
-			Color = piece[4],
-			Material = if piece[5] then Enum.Material.Neon else Enum.Material.SmoothPlastic,
-		})
-		table.insert(parts, { Part = p, Offset = piece[3] })
-	end
-	if tier >= 9 then
-		local light = Instance.new("PointLight")
-		light.Color = spec[1][4]
-		light.Range = 4
-		light.Brightness = 1.5
-		light.Parent = parts[1].Part
-	end
-	return {
-		Place = function(cf)
-			for _, entry in parts do
-				entry.Part.CFrame = cf * entry.Offset
-			end
-		end,
-		Destroy = function()
-			for _, entry in parts do
-				entry.Part:Destroy()
-			end
-		end,
-	}
-end
+local buildBait = BaitModels.build
 
 -- CFrame bàn tay (R15: Hand; R6: đầu dưới cánh tay)
 local function handCFrame(side)
@@ -1691,192 +1582,6 @@ function CharacterFX.onFightEnded(result)
 	end
 end
 
--- ===== Tập luyện =====
-local training = nil -- { Id, Props = {Instance}, Connection }
-
-local function weldToHand(part, side, offset)
-	local hand = handPart(side)
-	if not hand then
-		part:Destroy()
-		return false
-	end
-	local isArm = hand.Name == "Right Arm" or hand.Name == "Left Arm"
-	local grip = if isArm then CFrame.new(0, -hand.Size.Y / 2, 0) else CFrame.new()
-	part.Anchored = false
-	part.Massless = true
-	part.CFrame = hand.CFrame * grip * offset
-	local weld = Instance.new("Weld")
-	weld.Part0 = hand
-	weld.Part1 = part
-	weld.C0 = grip * offset
-	weld.Parent = part
-	part.Parent = character()
-	return true
-end
-
--- Thanh tạ hình ảnh (chỉ client) hàn vào tay phải; tâm thanh nằm giữa hai tay
-local function buildBarbell()
-	local isR15 = Anim.isR15()
-	local halfSpan = if isR15 then 1.25 else 1.5
-	local bar = FXKit.part({
-		Name = "TrainingBarbell",
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(7, 0.28, 0.28),
-		Color = Color3.fromRGB(170, 175, 185),
-		Material = Enum.Material.Metal,
-	})
-	local parts = { bar }
-	for _, side in { -1, 1 } do
-		for i, size in { 2.4, 1.8 } do
-			local plate = FXKit.part({
-				Name = "Plate",
-				Shape = Enum.PartType.Cylinder,
-				Size = Vector3.new(0.35, size, size),
-				Color = if i == 1 then Color3.fromRGB(35, 35, 40) else Color3.fromRGB(200, 50, 45),
-				Material = Enum.Material.SmoothPlastic,
-			})
-			plate.CFrame = bar.CFrame * CFrame.new(side * (2.7 + (i - 1) * 0.36), 0, 0)
-			table.insert(parts, plate)
-		end
-	end
-	if not weldToHand(bar, "Right", CFrame.new(-halfSpan, 0, 0)) then
-		for _, p in parts do
-			p:Destroy()
-		end
-		return {}
-	end
-	for index = 2, #parts do
-		local plate = parts[index]
-		local offset = plate.CFrame
-		plate.CFrame = bar.CFrame * offset
-		plate.Anchored = false
-		plate.Massless = true
-		local weld = Instance.new("Weld")
-		weld.Part0 = bar
-		weld.Part1 = plate
-		weld.C0 = offset
-		weld.Parent = plate
-		plate.Parent = bar.Parent
-	end
-	return parts
-end
-
-local function gymState(t)
-	local p = (t % 2.4) / 2.4
-	local lift = 0.5 - 0.5 * math.cos(p * math.pi * 2)
-	return {
-		rArmFwd = 100 + 75 * lift,
-		rArmOut = 12,
-		rElbow = 5 + 100 * (1 - lift),
-		lArmFwd = 100 + 75 * lift,
-		lArmOut = 12,
-		lElbow = 5 + 100 * (1 - lift),
-		torsoBend = -4 * lift,
-		rKnee = 20 * (1 - lift),
-		lKnee = 20 * (1 - lift),
-		rLegOut = 8,
-		lLegOut = 8,
-		rootDrop = 0.3 * (1 - lift),
-		neckNod = -8 * lift,
-	}
-end
-
-local DOJO_PERIOD = 1.0
-local function punchPulse(x)
-	-- 0..1 trong nửa chu kỳ: duỗi nhanh, thu về chậm hơn
-	if x <= 0 or x >= 1 then
-		return 0
-	end
-	if x < 0.3 then
-		return math.sin(x / 0.3 * math.pi / 2)
-	end
-	return 0.5 + 0.5 * math.cos((x - 0.3) / 0.7 * math.pi)
-end
-
-local function dojoState(t)
-	local p = (t % DOJO_PERIOD) / DOJO_PERIOD
-	local right = punchPulse(p * 2)
-	local left = punchPulse(p * 2 - 1)
-	return {
-		rArmFwd = 75 + 15 * right,
-		rArmOut = -8 - 4 * right,
-		rElbow = 115 * (1 - right),
-		lArmFwd = 75 + 15 * left,
-		lArmOut = -8 - 4 * left,
-		lElbow = 115 * (1 - left),
-		torsoTurn = 20 * right - 20 * left,
-		torsoBend = 6,
-		rLegFwd = -15,
-		lLegFwd = 18,
-		rKnee = 22,
-		lKnee = 15,
-		rLegOut = 8,
-		lLegOut = 8,
-		rootDrop = 0.3,
-		neckNod = -3,
-	}
-end
-
-local function hipHeight()
-	local humanoid = Anim.humanoid()
-	return if humanoid and humanoid.HipHeight > 0.5 then humanoid.HipHeight else 2
-end
-
-local function meditationState(t)
-	local breath = math.sin(t * 1.2)
-	local pose
-	if Anim.isR15() then
-		-- Ngồi quỳ (seiza): đùi ra trước, cẳng chân gập dưới đùi, hai tay đặt lên gối
-		pose = {
-			rLegFwd = 92,
-			lLegFwd = 92,
-			rLegOut = 8,
-			lLegOut = 8,
-			rKnee = 165,
-			lKnee = 165,
-			rootDrop = hipHeight() * 0.67,
-			rArmFwd = 38,
-			rArmOut = 10,
-			rElbow = 45,
-			lArmFwd = 38,
-			lArmOut = 10,
-			lElbow = 45,
-		}
-	else
-		-- R6 không gập gối: ngồi duỗi chân, tay đặt lên đùi
-		pose = {
-			rLegFwd = 90,
-			lLegFwd = 90,
-			rLegOut = 6,
-			lLegOut = 6,
-			rootDrop = 1.5,
-			rArmFwd = 40,
-			rArmOut = 8,
-			lArmFwd = 40,
-			lArmOut = 8,
-		}
-	end
-	pose.torsoBend = 2 + breath * 2
-	pose.neckNod = 10 + breath * 1.5
-	pose.rootDrop += breath * 0.03
-	return pose
-end
-
-local function stopTraining()
-	if not training then
-		return
-	end
-	local current = training
-	training = nil
-	if current.Connection then
-		current.Connection:Disconnect()
-	end
-	for _, instance in current.Props do
-		instance:Destroy()
-	end
-	clearLoop()
-end
-
 -- Dịch chuyển nhanh (TeleportController gọi lúc màn đen sắp mở): vòng nước + bọt + cột sáng, tiếp đất thủ thế
 function CharacterFX.onTeleport(_destination)
 	local c = character()
@@ -1994,115 +1699,23 @@ function CharacterFX.onBrace(duration)
 	})
 end
 
+-- Tập luyện: TrainingController báo nơi đang tập (nil = thôi). Hoạt ảnh + đạo cụ do CharacterActivities dựng
+-- (cùng cách cho mọi người chơi qua attribute TrainingFacility); đi lại thì dừng ngay, đứng yên thì tập tiếp.
 function CharacterFX.setTraining(facilityId)
-	if training and training.Id == facilityId then
-		return
-	end
-	stopTraining()
-	if facilityId ~= "Gym" and facilityId ~= "Dojo" and facilityId ~= "Meditation" then
-		return
-	end
-	local root = rootPart()
-	if not root then
-		return
-	end
-	local session = { Id = facilityId, Props = {}, Start = os.clock() }
-	training = session
-
-	if facilityId == "Gym" then
-		setLoop("Train", "Train_Gym", gymState)
-		for _, part in buildBarbell() do
-			table.insert(session.Props, part)
-		end
-		local lastRep = 0
-		session.Connection = RunService.Heartbeat:Connect(function()
-			local rep = math.floor((os.clock() - session.Start) / 2.4)
-			if rep ~= lastRep then
-				lastRep = rep
-				if rep % 2 == 0 then
-					-- Giọt mồ hôi bắn ra
-					FXKit.burst(headPosition(), {
-						Color = Color3.fromRGB(200, 235, 255),
-						Count = 4,
-						Speed = NumberRange.new(3, 5),
-						Spread = Vector2.new(60, 60),
-						LightEmission = 0.3,
-						Lifetime = NumberRange.new(0.4, 0.6),
-						Size = NumberSequence.new({
-							NumberSequenceKeypoint.new(0, 0.2),
-							NumberSequenceKeypoint.new(1, 0.1),
-						}),
-					})
-				end
-			end
-		end)
-	elseif facilityId == "Dojo" then
-		setLoop("Train", "Train_Dojo", dojoState)
-		local lastPunch = -1
-		session.Connection = RunService.Heartbeat:Connect(function()
-			local t = os.clock() - session.Start
-			-- Tay duỗi hết ở 30% mỗi nửa chu kỳ
-			local punch = math.floor((t - DOJO_PERIOD * 0.15) / (DOJO_PERIOD / 2))
-			if punch ~= lastPunch and punch >= 0 then
-				lastPunch = punch
-				local side = if punch % 2 == 0 then "Right" else "Left"
-				local r = rootPart()
-				local forward = r and r.CFrame.LookVector or Vector3.zero
-				FXKit.burst(handPosition(side) + forward * 0.6, {
-					Color = ColorSequence.new(WHITE, Color3.fromRGB(255, 220, 160)),
-					Count = 6,
-					Speed = NumberRange.new(4, 8),
-					Spread = Vector2.new(50, 50),
-					Direction = Enum.NormalId.Front,
-					Acceleration = Vector3.zero,
-					LightEmission = 0.8,
-					Lifetime = NumberRange.new(0.15, 0.3),
-				})
-			end
-		end)
-	else
-		setLoop("Train", "Train_Meditation", meditationState)
-		-- Hạt sáng bay lên quanh người + vòng sáng dưới đất
-		local attachment = Instance.new("Attachment")
-		attachment.Name = "MeditationAura"
-		attachment.Parent = root
-		local motes = Instance.new("ParticleEmitter")
-		motes.Color = ColorSequence.new(Color3.fromRGB(255, 235, 170), Color3.fromRGB(150, 230, 255))
-		motes.LightEmission = 1
-		motes.Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0),
-			NumberSequenceKeypoint.new(0.3, 0.25),
-			NumberSequenceKeypoint.new(1, 0),
-		})
-		motes.Transparency = NumberSequence.new(0.2, 1)
-		motes.Lifetime = NumberRange.new(1.5, 2.5)
-		motes.Speed = NumberRange.new(0.5, 1.5)
-		motes.SpreadAngle = Vector2.new(180, 180)
-		motes.Acceleration = Vector3.new(0, 1.2, 0)
-		motes.Drag = 1
-		motes.Rate = 10
-		motes.Parent = attachment
-		table.insert(session.Props, attachment)
-		local ring =
-			FXKit.disc(root.Position, 6, Color3.fromRGB(170, 220, 255), 0.6, Enum.Material.ForceField, 0.1)
-		ring.Name = "MeditationRing"
-		table.insert(session.Props, ring)
-		session.Connection = RunService.RenderStepped:Connect(function()
-			local r = rootPart()
-			if not r then
-				return
-			end
-			local t = os.clock() - session.Start
-			local d = 6 + math.sin(t * 1.2) * 0.4
-			ring.Size = Vector3.new(0.1, d, d)
-			ring.CFrame = FXKit.flatCFrame(r.Position - UP * (groundOffset() - 0.08), t * 0.4)
-		end)
-	end
+	Activities.setLocalTraining(facilityId)
 end
 
 -- context: bảng chung của client (context.Gui, context.<TênController>)
 function CharacterFX.init(_context)
 	Anim.start()
+	-- Chế tạo / mổ cá / tập luyện của MỌI nhân vật (theo attribute CraftAction, TrainingFacility)
+	Activities.start({
+		hasAnimation = function(key)
+			return normalizeId(ANIMATION_IDS[key]) ~= nil
+		end,
+		setLoop = setLoop,
+		clearLoop = clearLoop,
+	})
 	Anim.onCharacterChanged(function()
 		-- Nhân vật mới: track cũ thuộc Animator cũ, trạng thái cũ không còn ý nghĩa
 		table.clear(tracks)
@@ -2111,16 +1724,6 @@ function CharacterFX.init(_context)
 		reeling = false
 		holding = false
 		fighting = false
-		if training then
-			local current = training
-			training = nil
-			if current.Connection then
-				current.Connection:Disconnect()
-			end
-			for _, instance in current.Props do
-				instance:Destroy()
-			end
-		end
 	end)
 end
 
