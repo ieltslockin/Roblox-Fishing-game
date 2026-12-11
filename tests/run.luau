@@ -219,6 +219,27 @@ test("rèn luyện: đổi ngày lúc 0h giờ Việt Nam, giới hạn theo Pre
 	end
 end)
 
+test("rèn luyện: buổi tập dở dang hết ngày thì bị hủy, không cho bắt đầu khi không kịp", function()
+	local offset = Config.Training.ResetUtcOffsetHours * 3600
+	local midnight = 86400 * 20000 - offset
+	local duration = Config.Training.Duration
+	check(Formulas.trainingFitsToday(midnight), "đầu ngày phải tập được")
+	check(Formulas.trainingFitsToday(midnight - duration), "còn đúng Duration giây vẫn kịp")
+	check(not Formulas.trainingFitsToday(midnight - duration + 1), "thiếu 1 giây thì không kịp")
+	check(not Formulas.trainingFitsToday(midnight - 1), "1 giây trước 0h không kịp")
+	local startDay = Formulas.dayIndex(midnight - duration - 60)
+	check(not Formulas.trainingExpired(startDay, midnight - 1), "cùng ngày thì chưa hết hạn")
+	check(Formulas.trainingExpired(startDay, midnight), "qua 0h thì hết hạn")
+	check(Formulas.trainingExpired(startDay, midnight + 3 * 86400), "nhiều ngày sau vẫn hết hạn")
+	check(not Formulas.trainingExpired(nil, midnight), "dữ liệu cũ (chưa có Day) không bị hủy ngay")
+	-- Mọi lúc bắt đầu hợp lệ đều xong kịp trong ngày nếu treo máy liên tục
+	for t = midnight - 86400, midnight - 1, 97 do
+		if Formulas.trainingFitsToday(t) then
+			check(Formulas.dayIndex(t + duration - 1) == Formulas.dayIndex(t), "bắt đầu lúc " .. t .. " không kịp")
+		end
+	end
+end)
+
 test("ReelSim: hết độ bền thì buông cần", function()
 	local params = ReelSim.makeParams(3, 1, 0, 1)
 	local state = ReelSim.new(params, 99)

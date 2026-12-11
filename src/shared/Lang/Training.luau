@@ -77,4 +77,12 @@ return {
 		vi = "Bạn đã rời nơi tập — đồng hồ tập tạm dừng",
 		en = "You left the training area — the timer is paused",
 	},
+	TooLate = {
+		vi = "Hôm nay không còn đủ %d phút để tập xong (ngày mới sau %d phút). Hãy quay lại sau khi qua ngày mới.",
+		en = "Not enough time left today to finish %d minutes of training (new day in %d minutes). Come back after the reset.",
+	},
+	Expired = {
+		vi = "Buổi tập ở %s chưa xong khi qua ngày mới (%d%%) — tiến độ đã bị hủy, chỉ số không tăng",
+		en = "Your session at the %s wasn't finished before the daily reset (%d%%) — progress lost, no stat gain",
+	},
 }

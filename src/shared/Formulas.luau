@@ -244,6 +244,16 @@ function Formulas.secondsUntilReset(unixTime)
 	return 86400 - shifted % 86400
 end
 
+-- Còn đủ thời gian trong ngày để tập xong một buổi không (buổi tập dở dang hết ngày sẽ bị hủy)
+function Formulas.trainingFitsToday(unixTime)
+	return Formulas.secondsUntilReset(unixTime) >= Config.Training.Duration
+end
+
+-- Buổi tập bắt đầu ở ngày `sessionDay` đã hết hạn chưa (sang ngày mới là mất tiến độ)
+function Formulas.trainingExpired(sessionDay, unixTime)
+	return sessionDay ~= nil and sessionDay ~= Formulas.dayIndex(unixTime)
+end
+
 -- ===== Chi phí nâng cấp =====
 function Formulas.essenceCost(essenceCount)
 	return Config.EssenceBaseCost + Config.EssenceCostStep * essenceCount
