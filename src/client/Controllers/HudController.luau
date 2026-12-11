@@ -920,6 +920,9 @@ local function buildCornerButtons(root)
 	corner("Daily", "Gift", 146, function()
 		ctx.DailyController:Open()
 	end)
+	corner("Market", "Pearl", 196, function()
+		ctx.MarketController:Open()
+	end)
 end
 
 function HudController:Init(context)

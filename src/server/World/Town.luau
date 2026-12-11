@@ -2506,6 +2506,17 @@ function Town.build(map, worldTags)
 		"DỪA TƯƠI",
 		Color3.fromRGB(90, 150, 60)
 	)
+	-- Quầy Chợ Ngọc (chợ người chơi): xe hàng bày ngọc trai, phím F mở MarketController
+	if tags.Market then
+		local stall = vendorCart(
+			promenade,
+			CFrame.lookAt(Vector3.new(-42, 0.2, -58), Vector3.new(-30, 0.2, -58)),
+			"CHỢ NGỌC",
+			Color3.fromRGB(210, 190, 255)
+		)
+		stall:SetAttribute("DisplayName", "Chợ Ngọc")
+		CollectionService:AddTag(stall, tags.Market)
+	end
 	for i = 0, 3 do
 		plasticTable(
 			promenade,

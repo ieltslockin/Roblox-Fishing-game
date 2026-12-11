@@ -1013,6 +1013,56 @@ function FakeServer:_buildServices()
 				return { Disconnect = function() end }
 			end,
 		},
+		-- MemoryStore giả tối giản (chợ người chơi dùng SortedMap làm chỉ mục tin đăng)
+		MemoryStoreService = {
+			GetSortedMap = function(_, name)
+				server.SortedMaps = server.SortedMaps or {}
+				local map = server.SortedMaps[name]
+				if map then
+					return map
+				end
+				map = { Items = {} }
+				function map:SetAsync(key, value, _, sortKey)
+					self.Items[key] = { key = key, value = value, sortKey = sortKey or 0 }
+					return true
+				end
+				function map:RemoveAsync(key)
+					self.Items[key] = nil
+				end
+				function map:GetAsync(key)
+					local item = self.Items[key]
+					return item and item.value
+				end
+				function map:GetRangeAsync(_, count, lower)
+					local list = {}
+					for _, item in self.Items do
+						table.insert(list, item)
+					end
+					table.sort(list, function(a, b)
+						if a.sortKey ~= b.sortKey then
+							return a.sortKey < b.sortKey
+						end
+						return a.key < b.key
+					end)
+					local out = {}
+					for _, item in list do
+						if
+							not lower
+							or item.sortKey > lower.sortKey
+							or (item.sortKey == lower.sortKey and item.key > lower.key)
+						then
+							table.insert(out, { key = item.key, value = item.value, sortKey = item.sortKey })
+							if #out >= count then
+								break
+							end
+						end
+					end
+					return out
+				end
+				server.SortedMaps[name] = map
+				return map
+			end,
+		},
 		Players = players,
 		ReplicatedStorage = replicatedStorage,
 		DataStoreService = dataStoreService,
