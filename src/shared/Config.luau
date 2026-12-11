@@ -146,12 +146,12 @@ Config.Balance = {
 	-- (Formulas.xpCurveMultiplier). Mục tiêu (tests/balance -- --summary): cấp 20 ~3 giờ, cấp 60 ~50 giờ,
 	-- cấp 75 ~300 giờ, cấp 100 ~2000 giờ. xpToNext không bao giờ giảm theo cấp (tests/run kiểm).
 	XpCurve = {
-		{ 1, 0.125 },
-		{ 20, 0.125 },
-		{ 60, 0.45 },
-		{ 70, 3.85 },
-		{ 75, 3.85 },
-		{ 100, 2.33 },
+		{ 1, 0.11 },
+		{ 20, 0.11 },
+		{ 60, 0.47 },
+		{ 70, 3.35 },
+		{ 75, 3.35 },
+		{ 100, 3.63 },
 	},
 	FishXpBase = 8, -- kinh nghiệm khi giết cá cấp F = FishXpBase * F ^ FishXpExponent
 	FishXpExponent = 1.3,
@@ -287,13 +287,14 @@ Config.Bounty = {
 	Count = 3,
 	RewardBase = 50,
 	RewardLevelExponent = 1.8,
-	TierMult = { 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75 },
+	-- Bậc cao hiếm và phải đổi mồi nền / giao tranh khó nên thưởng tăng mạnh (tests/balance cân theo công sức)
+	TierMult = { 0.3, 0.38, 0.49, 0.64, 0.83, 1.13, 1.5, 2.1, 3, 4.5 },
 }
 
 Config.EssenceMaxPerStat = 40 -- tối đa 40 tinh hoa mỗi chỉ số (+200)
 Config.SkillMaxLevel = 20
 Config.SkillBonusPerLevel = 0.08
-Config.SkillUpgradeCostExponent = 3.2 -- giá nâng kỹ năng (xu) = UpgradeBaseCost * cấp hiện tại ^ số mũ
+Config.SkillUpgradeCostExponent = 3.3 -- giá nâng kỹ năng (xu) = UpgradeBaseCost * cấp hiện tại ^ số mũ
 
 -- Gói ngọc trai mua bằng Robux (Developer Products).
 -- Tạo sản phẩm trong Creator Dashboard rồi dán ProductId vào đây. Id = 0 thì gói bị ẩn.

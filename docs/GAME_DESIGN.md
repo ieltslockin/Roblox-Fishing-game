@@ -101,7 +101,7 @@ Chỉ thưởng xu và vật phẩm. Mục tiêu dùng chung định dạng vớ
 
 - **Chương Tân Thủ** (10 nhiệm vụ): chế mồi nền cấp 2 → mua cần cấp 2 → mua móc cấp 2 → nâng 1 kỹ năng → tập 1 buổi → cấp 5 → kiếm 3.000 xu → bắt 2 cá Hiếm → cấp 10 → hạ 5 cá cấp 15+. Tổng ~11.550 xu cùng mồi và bình máu.
 - **Chương Hành Trình** (6 nhiệm vụ): cấp mở Biển Khơi → cá Sử Thi → hạ cá Truyền Thuyết → cấp mở Vực Thẳm → hạ cá Cổ Đại → hạ cá Vĩnh Hằng.
-- Sau đó: **Truy Nã** lặp lại, hạ 3 cá gần cấp người chơi, thưởng `50 × cấp^1.8` xu.
+- Sau đó: **Truy Nã** lặp lại: câu 3 con cá đúng **một bậc ngẫu nhiên 1–10** (cá bậc ≥ 3 phải thắng giao tranh mới tính). Thưởng `50 × cấp^1.8 × hệ số bậc` xu (`Config.Bounty.TierMult`: bậc 1 = 0.3 … bậc 10 = 4.5). Bậc được chọn tất định theo seed riêng của người chơi (`Quests.BountySeed`) và số lần đã làm, nên mở lại bảng không đổi bậc.
 
 ## 4. Cá
 
@@ -180,12 +180,14 @@ Kết quả `lune run tests/balance` cho một người chơi điển hình, **k
 | Cấp 20 (mở Biển Khơi) | ~3 |
 | Cấp 60 | ~50 |
 | Cấp 75 | ~300 |
-| Đủ trang bị bán bằng xu (cấp 1–7) | ~30 |
-| Đầy rèn luyện (giới hạn theo ngày: 150 buổi) | ~456 |
+| Đủ trang bị bán bằng xu (cấp 1–7) | ~57 |
+| Đầy rèn luyện (giới hạn theo ngày: 150 buổi) | ~461 |
 | Cấp 100 | ~2000 |
-| 6 kỹ năng cấp 20 | ~840 (số mũ giá nâng kỹ năng `SkillUpgradeCostExponent` = 3.2) |
+| 6 kỹ năng cấp 20 | ~830 (số mũ giá nâng kỹ năng `SkillUpgradeCostExponent` = 3.3; 3.2 → ~740, 3.4 → ~940) |
 
-⚠ Thu nhập xu cuối game tụt mạnh từ cấp ~90 (truy nã cần cá từ cấp người chơi − 3, gần như chỉ còn cá bậc 10; bán cá ở Vực Thẳm lỗ vì mồi nền cấp 10 đắt). Vì vậy mốc "6 kỹ năng cấp 20" rất nhạy với số mũ giá: 3.2 → ~840 giờ, 3.25 → ~1100 giờ, 3.3 → không đạt.
+Thu nhập xu chủ yếu đến từ truy nã. Trong mô phỏng, bán cá trừ chi phí mồi nền bị lỗ, nên truy nã là nguồn xu chính.
+- Từ khi truy nã ra bậc ngẫu nhiên 1–10, thu nhập cuối game không còn tụt: khoảng 1,3–1,4 triệu xu/giờ ở cấp 90–95.
+- ⚠ Mô phỏng vẫn giả định truy nã có từ đầu game (chỉ tính các bậc câu được ở vùng hiện tại). Trong game thật, truy nã chỉ mở sau khi xong chuỗi nhiệm vụ, nên đầu và giữa game thật sẽ ít xu hơn số trong bảng.
 
 Đường kinh nghiệm theo mốc: `Config.Balance.XpCurve` nhân thêm vào `XpBase × cấp ^ XpExponent`, nội suy hình học giữa các mốc (cấp 1/20/60/70/75/100). Lên cấp nhanh lúc đầu, chậm hẳn từ cấp 60–75, và cấp 75 → 100 mất ~1700 giờ. `tests/run` kiểm kinh nghiệm cần để lên cấp không bao giờ giảm.
 

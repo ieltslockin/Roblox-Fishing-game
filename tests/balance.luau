@@ -89,7 +89,6 @@ local state = {
 	SkillLevels = {},
 	Seconds = 0,
 	PointsCarry = {},
-	BountyKills = 0,
 	TrainingSessions = 0,
 	ChainIndex = 1,
 }
@@ -306,9 +305,8 @@ local function evaluate(d, points, zone, g)
 		Pearls = 0,
 		Fights = 0,
 		Wins = 0,
-		BountyKills = 0,
+		TierCatch = {}, -- [bậc] = xác suất câu được (đã thắng nếu phải giao tranh) cá bậc đó mỗi lần quăng
 	}
-	local bountyLevel = math.max(6, state.Level - 3)
 	for _, entry in weights do
 		local tier = entry.Tier
 		local p = entry.Weight / weightTotal
@@ -337,15 +335,14 @@ local function evaluate(d, points, zone, g)
 					result.XP += q * Formulas.xpReward(level, state.Level, tier)
 					result.Coins += q * price
 					result.Time += q * ASSUME.SellOverheadPerFish
-					if level >= bountyLevel then
-						result.BountyKills += q
-					end
+					result.TierCatch[tier] = (result.TierCatch[tier] or 0) + q
 				else
 					result.Time += q * ASSUME.RespawnSeconds
 				end
 			else
 				-- Cá bậc thấp không phản kháng: vào giỏ ngay + kinh nghiệm câu
 				result.XP += q * Formulas.catchXpReward(level, state.Level, tier)
+				result.TierCatch[tier] = (result.TierCatch[tier] or 0) + q
 				result.Coins += q * price
 				result.Time += q * ASSUME.SellOverheadPerFish
 			end
@@ -359,14 +356,58 @@ local function evaluate(d, points, zone, g)
 	local groundBaitShare = result.Time / groundBait.Duration
 	result.Coins -= groundBaitShare * 2 * materialValue
 	result.Time += groundBaitShare * ASSUME.GroundBaitOverhead
-	-- Nhiệm vụ truy nã: 3 con cá đủ cấp -> thưởng
-	local bounty = QuestData.makeBounty(state.Level)
-	local bountyRate = result.BountyKills / bounty.Objective.Count
-	result.BountyCoins = bountyRate * bounty.Reward.Coins
-	result.BountyPearls = bountyRate * (bounty.Reward.Pearls or 0)
-	result.Time += bountyRate * ASSUME.BountyOverhead
+	result.BountyCoins = 0
+	result.BountyPearls = 0
 	result.WinRate = if result.Fights > 0 then result.Wins / result.Fights else 1
 	return result
+end
+
+-- Nhiệm vụ truy nã: luôn có một truy nã đang làm, bậc ngẫu nhiên đều 1–10, cần câu Count con đúng bậc đó.
+-- GIẢ ĐỊNH (giữ như mô phỏng cũ để so sánh được): truy nã có từ đầu game. Game thật chỉ mở truy nã sau khi
+-- xong chuỗi nhiệm vụ (đã hạ cá Vĩnh Hằng, ở Vực Thẳm), nên ở đây chỉ tính các bậc câu được ở vùng hiện tại.
+--   * Bậc có trong cách câu chính (xác suất >= MainShare): câu như thường, truy nã xong "tiện tay".
+--   * Bậc khác: đi đường vòng — đổi sang mồi nền g trong [bậc, bậc+3] nhanh nhất để câu đủ, rồi quay lại.
+-- Gộp thành một "đơn vị" kết quả trung bình (thời gian, XP, xu) để vòng lặp chính dùng như một lần câu.
+local BOUNTY_MAIN_SHARE = 0.03
+local function bountyActive(_zone)
+	return true
+end
+
+local function withBounty(main, byGroundBait, zone)
+	local count = Config.Bounty.Count
+	local mainCasts, extra = 0, { Time = 0, XP = 0, Coins = 0, Wins = 0, Fights = 0 }
+	local reward = 0
+	local tiers = zone.MaxTier
+	for tier = 1, tiers do
+		reward += QuestData.bountyReward(state.Level, tier) / tiers
+		local q = main.TierCatch[tier] or 0
+		if q >= BOUNTY_MAIN_SHARE then
+			mainCasts += count / q / tiers
+		else
+			local best, bestCasts
+			for g = tier, math.min(tier + Config.Fishing.GroundBaitTierWindow, zone.MaxTier) do
+				local r = byGroundBait[g]
+				local qg = r and r.TierCatch[tier] or 0
+				if qg > 0 and (not best or count / qg * r.Time < bestCasts * best.Time) then
+					best, bestCasts = r, count / qg
+				end
+			end
+			if best then
+				for key in extra do
+					extra[key] += bestCasts * best[key] / tiers
+				end
+			end
+		end
+	end
+	local unit = math.max(1, mainCasts)
+	local combined = table.clone(main)
+	combined.Time = (mainCasts * main.Time + extra.Time + ASSUME.BountyOverhead) / unit
+	combined.XP = (mainCasts * main.XP + extra.XP) / unit
+	combined.Coins = (mainCasts * main.Coins + extra.Coins) / unit
+	combined.Wins = (mainCasts * main.Wins + extra.Wins) / unit
+	combined.Fights = (mainCasts * main.Fights + extra.Fights) / unit
+	combined.BountyCoins = reward / unit
+	return combined
 end
 
 -- Chọn cấp mồi nền tốt nhất: chưa max cấp -> tối đa kinh nghiệm/giờ; max cấp -> tối đa xu/giờ
@@ -375,8 +416,16 @@ local function chooseSetup()
 	local points = damageTimeline(d)
 	local zone = bestZone()
 	local best, bestScore
+	local byGroundBait = {}
 	for g = 1, zone.MaxTier do
-		local r = evaluate(d, points, zone, g)
+		byGroundBait[g] = evaluate(d, points, zone, g)
+	end
+	local bounty = bountyActive(zone)
+	for g = 1, zone.MaxTier do
+		local r = byGroundBait[g]
+		if bounty then
+			r = withBounty(r, byGroundBait, zone)
+		end
 		-- Người chơi thật không câu lỗ xu kéo dài (không có ngọc trai để bù): bỏ cách câu lỗ xu
 		local coinPositive = r.Coins + r.BountyCoins >= 0
 		if (r.WinRate >= ASSUME.MinWinRate and coinPositive) or g == 1 then
