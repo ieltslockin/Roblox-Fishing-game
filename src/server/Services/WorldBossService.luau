@@ -361,7 +361,7 @@ function WorldBossService:Finish(defeated)
 	local top = topRows()
 	state.Phase = "Idle"
 	state.EndsAt = 0
-	state.NextAt = WorldBossData.nextStart(self.Clock()) or 0
+	state.NextAt = if config().Enabled then WorldBossData.nextStart(self.Clock()) or 0 else 0
 	if stateFolder then
 		stateFolder:SetAttribute("LastHitter", lastName)
 	end
@@ -398,8 +398,8 @@ function WorldBossService:Tick()
 		end
 	else
 		state.Phase = "Idle"
-		local nextAt = WorldBossData.nextStart(now)
-		if nextAt == state.HandledWindow then
+		local nextAt = if config().Enabled then WorldBossData.nextStart(now) else nil
+		if nextAt and nextAt == state.HandledWindow then
 			nextAt = WorldBossData.nextStart(nextAt)
 		end
 		state.NextAt = nextAt or 0
