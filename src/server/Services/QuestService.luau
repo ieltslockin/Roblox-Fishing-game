@@ -120,6 +120,11 @@ function QuestService:Init(allServices)
 			return objective.Type == "GutFish" and fish.Tier >= (objective.MinTier or 1)
 		end)
 	end)
+	events.TrainingCompleted:Connect(function(player)
+		addProgress(player, 1, function(objective)
+			return objective.Type == "Train"
+		end)
+	end)
 	events.GroundBaitUsed:Connect(function(player)
 		addProgress(player, 1, function(objective)
 			return objective.Type == "UseGroundBait"

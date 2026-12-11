@@ -22,7 +22,7 @@ local ShopController = {}
 
 local ctx
 local window, tabs, list
-local TAB_NAMES = { "Cần câu", "Móc câu", "Trang bị", "Mồi & Thuốc", "Bán", "Rèn luyện", "Kỹ năng", "Ngọc trai" }
+local TAB_NAMES = { "Cần câu", "Móc câu", "Trang bị", "Mồi & Thuốc", "Bán", "Tinh hoa", "Kỹ năng", "Robux" }
 
 local function price(currency, amount)
 	return UIKit.priceText(currency, amount, Util.formatNumber)
@@ -159,11 +159,13 @@ local function consumableRows(data)
 end
 
 local function sellRows(data)
+	local derived = ctx.StateController:Derived()
+	local sellMultiplier = derived and derived.SellMultiplier or 1
 	local fishes = table.clone(data.FishBag)
 	local total = 0
 	for _, fish in fishes do
 		local species = FishData.ById[fish.Species]
-		fish._Price = species and Formulas.fishPrice(species, fish.Weight) or 0
+		fish._Price = species and Formulas.fishPrice(species, fish.Weight, sellMultiplier) or 0
 		total += fish._Price
 	end
 	table.sort(fishes, function(a, b)
@@ -176,7 +178,7 @@ local function sellRows(data)
 		if item.SellPrice and have > 0 then
 			itemRow(junkOrder, string.format("%s  x%d", item.Name, have), Theme.SubText, item.Desc, {
 				{
-					Text = "Bán hết " .. price("Coins", item.SellPrice * have),
+					Text = "Bán hết " .. price("Coins", math.floor(item.SellPrice * have * sellMultiplier)),
 					Width = 170,
 					OnClick = function()
 						Net.fireServer("SellItem", item.Id, "ALL")
@@ -185,7 +187,7 @@ local function sellRows(data)
 			})
 		end
 	end
-	itemRow(0, string.format("Giỏ cá: %d / %d con", #fishes, Config.FishBagCapacity), Theme.Accent, "Tổng giá trị: " .. price("Coins", total) .. "\n(Muốn lấy nguyên liệu thì mổ cá ở Bàn Chế Tạo thay vì bán)", {
+	itemRow(0, string.format("Giỏ cá: %d / %d con", #fishes, Config.FishBagCapacity), Theme.Accent, string.format("Tổng giá trị: %s  (Sức Hút: giá x%.2f)\nMuốn lấy nguyên liệu thì mổ cá ở Bàn Chế Tạo thay vì bán", price("Coins", total), sellMultiplier), {
 		{
 			Text = "Bán tất cả",
 			Width = 150,
@@ -211,34 +213,24 @@ local function sellRows(data)
 	end
 end
 
-local function trainRows(data)
-	local trainCost = Formulas.trainCost(data.TrainCount)
+local function essenceRows(data)
 	local essenceCost = Formulas.essenceCost(data.EssenceCount)
 	infoRow(0, string.format(
-		"Rèn luyện bằng XU: +%d chỉ số (tăng nhẹ), giá tăng dần.\nTinh hoa bằng NGỌC TRAI: +%d chỉ số (tăng mạnh).",
-		Config.TrainAmount,
+		"Tinh hoa đại dương (NGỌC TRAI): +%d chỉ số mỗi lần — tăng sức mạnh mạnh, giá tăng dần.\nMuốn tăng chỉ số bằng XU: tới Phòng Gym, Võ Đường Quyền Pháp hoặc Chỗ Ngồi Thiền trong thị trấn.",
 		Config.EssenceAmount
-	))
+	), Theme.Pearl)
 	local totals = ctx.StateController.State.Totals
 	local essenceCap = Config.EssenceMaxPerStat * Config.EssenceAmount
 	for index, stat in Config.StatOrder do
 		local info = Config.StatInfo[stat]
-		local trained = data.Trained[stat] or 0
 		local essence = data.Essence[stat] or 0
-		local trainMaxed = trained >= Config.TrainMaxPerStat
-		local essenceMaxed = essence >= essenceCap
-		local description = string.format("%s\nRèn luyện %d/%d • Tinh hoa %d/%d", info.Desc, trained, Config.TrainMaxPerStat, essence, essenceCap)
-		itemRow(index, string.format("%s: %d", info.Name, totals[stat] or 0), Theme.Text, description, {
+		local maxed = essence >= essenceCap
+		local description = string.format("%s\nTinh hoa %d/%d", info.Desc, essence, essenceCap)
+		itemRow(index, string.format("%s %s: %d", info.Icon or "", info.Name, totals[stat] or 0), Theme.Text, description, {
 			{
-				Text = if trainMaxed then "Tối đa" else "+" .. Config.TrainAmount .. "  " .. price("Coins", trainCost),
-				Enabled = not trainMaxed and canAfford(data, "Coins", trainCost),
-				OnClick = function()
-					Net.fireServer("Train", stat)
-				end,
-			},
-			{
-				Text = if essenceMaxed then "Tối đa" else "+" .. Config.EssenceAmount .. "  " .. price("Pearls", essenceCost),
-				Enabled = not essenceMaxed and canAfford(data, "Pearls", essenceCost),
+				Text = if maxed then "Tối đa" else "+" .. Config.EssenceAmount .. "  " .. price("Pearls", essenceCost),
+				Width = 150,
+				Enabled = not maxed and canAfford(data, "Pearls", essenceCost),
 				Color = Color3.fromRGB(120, 80, 190),
 				OnClick = function()
 					Net.fireServer("BuyEssence", stat)
@@ -294,6 +286,46 @@ local function pearlRows()
 	if not any then
 		infoRow(10, "Gói ngọc trai bằng Robux chưa mở bán (chủ game cần điền ProductId trong Config.DeveloperProducts).")
 	end
+
+	-- Premium: tăng số buổi tập luyện mỗi ngày
+	local state = ctx.StateController.State
+	local data = state and state.Data
+	local premiumText = string.format(
+		"PREMIUM: tập luyện %d lần/ngày thay vì %d. Có Premium nếu: có Roblox Premium, sở hữu %s, hoặc %s còn hạn.",
+		Config.Training.DailyPremium,
+		Config.Training.DailyFree,
+		Config.Premium.VipName,
+		Config.Premium.MonthlyPassName
+	)
+	if state and state.Premium then
+		local remaining = (data and data.MonthlyPassUntil or 0) - workspace:GetServerTimeNow()
+		premiumText ..= if remaining > 0 then string.format("\n✅ Bạn đang có Premium (gói tháng còn %d ngày).", math.ceil(remaining / 86400)) else "\n✅ Bạn đang có Premium."
+	end
+	infoRow(20, premiumText, Theme.Accent)
+	if Config.Premium.MonthlyPassProductId ~= 0 then
+		itemRow(21, Config.Premium.MonthlyPassName, Theme.Accent, string.format("+%d ngày Premium (mua thêm để cộng dồn)", Config.Premium.MonthlyPassDays), {
+			{
+				Text = "Mua bằng Robux",
+				Width = 160,
+				Color = Color3.fromRGB(40, 160, 90),
+				OnClick = function()
+					MarketplaceService:PromptProductPurchase(Players.LocalPlayer, Config.Premium.MonthlyPassProductId)
+				end,
+			},
+		})
+	end
+	if Config.Premium.VipGamePassId ~= 0 then
+		itemRow(22, Config.Premium.VipName, Theme.Accent, "Premium vĩnh viễn (Game Pass)", {
+			{
+				Text = "Mua bằng Robux",
+				Width = 160,
+				Color = Color3.fromRGB(40, 160, 90),
+				OnClick = function()
+					MarketplaceService:PromptGamePassPurchase(Players.LocalPlayer, Config.Premium.VipGamePassId)
+				end,
+			},
+		})
+	end
 end
 
 local function render()
@@ -319,11 +351,11 @@ local function render()
 		consumableRows(data)
 	elseif tab == "Bán" then
 		sellRows(data)
-	elseif tab == "Rèn luyện" then
-		trainRows(data)
+	elseif tab == "Tinh hoa" then
+		essenceRows(data)
 	elseif tab == "Kỹ năng" then
 		skillRows(data)
-	elseif tab == "Ngọc trai" then
+	elseif tab == "Robux" then
 		pearlRows()
 	end
 	list.CanvasPosition = scroll

@@ -2,7 +2,9 @@
 --   * Giữ nút  -> tiến trình tăng, độ căng dây tăng.
 --   * Thả nút  -> độ căng giảm, cá kéo tuột tiến trình một chút.
 --   * Cá giãy  -> nếu đang giữ, độ căng tăng vọt (phải thả ra!).
---   * Độ căng chạm 100% -> GÃY CẦN. Tiến trình đầy -> kéo được cá. Tiến trình về 0 / hết giờ -> cá thoát.
+--   * Giữ nút tốn ĐỘ BỀN (nhiều hơn khi cá giãy); thả ra thì độ bền hồi lại. Độ bền tối đa do chỉ số Bền Bỉ.
+--   * Độ căng chạm 100% -> GÃY CẦN. Tiến trình đầy -> kéo được cá.
+--   * Hết độ bền -> nhân vật BUÔNG CẦN (cá thoát). Tiến trình về 0 / hết giờ -> cá thoát.
 --
 -- Mô phỏng chạy theo bước cố định và dùng bộ sinh số ngẫu nhiên riêng có seed, nên client và server
 -- cho ra cùng một kết quả. Client chỉ gửi lên các bước bấm/thả; server chạy lại để xác minh (chống gian lận).
@@ -27,11 +29,15 @@ function ReelSim.normalizeSeed(seed)
 	return seed
 end
 
--- Thông số mini-game theo độ hiếm cá và cần câu
-function ReelSim.makeParams(tier, reelPower, tensionResist)
+-- Thông số mini-game theo độ khó (độ hiếm cá, đã tính móc câu), cần câu và độ bền tối đa của nhân vật
+function ReelSim.makeParams(tier, reelPower, tensionResist, maxStamina)
 	local resist = 1 - math.clamp(tensionResist or 0, 0, 0.8)
 	local maxSeconds = 35
 	return {
+		StaminaMax = math.max(1, maxStamina or 100),
+		StaminaDrain = 6 + tier * 1.6, -- mỗi giây khi đang giữ
+		StaminaThrashMult = 1.8, -- giữ lúc cá giãy tốn bền gấp bội
+		StaminaRegen = 10, -- mỗi giây khi thả
 		ReelRate = 0.17 * (reelPower or 1),
 		SlipRate = 0.04 + tier * 0.006,
 		TensionRise = 0.42 * resist,
@@ -54,6 +60,7 @@ function ReelSim.new(params, seed)
 		Time = 0,
 		Progress = params.StartProgress,
 		Tension = 0,
+		Stamina = params.StaminaMax,
 		ThrashLeft = 0,
 		NextThrash = 0,
 		Thrashing = false,
@@ -87,9 +94,11 @@ function ReelSim.step(state, holding)
 	if holding then
 		state.Progress += p.ReelRate * dt * (if thrashing then 0.4 else 1)
 		state.Tension += (p.TensionRise + (if thrashing then p.ThrashRise else 0)) * dt
+		state.Stamina -= p.StaminaDrain * dt * (if thrashing then p.StaminaThrashMult else 1)
 	else
 		state.Progress -= p.SlipRate * dt * (if thrashing then 2 else 1)
 		state.Tension -= p.TensionFall * dt * (if thrashing then 0.4 else 1)
+		state.Stamina = math.min(p.StaminaMax, state.Stamina + p.StaminaRegen * dt)
 	end
 	if state.Tension < 0 then
 		state.Tension = 0
@@ -99,6 +108,8 @@ function ReelSim.step(state, holding)
 		state.Result = "Snapped"
 	elseif state.Progress >= 1 then
 		state.Result = "Caught"
+	elseif state.Stamina <= 0 then
+		state.Result = "Exhausted" -- hết độ bền, nhân vật buông cần
 	elseif state.Progress <= 0 or state.Step >= p.MaxSteps then
 		state.Result = "Escaped"
 	end

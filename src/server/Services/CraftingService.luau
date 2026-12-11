@@ -2,8 +2,8 @@
 --   - Nhà xí (tag "Outhouse"): thu Phân Thải, hồi lại theo thời gian cho từng người chơi.
 --   - Ruộng lúa mì (tag "Wheat"): mỗi cây gặt được Lúa Mì, mọc lại riêng cho từng người chơi.
 --   - Bàn chế tạo (tag "CraftStation"):
---       * Mổ cá trong giỏ -> Nguyên liệu cấp = độ hiếm của cá (1-2 cái tùy cân nặng).
---       * Chế tạo mồi nền / mồi câu theo CraftData.
+--       * Mổ cá trong giỏ -> Nguyên liệu cấp = độ hiếm của cá (1-2 cái tùy cân nặng, Sức Hút cho cơ hội +1).
+--       * Chế tạo mồi nền / mồi câu theo CraftData. May Mắn tăng tỉ lệ ra đồ chất lượng Tốt / Hoàn Hảo.
 
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -21,6 +21,7 @@ local CraftingService = {}
 local MAX_CRAFT_TIMES = 50
 
 local services
+local rng = Random.new()
 local outhouseReady = {} -- [player] = os.clock() khi dùng được lại
 local wheatReady = {} -- [player] = { [plantModel] = os.clock() khi mọc lại }
 
@@ -122,8 +123,11 @@ local function onGutFish(player, target)
 	if typeof(target) ~= "string" and typeof(target) ~= "number" then
 		return
 	end
+	local derived = playerService:GetDerived(player)
+	local bonusChance = derived and derived.GutBonusChance or 0
 	local gained = {}
 	local guttedCount = 0
+	local bonusCount = 0
 	local kept = {}
 	for _, fish in data.FishBag do
 		local match = target == "ALL" or fish.Uid == target or (typeof(target) == "number" and fish.Tier == target)
@@ -131,6 +135,10 @@ local function onGutFish(player, target)
 		if match and species then
 			local materialId = ItemData.materialFor(fish.Tier)
 			local amount = Formulas.gutYield(species, fish.Weight)
+			if rng:NextNumber() < bonusChance then
+				amount += 1 -- Sức Hút: người bán cá quen tay, lọc được thêm nguyên liệu
+				bonusCount += 1
+			end
 			gained[materialId] = (gained[materialId] or 0) + amount
 			guttedCount += 1
 			playerService.Events.FishGutted:Fire(player, fish)
@@ -152,7 +160,8 @@ local function onGutFish(player, target)
 		end
 	end
 	playerService:Changed(player)
-	notify(player, string.format("Đã mổ %d con cá: +%s", guttedCount, table.concat(parts, ", ")), "Success")
+	local bonusText = if bonusCount > 0 then string.format(" (Sức Hút: +%d)", bonusCount) else ""
+	notify(player, string.format("Đã mổ %d con cá: +%s%s", guttedCount, table.concat(parts, ", "), bonusText), "Success")
 end
 
 -- ===== Chế tạo =====
@@ -189,8 +198,28 @@ local function onCraft(player, recipeId, times)
 	end
 	local output = recipe.Output
 	local total = output.Count * possible
-	playerService:AddItem(player, output.ItemId, total)
-	notify(player, string.format("Chế tạo thành công: +%d %s", total, ItemData.ById[output.ItemId].Name), "Success")
+	local outputItem = ItemData.ById[output.ItemId]
+	local derived = playerService:GetDerived(player)
+	local luck = derived and derived.Luck or 0
+	-- Mỗi vật phẩm tung chất lượng riêng (chỉ mồi câu / mồi nền có chất lượng)
+	local byQuality = { 0, 0, 0 }
+	for _ = 1, total do
+		local quality = if outputItem.Quality then Formulas.rollCraftQuality(luck, function()
+			return rng:NextNumber()
+		end) else 1
+		byQuality[quality] += 1
+	end
+	local parts = {}
+	for quality = 3, 1, -1 do
+		local amount = byQuality[quality]
+		if amount > 0 then
+			local itemId = if quality > 1 then ItemData.qualityVariant(outputItem.BaseId or output.ItemId, quality) else output.ItemId
+			playerService:AddItem(player, itemId, amount)
+			table.insert(parts, string.format("+%d %s", amount, ItemData.ById[itemId].Name))
+		end
+	end
+	local kind = if byQuality[3] > 0 then "Rare" else "Success"
+	notify(player, "Chế tạo thành công: " .. table.concat(parts, ", "), kind)
 	playerService.Events.ItemCrafted:Fire(player, output.ItemId, total)
 end
 

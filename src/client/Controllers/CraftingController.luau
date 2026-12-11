@@ -41,8 +41,43 @@ local function maxCraftable(recipe)
 	return possible
 end
 
+-- Số lượng đang có của một món, tách theo chất lượng: "12 (★3, ★★1)"
+local function qualityCountText(baseId)
+	local parts = {}
+	local total = 0
+	for quality in ItemData.Qualities do
+		local have = count(ItemData.qualityVariant(baseId, quality))
+		total += have
+		if quality > 1 and have > 0 then
+			table.insert(parts, string.format("%s%d", string.rep("★", quality - 1), have))
+		end
+	end
+	if #parts == 0 then
+		return Util.formatNumber(total)
+	end
+	return string.format("%s (%s)", Util.formatNumber(total), table.concat(parts, ", "))
+end
+
+local function derived()
+	return ctx.StateController:Derived() or {}
+end
+
+local function percent(value)
+	return string.format("%.1f%%", value * 100)
+end
+
+local function qualityInfoRow(order)
+	local fine, perfect = Formulas.craftQualityChances(derived().Luck or 0)
+	UIKit.infoRow(list, order, string.format(
+		"Mỗi món chế tạo có cơ hội ra chất lượng cao (nhờ MAY MẮN): ★ Tốt %s  •  ★★ Hoàn Hảo %s. Hàng ★ có may mắn, tốc độ cắn câu (và thời gian bọt nước) cao hơn.",
+		percent(fine),
+		percent(perfect)
+	), Theme.SubText)
+end
+
 local function recipeRows(outputType)
-	local order = 0
+	qualityInfoRow(1)
+	local order = 1
 	for _, recipe in CraftData.List do
 		local output = ItemData.ById[recipe.Output.ItemId]
 		if output and output.Type == outputType then
@@ -81,7 +116,7 @@ local function recipeRows(outputType)
 					Net.fireServer("Craft", recipe.Id, possible)
 				end,
 			})
-			local title = string.format("[Cấp %d] %s  (có %d)", output.Tier or 1, output.Name, count(output.Id))
+			local title = string.format("[Cấp %d] %s  (có %s)", output.Tier or 1, output.Name, qualityCountText(output.BaseId or output.Id))
 			UIKit.itemRow(list, order, title, Rarities[output.Tier or 1].Color, description, buttons)
 		end
 	end
@@ -89,6 +124,7 @@ end
 
 -- ===== Mổ cá =====
 local function gutRows(data)
+	local sellMultiplier = derived().SellMultiplier or 1
 	local fishes = table.clone(data.FishBag)
 	table.sort(fishes, function(a, b)
 		if a.Tier ~= b.Tier then
@@ -96,7 +132,10 @@ local function gutRows(data)
 		end
 		return a.Weight > b.Weight
 	end)
-	UIKit.infoRow(list, 0, "Mổ cá biến cá trong giỏ thành NGUYÊN LIỆU cùng cấp với độ hiếm của cá (cá to hơn trung bình cho 2 nguyên liệu).\nNguyên liệu cấp N dùng chế mồi nền cấp N+1 (kèm lúa mì) và mồi câu cấp N+1.", Theme.SubText)
+	UIKit.infoRow(list, 0, string.format(
+		"Mổ cá biến cá trong giỏ thành NGUYÊN LIỆU cùng cấp với độ hiếm của cá (cá to hơn trung bình cho 2 nguyên liệu).\nSỨC HÚT: %s cơ hội được thêm 1 nguyên liệu mỗi con. Nguyên liệu cấp N dùng chế mồi nền và mồi câu cấp N+1.",
+		percent(derived().GutBonusChance or 0)
+	), Theme.SubText)
 	UIKit.itemRow(list, 1, string.format("Giỏ cá: %d / %d con", #fishes, Config.FishBagCapacity), Theme.Accent, "Mổ toàn bộ giỏ cá một lần.", {
 		{
 			Text = "🔪 Mổ tất cả",
@@ -133,7 +172,7 @@ local function gutRows(data)
 		local species = FishData.ById[fish.Species]
 		local rarity = Rarities[fish.Tier]
 		local yield = species and Formulas.gutYield(species, fish.Weight) or 1
-		local price = species and Formulas.fishPrice(species, fish.Weight) or 0
+		local price = species and Formulas.fishPrice(species, fish.Weight, sellMultiplier) or 0
 		UIKit.itemRow(
 			list,
 			100 + index,

@@ -173,6 +173,21 @@ local function damageNumber(text, color)
 end
 
 -- ===== Kỹ năng =====
+-- Mana dự đoán phía client (server là nguồn chính xác, gửi lại sau mỗi lần dùng kỹ năng)
+local function currentMana()
+	if not fight then
+		return 0
+	end
+	return math.min(fight.MaxMana, fight.Mana + fight.ManaRegen * (os.clock() - fight.ManaTime))
+end
+
+local function setMana(value)
+	if fight then
+		fight.Mana = value
+		fight.ManaTime = os.clock()
+	end
+end
+
 function CombatController:UseSkill(skillId)
 	if not fight then
 		return
@@ -193,6 +208,10 @@ function CombatController:UseSkill(skillId)
 	if cooldown and os.clock() < cooldown.End then
 		return
 	end
+	if currentMana() + 0.01 < (skill.ManaCost or 0) then
+		tempStatus(string.format("Không đủ mana (cần %d) — tăng Tinh Thần để có nhiều mana hơn", skill.ManaCost), Theme.Warn)
+		return
+	end
 	Net.fireServer("UseSkill", skillId)
 end
 
@@ -207,10 +226,16 @@ local function refreshSkillBar()
 	local data = ctx.StateController:Data()
 	local level = data and data.Level or 1
 	local now = os.clock()
+	local mana = currentMana()
+	if fight then
+		ui.Mana:Set(mana / math.max(1, fight.MaxMana), string.format("Mana %d / %d", math.floor(mana), fight.MaxMana))
+	end
 	for skillId, entry in skillButtons do
 		local skill = SkillData.ById[skillId]
 		local locked = level < skill.UnlockLevel
 		entry.Lock.Visible = locked
+		local cost = skill.ManaCost or 0
+		entry.Cost.TextColor3 = if mana + 0.01 < cost then Theme.Bad else Color3.fromRGB(120, 190, 255)
 		local cooldown = cooldownEnds[skillId]
 		local remaining = cooldown and cooldown.End - now or 0
 		if remaining > 0 and not locked then
@@ -294,11 +319,23 @@ local function buildUI(root)
 			Visible = false,
 			Parent = button,
 		})
-		skillButtons[skill.Id] = { Button = button, Overlay = overlay, Timer = timer, Lock = lock }
+		local costLabel = UIKit.label({
+			Text = if (skill.ManaCost or 0) > 0 then "💧" .. skill.ManaCost else "",
+			Font = Theme.FontBold,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -5, 0, 4),
+			Size = UDim2.fromOffset(40, 14),
+			ZIndex = 2,
+			Parent = button,
+		})
+		skillButtons[skill.Id] = { Button = button, Overlay = overlay, Timer = timer, Lock = lock, Cost = costLabel }
 	end
 
 	-- Chỉ báo làn
-	local lanes = UIKit.create("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -108), Size = UDim2.fromOffset(120, 16), Parent = ui.Container })
+	ui.Mana = UIKit.bar({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -106), Size = UDim2.fromOffset(420, 16), Color = Color3.fromRGB(70, 130, 255), TextSize = 12, Parent = ui.Container })
+	local lanes = UIKit.create("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -130), Size = UDim2.fromOffset(120, 16), Parent = ui.Container })
 	UIKit.list(lanes, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
 	ui.LaneDots = {}
 	for lane = -1, 1 do
@@ -392,6 +429,10 @@ local function onStart(payload)
 		Lane = 0,
 		AttackToken = 0,
 		BusyUntil = 0,
+		Mana = payload.Mana or 0,
+		MaxMana = payload.MaxMana or 0,
+		ManaRegen = payload.ManaRegen or 0,
+		ManaTime = os.clock(),
 	}
 	local rarity = Rarities[payload.Tier]
 	ui.FishName.Text = string.format("%s  •  %s  •  Lv.%d", payload.FishName, rarity.Name, payload.Level)
@@ -448,6 +489,9 @@ end
 local function onSkill(payload)
 	local skill = SkillData.ById[payload.SkillId]
 	cooldownEnds[payload.SkillId] = { End = os.clock() + payload.Cooldown, Duration = payload.Cooldown }
+	if payload.Mana then
+		setMana(payload.Mana)
+	end
 	if not skill then
 		return
 	end
@@ -522,14 +566,19 @@ local function onCombatEvent(eventName, payload)
 		if payload.Hit then
 			flashScreen()
 			CharacterFX.onHit(payload.Damage, payload.Unavoidable == true)
-			tempStatus(string.format("Trúng đòn! -%d máu", payload.Damage), Theme.Bad)
-		elseif payload.Dodged then
-			tempStatus("Nhanh nhẹn! Tự né được đòn", Theme.Good)
+			if payload.Unavoidable then
+				tempStatus(string.format("Chịu đòn diện rộng! -%d máu", payload.Damage), Color3.fromRGB(200, 120, 255))
+			else
+				tempStatus(string.format("Trúng đòn! -%d máu", payload.Damage), Theme.Bad)
+			end
 		else
 			tempStatus("Né thành công!", Theme.Good)
 		end
 	elseif eventName == "Skill" then
 		onSkill(payload)
+	elseif eventName == "NoMana" then
+		setMana(payload.Mana)
+		tempStatus(string.format("Không đủ mana (cần %d)", payload.Cost), Theme.Warn)
 	elseif eventName == "SkillHit" then
 		onSkillHit(payload)
 	end

@@ -9,6 +9,7 @@
 --   DefeatFish    { Count, MinLevel?, MinTier? } hạ gục cá phản kháng
 --   ReachLevel    { Level }                      đạt cấp
 --   EarnCoins     { Count }                      kiếm xu từ bán cá / đồ
+--   Train         { Count }                      hoàn thành buổi tập (gym / võ đường / ngồi thiền)
 -- Lưu ý: nhiệm vụ KHÔNG thưởng kinh nghiệm — muốn lên cấp phải đánh chết cá mạnh.
 
 local QuestData = {}
@@ -79,62 +80,69 @@ QuestData.Chain = {
 	},
 	{
 		Id = "Q10",
+		Title = "Buổi Tập Đầu Tiên",
+		Desc = "Tới Phòng Gym, Võ Đường hoặc Chỗ Ngồi Thiền (nhấn F), chọn 2 chỉ số rồi treo máy 15 phút.",
+		Objective = { Type = "Train", Count = 1 },
+		Reward = { Coins = 400, Pearls = 5 },
+	},
+	{
+		Id = "Q11",
 		Title = "Thương Lái Tập Sự",
 		Desc = "Bán cá cho Ông Tư để kiếm tổng cộng 3.000 xu.",
 		Objective = { Type = "EarnCoins", Count = 3000 },
 		Reward = { Coins = 500, Items = { Potion_Small = 5 } },
 	},
 	{
-		Id = "Q11",
+		Id = "Q12",
 		Title = "Săn Cá Hiếm",
 		Desc = "Bắt 2 con cá có độ hiếm từ Hiếm trở lên (cần mồi nền cấp 3+).",
 		Objective = { Type = "CatchFish", Count = 2, MinTier = 3 },
 		Reward = { Coins = 1500, Pearls = 5 },
 	},
 	{
-		Id = "Q12",
+		Id = "Q13",
 		Title = "Chiến Binh Bến Cảng",
 		Desc = "Hạ gục 5 con cá từ cấp 15 trở lên.",
 		Objective = { Type = "DefeatFish", Count = 5, MinLevel = 15 },
 		Reward = { Coins = 4000, Pearls = 10, Items = { Potion_Large = 3 } },
 	},
 	{
-		Id = "Q13",
+		Id = "Q14",
 		Title = "Ra Khơi",
 		Desc = "Đạt cấp 25 để được câu ở vùng Biển Khơi.",
 		Objective = { Type = "ReachLevel", Level = 25 },
 		Reward = { Coins = 10000, Pearls = 15 },
 	},
 	{
-		Id = "Q14",
+		Id = "Q15",
 		Title = "Thợ Săn Sử Thi",
 		Desc = "Bắt 1 con cá có độ hiếm Sử Thi trở lên.",
 		Objective = { Type = "CatchFish", Count = 1, MinTier = 5 },
 		Reward = { Coins = 25000, Pearls = 20 },
 	},
 	{
-		Id = "Q15",
+		Id = "Q16",
 		Title = "Thợ Săn Truyền Thuyết",
 		Desc = "Hạ gục 1 con cá Truyền Thuyết trở lên.",
 		Objective = { Type = "DefeatFish", Count = 1, MinTier = 6 },
 		Reward = { Coins = 60000, Pearls = 30 },
 	},
 	{
-		Id = "Q16",
+		Id = "Q17",
 		Title = "Xuống Vực Thẳm",
 		Desc = "Đạt cấp 55 để được câu ở Vực Thẳm.",
 		Objective = { Type = "ReachLevel", Level = 55 },
 		Reward = { Coins = 200000, Pearls = 50 },
 	},
 	{
-		Id = "Q17",
+		Id = "Q18",
 		Title = "Kẻ Chinh Phục Đại Dương",
 		Desc = "Hạ gục 1 con cá độ hiếm Cổ Đại trở lên.",
 		Objective = { Type = "DefeatFish", Count = 1, MinTier = 8 },
 		Reward = { Coins = 1000000, Pearls = 100 },
 	},
 	{
-		Id = "Q18",
+		Id = "Q19",
 		Title = "Huyền Thoại Biển Cả",
 		Desc = "Hạ gục 1 con cá độ hiếm Vĩnh Hằng.",
 		Objective = { Type = "DefeatFish", Count = 1, MinTier = 10 },

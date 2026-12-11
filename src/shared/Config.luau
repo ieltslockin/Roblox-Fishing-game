@@ -12,15 +12,15 @@ Config.BaseStatValue = 5
 Config.PearlMilestoneEvery = 5 -- mỗi 5 cấp được thưởng ngọc trai
 Config.PearlMilestoneAmount = 5
 
--- 6 chỉ số cơ bản (thứ tự hiển thị)
-Config.StatOrder = { "STR", "VIT", "DEF", "AGI", "LUK", "INT" }
+-- 6 chỉ số cơ bản (thứ tự hiển thị). Mỗi chỉ số quyết định đúng một mặt của nhân vật.
+Config.StatOrder = { "STR", "VIT", "END", "INT", "LUK", "CHA" }
 Config.StatInfo = {
-	STR = { Name = "Sức Mạnh", Desc = "+2 công mỗi điểm" },
-	VIT = { Name = "Thể Lực", Desc = "+12 máu tối đa mỗi điểm" },
-	DEF = { Name = "Phòng Thủ", Desc = "Giảm sát thương nhận vào" },
-	AGI = { Name = "Nhanh Nhẹn", Desc = "Giảm hồi chiêu, tự né đòn" },
-	LUK = { Name = "May Mắn", Desc = "Câu được cá hiếm hơn, tăng chí mạng" },
-	INT = { Name = "Trí Tuệ", Desc = "Tăng sức mạnh kỹ năng" },
+	STR = { Name = "Sức Mạnh", Icon = "⚔", Desc = "Sát thương khi đánh cá (+2.5 công mỗi điểm)" },
+	VIT = { Name = "Sinh Lực", Icon = "❤", Desc = "Máu tối đa (+12 mỗi điểm) — để chịu các đòn diện rộng không né được" },
+	END = { Name = "Bền Bỉ", Icon = "💪", Desc = "Độ bền khi kéo cá (+3 mỗi điểm). Hết độ bền nhân vật sẽ buông cần" },
+	INT = { Name = "Tinh Thần", Icon = "🔮", Desc = "Mana tối đa (+3 mỗi điểm) và hồi mana — mana để dùng kỹ năng" },
+	LUK = { Name = "May Mắn", Icon = "🍀", Desc = "Câu được cá hiếm hơn, chế tạo ra đồ chất lượng cao hơn" },
+	CHA = { Name = "Sức Hút", Icon = "✨", Desc = "Bán cá giá cao hơn, mổ cá được nhiều nguyên liệu hơn" },
 }
 
 -- Khởi đầu
@@ -104,12 +104,73 @@ Config.Balance = {
 	},
 }
 
+-- Chỉ số phái sinh từ 6 chỉ số (xem Formulas.derived)
+Config.Derived = {
+	HpBase = 100,
+	HpPerLevel = 8,
+	HpPerVIT = 12,
+	AtkBase = 8,
+	AtkPerLevel = 2,
+	AtkPerSTR = 2.5,
+	StaminaBase = 60,
+	StaminaPerEND = 3,
+	ManaBase = 40,
+	ManaPerINT = 3,
+	ManaRegenBase = 2, -- mana hồi mỗi giây khi giao tranh
+	ManaRegenPerINT = 0.05,
+	CritChance = 0.05,
+	ArmorScale = 120, -- giảm sát thương = Giáp / (Giáp + ArmorScale)
+	SellBonusMax = 1.5, -- Sức Hút: giá bán tối đa +150%
+	SellBonusScale = 300, -- tại CHA = 300 giá bán +75%
+	GutBonusScale = 250, -- Sức Hút: cơ hội +1 nguyên liệu khi mổ = CHA / (CHA + 250)
+}
+
+-- Tập luyện bằng xu: phòng gym / võ đường quyền pháp / ngồi thiền.
+-- Treo máy Duration giây ở gần nơi tập -> +StatGain vào 2 chỉ số tự chọn.
+-- Mỗi ngày (theo giờ Việt Nam) được tập DailyFree lần, có Premium / gói tháng được DailyPremium lần.
+Config.Training = {
+	Duration = 15 * 60,
+	Radius = 26, -- phải ở trong bán kính này quanh nơi tập thì thời gian mới chạy
+	StatsPerSession = 2,
+	StatGain = 2,
+	MaxPerStat = 100, -- tối đa +100 mỗi chỉ số từ tập luyện
+	CostBase = 300, -- giá một buổi = CostBase * cấp ^ CostExponent (xu)
+	CostExponent = 1.9,
+	DailyFree = 1,
+	DailyPremium = 2,
+	ResetUtcOffsetHours = 7, -- ngày mới bắt đầu lúc 0h giờ Việt Nam
+	Facilities = {
+		Gym = { Name = "Phòng Gym", Icon = "🏋", Desc = "Nâng tạ, chạy bộ cho cơ bắp cuồn cuộn." },
+		Dojo = { Name = "Võ Đường Quyền Pháp", Icon = "🥋", Desc = "Luyện quyền với cọc gỗ, rèn thân và ý chí." },
+		Meditation = { Name = "Chỗ Ngồi Thiền", Icon = "🧘", Desc = "Ngồi thiền dưới tán cây, tĩnh tâm dưỡng khí." },
+	},
+	FacilityOrder = { "Gym", "Dojo", "Meditation" },
+}
+
+-- Premium: tăng giới hạn tập luyện mỗi ngày lên Config.Training.DailyPremium.
+-- Được tính là Premium nếu: có Roblox Premium (khi RobloxPremiumCounts = true), hoặc sở hữu Game Pass VIP,
+-- hoặc gói tháng còn hạn. Id = 0 nghĩa là chưa tạo sản phẩm (ẩn nút mua).
+Config.Premium = {
+	RobloxPremiumCounts = true,
+	VipGamePassId = 0,
+	VipName = "Thẻ VIP Ngư Dân",
+	MonthlyPassProductId = 0,
+	MonthlyPassDays = 30,
+	MonthlyPassName = "Gói Tháng Ngư Dân",
+}
+
+-- Chế tạo: May Mắn tăng tỉ lệ ra đồ chất lượng cao hơn (xem Formulas.craftQualityChances)
+Config.Crafting = {
+	FineBase = 0.10, -- tỉ lệ "Tốt" khi May Mắn = 0
+	FineBonus = 0.45,
+	FineScale = 400,
+	PerfectBase = 0.02, -- tỉ lệ "Hoàn Hảo" khi May Mắn = 0
+	PerfectBonus = 0.25,
+	PerfectScale = 600,
+}
+
 -- Cửa hàng & NPC
 Config.InteractDistance = 22
-Config.TrainBaseCost = 500 -- xu cho 1 lần rèn luyện (+1 chỉ số), giá tăng dần
-Config.TrainCostGrowth = 1.02
-Config.TrainAmount = 1
-Config.TrainMaxPerStat = 100 -- tối đa +100 mỗi chỉ số từ rèn luyện
 Config.EssenceBaseCost = 20 -- ngọc trai cho 1 tinh hoa (+5 chỉ số), giá tăng dần
 Config.EssenceCostStep = 3
 Config.EssenceAmount = 5

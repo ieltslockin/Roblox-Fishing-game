@@ -40,7 +40,7 @@ local function statsTab(state)
 		local trained = data.Trained[stat]
 		local essence = data.Essence[stat]
 		local gear = totals[stat] - base - trained - essence
-		local description = string.format("%s\nGốc %d • Rèn luyện %d • Tinh hoa %d • Trang bị %d", info.Desc, base, trained, essence, gear)
+		local description = string.format("%s\nGốc %d • Rèn luyện %d/%d • Tinh hoa %d • Trang bị %d", info.Desc, base, trained, Config.Training.MaxPerStat, essence, gear)
 		local buttons = {}
 		for _, amount in { 1, 5 } do
 			table.insert(buttons, {
@@ -53,18 +53,29 @@ local function statsTab(state)
 				end,
 			})
 		end
-		UIKit.itemRow(list, index, string.format("%s: %d", info.Name, totals[stat]), Theme.Accent, description, buttons)
+		UIKit.itemRow(list, index, string.format("%s %s (%s): %d", info.Icon or "", info.Name, stat, totals[stat]), Theme.Accent, description, buttons)
 	end
 
+	local fine, perfect = Formulas.craftQualityChances(derived.Luck)
 	UIKit.infoRow(list, 20, table.concat({
-		string.format("❤ Máu tối đa: %s", Util.formatNumber(derived.MaxHP)),
-		string.format("⚔ Công: %s", Util.formatNumber(derived.ATK)),
-		string.format("🛡 Giảm sát thương: %s", percent(derived.DamageReduction)),
-		string.format("💥 Tỉ lệ chí mạng: %s", percent(derived.CritChance)),
-		string.format("💨 Tự né đòn: %s  •  Giảm hồi chiêu: %s", percent(derived.DodgeChance), percent(derived.CooldownReduction)),
-		string.format("✨ Sức mạnh kỹ năng: %s", percent(derived.SkillPower)),
-		string.format("🍀 May mắn (chưa tính mồi): %d", derived.Luck),
+		string.format("⚔ Sát thương (Sức Mạnh): %s  •  Chí mạng %s", Util.formatNumber(derived.ATK), percent(derived.CritChance)),
+		string.format("❤ Máu tối đa (Sinh Lực): %s  •  🛡 Giáp %d → giảm %s sát thương", Util.formatNumber(derived.MaxHP), derived.Defense, percent(derived.DamageReduction)),
+		string.format("💪 Độ bền kéo cá (Bền Bỉ): %s — hết độ bền là buông cần", Util.formatNumber(derived.MaxStamina)),
+		string.format("💧 Mana (Tinh Thần): %s  •  hồi %.1f/giây khi giao tranh", Util.formatNumber(derived.MaxMana), derived.ManaRegen),
+		string.format("🍀 May mắn: %d (chưa tính mồi)  •  Chế tạo: Tốt %s, Hoàn Hảo %s", derived.Luck, percent(fine), percent(perfect)),
+		string.format("💰 Sức Hút: giá bán cá x%.2f  •  %s cơ hội +1 nguyên liệu khi mổ cá", derived.SellMultiplier, percent(derived.GutBonusChance)),
 	}, "\n"), Theme.Text)
+	local training = data.Training or {}
+	local limit = Formulas.trainingDailyLimit(state.Premium)
+	local used = if training.Day == Formulas.dayIndex(workspace:GetServerTimeNow()) then training.Used or 0 else 0
+	UIKit.infoRow(list, 21, string.format(
+		"🏋 Rèn luyện hôm nay: %d / %d lần%s. Tới Phòng Gym, Võ Đường hoặc Chỗ Ngồi Thiền để tăng 2 chỉ số (+%d mỗi chỉ số, tối đa %d).",
+		used,
+		limit,
+		if state.Premium then " (Premium)" else "",
+		Config.Training.StatGain,
+		Config.Training.MaxPerStat
+	), Theme.SubText)
 end
 
 local function gearTab(state)
@@ -109,7 +120,7 @@ local function skillsTab(state)
 			index,
 			string.format("[%d] %s %s", index, skill.Name, if locked then "🔒 cấp " .. skill.UnlockLevel else "— cấp " .. level),
 			if locked then Theme.SubText else Theme.Text,
-			string.format("%s\nHồi chiêu %.1fs%s", skill.Desc, cooldown, cutscene),
+			string.format("%s\nTốn %d mana • Hồi chiêu %.1fs%s", skill.Desc, skill.ManaCost or 0, cooldown, cutscene),
 			{}
 		)
 	end
@@ -128,7 +139,7 @@ local function bagTab(state)
 	for index, fish in fishes do
 		local species = FishData.ById[fish.Species]
 		local rarity = Rarities[fish.Tier]
-		local value = species and Formulas.fishPrice(species, fish.Weight) or 0
+		local value = species and Formulas.fishPrice(species, fish.Weight, state.Derived.SellMultiplier) or 0
 		UIKit.itemRow(list, index, string.format("%s  [%s]", species and species.Name or "?", rarity.Name), rarity.Color, string.format("Lv.%d • %s • giá %s xu", fish.Level, Util.formatWeight(fish.Weight), Util.formatNumber(value)), {})
 	end
 end

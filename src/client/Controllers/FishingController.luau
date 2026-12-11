@@ -138,7 +138,7 @@ local function buildReelPanel(root)
 		Name = "ReelPanel",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -110),
-		Size = UDim2.fromOffset(520, 170),
+		Size = UDim2.fromOffset(520, 214),
 		Visible = false,
 		Parent = root,
 	})
@@ -148,7 +148,9 @@ local function buildReelPanel(root)
 	panel.Progress = UIKit.bar({ Position = UDim2.fromOffset(16, 58), Size = UDim2.new(1, -150, 0, 22), Color = Theme.Progress, Parent = frame })
 	UIKit.label({ Text = "Độ căng dây", TextSize = 14, TextColor3 = Theme.SubText, Position = UDim2.fromOffset(16, 86), Size = UDim2.fromOffset(120, 18), Parent = frame })
 	panel.Tension = UIKit.bar({ Position = UDim2.fromOffset(16, 104), Size = UDim2.new(1, -150, 0, 22), Color = Theme.Tension, Parent = frame })
-	panel.Hint = UIKit.label({ Text = "", TextSize = 15, Font = Theme.FontBold, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 134), Size = UDim2.new(1, -134, 0, 24), Parent = frame })
+	UIKit.label({ Text = "Độ bền (Bền Bỉ)", TextSize = 14, TextColor3 = Theme.SubText, Position = UDim2.fromOffset(16, 132), Size = UDim2.fromOffset(160, 18), Parent = frame })
+	panel.Stamina = UIKit.bar({ Position = UDim2.fromOffset(16, 150), Size = UDim2.new(1, -150, 0, 18), Color = Color3.fromRGB(90, 200, 110), Parent = frame })
+	panel.Hint = UIKit.label({ Text = "", TextSize = 15, Font = Theme.FontBold, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 180), Size = UDim2.new(1, -134, 0, 24), Parent = frame })
 
 	local holdButton = UIKit.button({
 		Text = "KÉO\n(giữ)",
@@ -180,6 +182,9 @@ local function updateReelPanel()
 	end
 	panel.Progress:Set(sim.Progress, string.format("%d%%", math.floor(sim.Progress * 100)))
 	panel.Tension:Set(sim.Tension, string.format("%d%%", math.floor(sim.Tension * 100)))
+	local staminaRatio = sim.Stamina / sim.Params.StaminaMax
+	panel.Stamina:Set(staminaRatio, string.format("%d / %d", math.max(0, math.floor(sim.Stamina)), sim.Params.StaminaMax))
+	panel.Stamina.Fill.BackgroundColor3 = if staminaRatio < 0.25 then Color3.fromRGB(255, 140, 40) else Color3.fromRGB(90, 200, 110)
 	local danger = sim.Tension > 0.75
 	panel.Tension.Fill.BackgroundColor3 = if danger then Color3.fromRGB(255, 40, 40) else Theme.Tension
 	if sim.Thrashing then
@@ -187,6 +192,9 @@ local function updateReelPanel()
 		panel.Hint.TextColor3 = Theme.Bad
 	elseif danger then
 		panel.Hint.Text = "⚠ Dây sắp đứt — thả ra!"
+		panel.Hint.TextColor3 = Theme.Warn
+	elseif staminaRatio < 0.25 then
+		panel.Hint.Text = "😮‍💨 Sắp hết sức — nhả tay để hồi độ bền!"
 		panel.Hint.TextColor3 = Theme.Warn
 	else
 		panel.Hint.Text = "Giữ chuột trái / E / nút KÉO để kéo — nhả ra cho dây chùng"
@@ -215,6 +223,9 @@ local function finishReel(result)
 		hud():SetStatus("Kéo lên được rồi!", Theme.Good)
 	elseif result == "Snapped" then
 		hud():Flash("GÃY CẦN!", Theme.Bad)
+		hud():ClearStatus()
+	elseif result == "Exhausted" then
+		hud():Flash("HẾT SỨC — BUÔNG CẦN!", Theme.Warn)
 		hud():ClearStatus()
 	else
 		hud():ClearStatus()

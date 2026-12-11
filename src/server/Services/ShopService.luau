@@ -2,7 +2,8 @@
 --   * Mua cần câu, móc câu, giáp, bùa, mồi câu, bình máu (xu hoặc ngọc trai)
 --     (mồi nền KHÔNG bán — phải tự chế tạo ở Bàn Chế Tạo)
 --   * Bán cá lấy xu (độ hiếm càng cao càng nhiều xu), bán đồ linh tinh (giày rách...)
---   * Rèn luyện chỉ số bằng xu (+1, tăng nhẹ) / Tinh hoa bằng ngọc trai (+5, tăng mạnh)
+--   * Tinh hoa bằng ngọc trai (+5 chỉ số, tăng mạnh). Tăng chỉ số bằng xu nằm ở các nơi tập luyện (TrainingService).
+--   * Sức Hút (CHA) của người chơi làm giá bán cao hơn
 --   * Nâng cấp kỹ năng, sửa cần câu bị gãy
 -- Mọi giao dịch phải đứng gần NPC mang tag "ShopNPC".
 
@@ -77,13 +78,15 @@ local function onSellFish(player, target)
 	if not data or not nearShop(player) then
 		return
 	end
+	local derived = playerService:GetDerived(player)
+	local sellMultiplier = derived and derived.SellMultiplier or 1
 	local total, count = 0, 0
 	local keep = {}
 	for _, fish in data.FishBag do
 		local sell = target == "ALL" or (typeof(target) == "string" and fish.Uid == target)
 		local species = FishData.ById[fish.Species]
 		if sell and species then
-			total += Formulas.fishPrice(species, fish.Weight)
+			total += Formulas.fishPrice(species, fish.Weight, sellMultiplier)
 			count += 1
 		else
 			table.insert(keep, fish)
@@ -120,32 +123,12 @@ local function onSellItem(player, itemId, quantity)
 	if not playerService:RemoveItem(player, itemId, quantity) then
 		return
 	end
-	local total = item.SellPrice * quantity
+	local derived = playerService:GetDerived(player)
+	local total = math.floor(item.SellPrice * quantity * (derived and derived.SellMultiplier or 1))
 	data.Records.CoinsEarned += total
 	playerService:Give(player, item.Currency or "Coins", total)
 	notify(player, string.format("Bán %d %s được %s xu", quantity, item.Name, Util.formatNumber(total)), "Coins")
 	playerService.Events.CoinsEarnedFromSales:Fire(player, total)
-end
-
-local function onTrain(player, stat)
-	local playerService = services.PlayerService
-	local data = playerService:GetData(player)
-	if not data or typeof(stat) ~= "string" or not Config.StatInfo[stat] or not nearShop(player) then
-		return
-	end
-	if data.Trained[stat] >= Config.TrainMaxPerStat then
-		notify(player, string.format("%s đã rèn luyện tối đa (+%d)", Config.StatInfo[stat].Name, Config.TrainMaxPerStat), "Info")
-		return
-	end
-	local cost = Formulas.trainCost(data.TrainCount)
-	if not playerService:Spend(player, "Coins", cost) then
-		notify(player, string.format("Cần %s xu để rèn luyện", Util.formatNumber(cost)), "Error")
-		return
-	end
-	data.Trained[stat] += Config.TrainAmount
-	data.TrainCount += 1
-	playerService:Changed(player, true)
-	notify(player, string.format("Rèn luyện thành công: %s +%d", Config.StatInfo[stat].Name, Config.TrainAmount), "Success")
 end
 
 local function onBuyEssence(player, stat)
@@ -222,7 +205,6 @@ function ShopService:Init(allServices)
 	Net.onServerEvent("Buy", onBuy)
 	Net.onServerEvent("SellFish", onSellFish)
 	Net.onServerEvent("SellItem", onSellItem)
-	Net.onServerEvent("Train", onTrain)
 	Net.onServerEvent("BuyEssence", onBuyEssence)
 	Net.onServerEvent("UpgradeSkill", onUpgradeSkill)
 	Net.onServerEvent("RepairRod", onRepairRod)

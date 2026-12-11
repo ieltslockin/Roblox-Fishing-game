@@ -19,7 +19,7 @@ local function sumInto(target, source, multiplier)
 	end
 end
 
--- Tổng 6 chỉ số = điểm cộng + rèn luyện (xu) + tinh hoa (ngọc trai) + trang bị
+-- Tổng 6 chỉ số = điểm cộng + tập luyện (xu) + tinh hoa (ngọc trai) + trang bị
 function Formulas.statTotals(data)
 	local totals = {}
 	for _, stat in Config.StatOrder do
@@ -38,23 +38,31 @@ function Formulas.statTotals(data)
 	return totals
 end
 
--- Chỉ số phái sinh dùng trong giao tranh và câu cá
+-- Chỉ số phái sinh. Mỗi chỉ số cơ bản quyết định một mặt:
+--   STR -> sát thương (ATK)          VIT -> máu (MaxHP)            END -> độ bền khi kéo cá (MaxStamina)
+--   INT -> mana & hồi mana           LUK -> độ hiếm cá, chất lượng đồ chế tạo
+--   CHA -> giá bán cá, nguyên liệu khi mổ cá
 function Formulas.derived(data, totals)
 	totals = totals or Formulas.statTotals(data)
+	local d = Config.Derived
 	local rod = ItemData.ById[data.Equipped and data.Equipped.Rod or ""]
 	local hook = ItemData.ById[data.Equipped and data.Equipped.Hook or ""]
 	local armor = ItemData.ById[data.Equipped and data.Equipped.Armor or ""]
 	local level = data.Level or 1
+	local defense = armor and armor.Defense or 0
 
 	return {
-		MaxHP = math.floor(100 + level * 8 + totals.VIT * 12 + (armor and armor.HP or 0)),
-		ATK = math.floor(8 + level * 2 + totals.STR * 2 + (rod and rod.ATK or 0)),
-		DamageReduction = totals.DEF / (totals.DEF + 80),
-		CritChance = math.min(0.6, 0.03 + totals.LUK / (totals.LUK + 300)),
-		DodgeChance = math.min(0.25, totals.AGI / (totals.AGI + 300)),
-		CooldownReduction = math.min(0.4, totals.AGI / (totals.AGI + 400)),
-		SkillPower = 1 + totals.INT * 0.015,
+		MaxHP = math.floor(d.HpBase + level * d.HpPerLevel + totals.VIT * d.HpPerVIT + (armor and armor.HP or 0)),
+		ATK = math.floor(d.AtkBase + level * d.AtkPerLevel + totals.STR * d.AtkPerSTR + (rod and rod.ATK or 0)),
+		MaxStamina = math.floor(d.StaminaBase + totals.END * d.StaminaPerEND),
+		MaxMana = math.floor(d.ManaBase + totals.INT * d.ManaPerINT),
+		ManaRegen = d.ManaRegenBase + totals.INT * d.ManaRegenPerINT,
 		Luck = totals.LUK,
+		SellMultiplier = 1 + d.SellBonusMax * totals.CHA / (totals.CHA + d.SellBonusScale),
+		GutBonusChance = totals.CHA / (totals.CHA + d.GutBonusScale),
+		Defense = defense,
+		DamageReduction = defense / (defense + d.ArmorScale),
+		CritChance = d.CritChance,
 		ReelPower = rod and rod.ReelPower or 1,
 		TensionResist = (rod and rod.TensionResist or 0) + (hook and hook.TensionResist or 0),
 		RodTier = rod and rod.Tier or 1,
@@ -128,17 +136,41 @@ function Formulas.rollTier(luck, minTier, maxTier, rng)
 	return weights[#weights].Tier
 end
 
-function Formulas.fishPrice(species, weight)
+-- Giá bán cá. sellMultiplier = derived.SellMultiplier (từ Sức Hút), mặc định 1.
+function Formulas.fishPrice(species, weight, sellMultiplier)
 	local rarity = Rarities[species.Tier]
 	local averageWeight = (species.MinWeight + species.MaxWeight) / 2
 	local weightFactor = 0.6 + 0.4 * (weight / averageWeight)
-	return math.max(1, math.floor(species.BasePrice * rarity.PriceMult * weightFactor))
+	return math.max(1, math.floor(species.BasePrice * rarity.PriceMult * weightFactor * (sellMultiplier or 1)))
 end
 
--- Số nguyên liệu nhận được khi mổ cá (1-2, cá to hơn trung bình được 2)
+-- Số nguyên liệu cơ bản khi mổ cá (1-2, cá to hơn trung bình được 2).
+-- Sức Hút cho thêm cơ hội +1 (derived.GutBonusChance), tung riêng ở server.
 function Formulas.gutYield(species, weight)
 	local averageWeight = (species.MinWeight + species.MaxWeight) / 2
 	return if weight >= averageWeight then 2 else 1
+end
+
+-- ===== Chế tạo =====
+-- Tỉ lệ ra chất lượng Tốt / Hoàn Hảo theo May Mắn
+function Formulas.craftQualityChances(luck)
+	local c = Config.Crafting
+	luck = math.max(0, luck)
+	local fine = c.FineBase + c.FineBonus * luck / (luck + c.FineScale)
+	local perfect = c.PerfectBase + c.PerfectBonus * luck / (luck + c.PerfectScale)
+	return fine, perfect
+end
+
+-- Trả về chất lượng 1 (Thường), 2 (Tốt) hoặc 3 (Hoàn Hảo). rng: hàm trả về số trong [0, 1)
+function Formulas.rollCraftQuality(luck, rng)
+	local fine, perfect = Formulas.craftQualityChances(luck)
+	local roll = rng()
+	if roll < perfect then
+		return 3
+	elseif roll < perfect + fine then
+		return 2
+	end
+	return 1
 end
 
 -- Độ khó khi kéo: cá hiếm hơn cấp móc câu sẽ giãy mạnh hơn
@@ -151,11 +183,27 @@ function Formulas.biteTime(biteSpeed, rng)
 	return base * (1 - math.clamp(biteSpeed, 0, Config.Fishing.MaxBiteSpeed))
 end
 
--- ===== Chi phí nâng cấp =====
-function Formulas.trainCost(trainCount)
-	return math.floor(Config.TrainBaseCost * Config.TrainCostGrowth ^ trainCount)
+-- ===== Tập luyện (phòng gym / võ đường / ngồi thiền) =====
+function Formulas.trainingCost(level)
+	return math.floor(Config.Training.CostBase * math.max(1, level) ^ Config.Training.CostExponent)
 end
 
+-- Số thứ tự ngày (đổi ngày lúc 0h theo múi giờ Config.Training.ResetUtcOffsetHours)
+function Formulas.dayIndex(unixTime)
+	return math.floor((unixTime + Config.Training.ResetUtcOffsetHours * 3600) / 86400)
+end
+
+function Formulas.trainingDailyLimit(isPremium)
+	return if isPremium then Config.Training.DailyPremium else Config.Training.DailyFree
+end
+
+-- Số giây tới lần đổi ngày kế tiếp
+function Formulas.secondsUntilReset(unixTime)
+	local shifted = unixTime + Config.Training.ResetUtcOffsetHours * 3600
+	return 86400 - shifted % 86400
+end
+
+-- ===== Chi phí nâng cấp =====
 function Formulas.essenceCost(essenceCount)
 	return Config.EssenceBaseCost + Config.EssenceCostStep * essenceCount
 end
@@ -173,17 +221,14 @@ end
 -- Sát thương của một kỹ năng (chưa tính chí mạng)
 function Formulas.skillDamage(skill, skillLevel, derived, buffActive)
 	local damage = derived.ATK * (skill.Multiplier or 1) * Formulas.skillLevelMultiplier(skillLevel)
-	if not skill.Default then
-		damage *= derived.SkillPower
-	end
 	if buffActive then
 		damage *= 1 + SkillData.ById.SeaFury.DamageBonus
 	end
 	return damage
 end
 
-function Formulas.skillCooldown(skill, derived)
-	return skill.Cooldown * (1 - derived.CooldownReduction)
+function Formulas.skillCooldown(skill, _derived)
+	return skill.Cooldown
 end
 
 function Formulas.damageTaken(rawDamage, derived)

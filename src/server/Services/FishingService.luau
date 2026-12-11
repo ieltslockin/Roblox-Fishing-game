@@ -114,7 +114,7 @@ local function onThrowGroundBait(player, itemId)
 	local position = Vector3.new(target.X, waterY + 0.05, target.Z)
 	chums[player] = {
 		Position = position,
-		ExpiresAt = os.clock() + Config.Fishing.GroundBaitDuration,
+		ExpiresAt = os.clock() + (item.Duration or Config.Fishing.GroundBaitDuration),
 		Item = item,
 		Part = FishingVisuals.createBubbles(position, item, player.Name),
 	}
@@ -125,7 +125,7 @@ local function onThrowGroundBait(player, itemId)
 	end
 	Net.fireClient("Fishing", player, "GroundBait", {
 		ItemId = itemId,
-		Duration = Config.Fishing.GroundBaitDuration,
+		Duration = item.Duration or Config.Fishing.GroundBaitDuration,
 		Radius = Config.Fishing.GroundBaitRadius,
 		Position = position,
 	})
@@ -343,7 +343,7 @@ function FishingService:Bite(player, session)
 	local difficulty = Formulas.reelDifficulty(tier, derived.HookTier)
 	session.State = "Reeling"
 	session.Seed = rng:NextInteger(1, 2147483646)
-	session.Params = ReelSim.makeParams(difficulty, derived.ReelPower, derived.TensionResist)
+	session.Params = ReelSim.makeParams(difficulty, derived.ReelPower, derived.TensionResist, derived.MaxStamina)
 	session.BiteAt = os.clock()
 
 	Net.fireClient("Fishing", player, "Bite", {
@@ -406,6 +406,9 @@ local function onReelResult(player, sessionId, toggles)
 			local entry = FishingService:GiveFish(player, fish, false)
 			FishingService:EndSession(player, "Caught", entry)
 		end
+	elseif result == "Exhausted" then
+		notify(player, "Hết độ bền — nhân vật buông cần, cá thoát mất! Tăng Bền Bỉ hoặc nhả tay sớm hơn để hồi sức.", "Error")
+		FishingService:EndSession(player, "Exhausted")
 	elseif result == "Snapped" then
 		data.BrokenRods[data.Equipped.Rod] = true
 		playerService:Changed(player)

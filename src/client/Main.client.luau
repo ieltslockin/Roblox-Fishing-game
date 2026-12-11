@@ -33,6 +33,7 @@ local ORDER = {
 	"QuestController",
 	"CharacterController",
 	"CraftingController",
+	"TrainingController",
 }
 
 for _, name in ORDER do

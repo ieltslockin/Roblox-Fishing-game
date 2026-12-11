@@ -22,6 +22,7 @@ PlayerService.Events = {
 	FishGutted = Signal.new(), -- (player, fishEntry)
 	ItemCrafted = Signal.new(), -- (player, itemId, count)
 	ItemGathered = Signal.new(), -- (player, itemId, count)
+	TrainingCompleted = Signal.new(), -- (player, facilityId)
 }
 
 local LEADERSTAT_LEVEL = "Cấp"
@@ -107,11 +108,14 @@ local function buildPayload(player)
 			publicData[key] = value
 		end
 	end
+	local premium = services.MonetizationService:IsPremium(player)
 	return {
 		Data = publicData,
 		Derived = derived,
 		Totals = totals,
 		XPToNext = Formulas.xpToNext(data.Level),
+		Premium = premium,
+		ServerTime = os.time(),
 	}
 end
 

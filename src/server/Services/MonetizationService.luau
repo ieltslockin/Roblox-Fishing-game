@@ -1,5 +1,10 @@
--- MonetizationService: bán ngọc trai (tiền cứng) bằng Robux qua Developer Products.
--- Cách bật: tạo Developer Product trong Creator Dashboard -> dán ProductId vào Config.DeveloperProducts.
+-- MonetizationService: các món mua bằng Robux.
+--   * Gói ngọc trai (tiền cứng): Developer Products trong Config.DeveloperProducts
+--   * Gói tháng: Developer Product Config.Premium.MonthlyPassProductId, mỗi lần mua +30 ngày Premium
+--   * Thẻ VIP: Game Pass Config.Premium.VipGamePassId, Premium vĩnh viễn
+--   * Roblox Premium (nếu Config.Premium.RobloxPremiumCounts) cũng được tính là Premium
+-- Premium hiện tăng số buổi tập luyện mỗi ngày (Config.Training.DailyPremium).
+-- Cách bật: tạo sản phẩm trong Creator Dashboard rồi dán Id vào Config.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -11,8 +16,10 @@ local MonetizationService = {}
 
 local services
 local MAX_RECEIPTS = 50
+local DAY = 86400
+local vipOwners = {} -- [player] = true khi sở hữu Game Pass VIP
 
-local function findProduct(productId)
+local function findPearlProduct(productId)
 	for _, product in Config.DeveloperProducts do
 		if product.ProductId ~= 0 and product.ProductId == productId then
 			return product
@@ -21,13 +28,30 @@ local function findProduct(productId)
 	return nil
 end
 
+local function isMonthlyPass(productId)
+	local id = Config.Premium.MonthlyPassProductId
+	return id ~= 0 and id == productId
+end
+
+function MonetizationService:IsPremium(player)
+	if Config.Premium.RobloxPremiumCounts and player.MembershipType == Enum.MembershipType.Premium then
+		return true
+	end
+	if vipOwners[player] then
+		return true
+	end
+	local data = services.PlayerService:GetData(player)
+	return data ~= nil and (data.MonthlyPassUntil or 0) > os.time()
+end
+
 local function processReceipt(receiptInfo)
 	local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
 	if not player then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	local product = findProduct(receiptInfo.ProductId)
-	if not product then
+	local pearlProduct = findPearlProduct(receiptInfo.ProductId)
+	local monthly = isMonthlyPass(receiptInfo.ProductId)
+	if not pearlProduct and not monthly then
 		warn("[Monetization] ProductId chưa khai báo trong Config: " .. tostring(receiptInfo.ProductId))
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
@@ -40,7 +64,13 @@ local function processReceipt(receiptInfo)
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 
-	data.Pearls += product.Pearls
+	-- Ghi nhận phần thưởng, nhớ giá trị cũ để hoàn tác nếu lưu thất bại
+	local previousPearls, previousPass = data.Pearls, data.MonthlyPassUntil or 0
+	if pearlProduct then
+		data.Pearls += pearlProduct.Pearls
+	else
+		data.MonthlyPassUntil = math.max(os.time(), previousPass) + Config.Premium.MonthlyPassDays * DAY
+	end
 	table.insert(data.Receipts, receiptInfo.PurchaseId)
 	while #data.Receipts > MAX_RECEIPTS do
 		table.remove(data.Receipts, 1)
@@ -49,7 +79,8 @@ local function processReceipt(receiptInfo)
 	local profile = services.DataService:GetProfile(player)
 	if profile and profile.CanSave and not services.DataService:SaveProfile(player) then
 		-- Lưu thất bại: hoàn tác để Roblox gọi lại sau, tránh mất tiền của người chơi
-		data.Pearls -= product.Pearls
+		data.Pearls = previousPearls
+		data.MonthlyPassUntil = previousPass
 		local index = table.find(data.Receipts, receiptInfo.PurchaseId)
 		if index then
 			table.remove(data.Receipts, index)
@@ -58,8 +89,25 @@ local function processReceipt(receiptInfo)
 	end
 
 	playerService:Changed(player)
-	playerService:Notify(player, string.format("Cảm ơn bạn! +%d ngọc trai", product.Pearls), "Rare")
+	if pearlProduct then
+		playerService:Notify(player, string.format("Cảm ơn bạn! +%d ngọc trai", pearlProduct.Pearls), "Rare")
+	else
+		local days = math.ceil((data.MonthlyPassUntil - os.time()) / DAY)
+		playerService:Notify(player, string.format("Đã kích hoạt %s! Premium còn %d ngày — tập luyện %d lần/ngày.", Config.Premium.MonthlyPassName, days, Config.Training.DailyPremium), "Rare")
+	end
 	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+local function refreshVip(player)
+	local passId = Config.Premium.VipGamePassId
+	if passId == 0 then
+		return
+	end
+	local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, passId)
+	if ok and owns then
+		vipOwners[player] = true
+		services.PlayerService:Changed(player)
+	end
 end
 
 function MonetizationService:Init(allServices)
@@ -68,6 +116,24 @@ end
 
 function MonetizationService:Start()
 	MarketplaceService.ProcessReceipt = processReceipt
+
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
+		if purchased and passId == Config.Premium.VipGamePassId and passId ~= 0 then
+			vipOwners[player] = true
+			services.PlayerService:Changed(player)
+			services.PlayerService:Notify(player, string.format("Đã mở %s! Tập luyện %d lần/ngày.", Config.Premium.VipName, Config.Training.DailyPremium), "Rare")
+		end
+	end)
+	Players.PlayerMembershipChanged:Connect(function(player)
+		services.PlayerService:Changed(player)
+	end)
+	Players.PlayerAdded:Connect(refreshVip)
+	for _, player in Players:GetPlayers() do
+		task.spawn(refreshVip, player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		vipOwners[player] = nil
+	end)
 end
 
 return MonetizationService
