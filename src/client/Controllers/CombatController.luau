@@ -1,0 +1,578 @@
+-- CombatController: trạng thái giao tranh với cá.
+--   * Cá ở DƯỚI NƯỚC, gồng đòn (quả cầu sáng ở mặt nước + ô đỏ dưới chân) rồi bắn đòn lên làn của bạn.
+--   * Nút ◀ / ▶ (hoặc A / D, phím mũi tên): né sang làn trái / phải.
+--   * Bảng kỹ năng 1-6: kỹ năng 1 "Quất Cần" là đòn mặc định dùng cần câu đánh cá.
+--     Kỹ năng yếu đánh ngay; kỹ năng mạnh chuyển sang CUTSCENE, cá mất máu sau cutscene.
+--   * Cá hiếm (từ Sử Thi) có cutscene xuất hiện riêng.
+--   * H: uống bình máu.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared.Config)
+local FishAttackData = require(Shared.FishAttackData)
+local Net = require(Shared.Net)
+local Rarities = require(Shared.Rarities)
+local SkillData = require(Shared.SkillData)
+local Util = require(Shared.Util)
+
+local UI = script.Parent.Parent:WaitForChild("UI")
+local UIKit = require(UI.UIKit)
+local Theme = require(UI.Theme)
+local CombatFX = require(script.Parent.Parent:WaitForChild("Visuals"):WaitForChild("CombatFX"))
+local CharacterFX = require(script.Parent.Parent:WaitForChild("Visuals"):WaitForChild("CharacterFX"))
+
+local CombatController = {}
+
+local ctx
+local player = Players.LocalPlayer
+local fight = nil
+local ui = {}
+local skillButtons = {} -- [skillId] = { Button, Overlay, Timer, Lock }
+local cooldownEnds = {} -- [skillId] = { End, Duration }
+local potionCooldownEnd = 0
+local lastLaneChange = 0
+local statusToken = 0
+
+local KEY_TO_SKILL = {}
+for _, skill in SkillData.List do
+	KEY_TO_SKILL[Enum.KeyCode[skill.Key]] = skill.Id
+end
+
+local function hud()
+	return ctx.HudController
+end
+
+local function cutscene()
+	return ctx.CutsceneController
+end
+
+local function getRoot()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and root and humanoid.Health > 0 then
+		return root, character
+	end
+	return nil
+end
+
+local function tempStatus(text, color, duration)
+	statusToken += 1
+	local token = statusToken
+	hud():SetStatus(text, color)
+	task.delay(duration or 1.2, function()
+		if statusToken == token then
+			hud():ClearStatus()
+		end
+	end)
+end
+
+-- ===== Làn né =====
+local function computeAnchor(root, character, fishPosition, spacing)
+	local origin = root.Position
+	local look = Vector3.new(fishPosition.X - origin.X, 0, fishPosition.Z - origin.Z)
+	if look.Magnitude < 0.1 then
+		look = root.CFrame.LookVector
+	end
+	local base = CFrame.lookAt(origin, origin + look.Unit)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	params.IgnoreWater = true
+	local function ground(position)
+		return workspace:Raycast(position + Vector3.new(0, 3, 0), Vector3.new(0, -12, 0), params)
+	end
+	-- Dịch tâm sang ngang để cả 3 làn đều có chỗ đứng (ví dụ khi đứng sát mép cầu cảng)
+	for _, shift in { 0, -2, 2, -4, 4, -6, 6, -8, 8 } do
+		local center = base * CFrame.new(shift, 0, 0)
+		local allGround = true
+		for lane = -1, 1 do
+			if not ground((center * CFrame.new(lane * spacing, 0, 0)).Position) then
+				allGround = false
+				break
+			end
+		end
+		if allGround then
+			local hit = ground(center.Position)
+			return center, hit and hit.Position.Y or origin.Y - 3
+		end
+	end
+	local hit = ground(origin)
+	return base, hit and hit.Position.Y or origin.Y - 3
+end
+
+local function lanePosition(lane)
+	return fight.Anchor * CFrame.new(lane * fight.Spacing, 0, 0)
+end
+
+local function refreshLaneDots()
+	for lane, dot in ui.LaneDots do
+		dot.BackgroundColor3 = if fight and fight.Lane == lane then Theme.Accent else Theme.PanelLight
+	end
+end
+
+local function moveToLane(lane, instant)
+	local root = getRoot()
+	if not root or not fight then
+		return
+	end
+	local target = lanePosition(lane)
+	local position = Vector3.new(target.Position.X, root.Position.Y, target.Position.Z)
+	local goal = CFrame.lookAt(position, position + fight.Anchor.LookVector)
+	if instant then
+		root.CFrame = goal
+	else
+		TweenService:Create(root, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { CFrame = goal }):Play()
+	end
+end
+
+function CombatController:Dodge(direction)
+	if not fight or cutscene():IsPlaying() then
+		return
+	end
+	local newLane = math.clamp(fight.Lane + direction, -1, 1)
+	local now = os.clock()
+	if newLane == fight.Lane or now - lastLaneChange < Config.Combat.LaneSwitchCooldown then
+		return
+	end
+	lastLaneChange = now
+	fight.Lane = newLane
+	Net.fireServer("Dodge", newLane)
+	CharacterFX.onDodge(direction)
+	moveToLane(newLane)
+	refreshLaneDots()
+end
+
+-- ===== Cảnh báo & hiệu ứng (hình ảnh nằm trong Visuals/CombatFX) =====
+local function laneCFrames()
+	local result = {}
+	for lane = -1, 1 do
+		local cf = lanePosition(lane)
+		result[lane] = CFrame.new(cf.Position.X, fight.GroundY, cf.Position.Z) * fight.Anchor.Rotation
+	end
+	return result
+end
+
+local function cancelAttackFx()
+	CombatFX.cancelAttack()
+end
+
+local function flashScreen()
+	ui.Flash.BackgroundTransparency = 0.55
+	TweenService:Create(ui.Flash, TweenInfo.new(0.4), { BackgroundTransparency = 1 }):Play()
+end
+
+local function damageNumber(text, color)
+	if fight then
+		CombatFX.damageNumber(fight.Surface, text, color)
+	end
+end
+
+-- ===== Kỹ năng =====
+function CombatController:UseSkill(skillId)
+	if not fight then
+		return
+	end
+	local skill = SkillData.ById[skillId]
+	local data = ctx.StateController:Data()
+	if not skill or not data then
+		return
+	end
+	if data.Level < skill.UnlockLevel then
+		hud():Toast(string.format("%s mở khóa ở cấp %d", skill.Name, skill.UnlockLevel), "Error")
+		return
+	end
+	if cutscene():IsPlaying() or os.clock() < fight.BusyUntil then
+		return -- đang chiếu cutscene
+	end
+	local cooldown = cooldownEnds[skillId]
+	if cooldown and os.clock() < cooldown.End then
+		return
+	end
+	Net.fireServer("UseSkill", skillId)
+end
+
+function CombatController:UsePotion()
+	if os.clock() < potionCooldownEnd then
+		return
+	end
+	Net.fireServer("UsePotion")
+end
+
+local function refreshSkillBar()
+	local data = ctx.StateController:Data()
+	local level = data and data.Level or 1
+	local now = os.clock()
+	for skillId, entry in skillButtons do
+		local skill = SkillData.ById[skillId]
+		local locked = level < skill.UnlockLevel
+		entry.Lock.Visible = locked
+		local cooldown = cooldownEnds[skillId]
+		local remaining = cooldown and cooldown.End - now or 0
+		if remaining > 0 and not locked then
+			entry.Overlay.Visible = true
+			entry.Overlay.Size = UDim2.fromScale(1, math.clamp(remaining / cooldown.Duration, 0, 1))
+			entry.Timer.Text = string.format(if remaining < 10 then "%.1f" else "%d", remaining)
+		else
+			entry.Overlay.Visible = false
+			entry.Timer.Text = ""
+		end
+	end
+	local potionRemaining = potionCooldownEnd - now
+	ui.Potion.Text = if potionRemaining > 0 then string.format("🧪 %.0fs", potionRemaining) else "🧪 Bình máu [H]"
+end
+
+-- ===== Giao diện =====
+local function buildUI(root)
+	ui.Flash = UIKit.create("Frame", {
+		Name = "DamageFlash",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(255, 0, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Parent = root,
+	})
+
+	ui.Container = UIKit.create("Frame", { Name = "Combat", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, Parent = root })
+
+	-- Thanh máu cá (giữa trên)
+	local top = UIKit.panel({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 60), Size = UDim2.fromOffset(440, 74), Parent = ui.Container })
+	ui.FishName = UIKit.label({ Text = "", Font = Theme.FontBold, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 24), Parent = top })
+	ui.FishHP = UIKit.bar({ Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -28, 0, 22), Color = Theme.HP, TextSize = 14, Parent = top })
+
+	-- Bảng kỹ năng (giữa dưới)
+	local bar = UIKit.create("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(6 * 84, 84), Parent = ui.Container })
+	UIKit.list(bar, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center)
+	for index, skill in SkillData.List do
+		local button = UIKit.button({
+			Text = "",
+			Size = UDim2.fromOffset(76, 76),
+			LayoutOrder = index,
+			BackgroundColor3 = if skill.Default then Color3.fromRGB(150, 100, 40) else Theme.Button,
+			ClipsDescendants = true,
+			Parent = bar,
+		}, function()
+			CombatController:UseSkill(skill.Id)
+		end)
+		UIKit.stroke(button, Theme.Accent, 1.5, 0.4)
+		UIKit.label({ Text = tostring(index), Font = Theme.FontBold, TextSize = 14, TextColor3 = Theme.Accent, Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(20, 16), Parent = button })
+		UIKit.label({
+			Text = skill.Name,
+			Font = Theme.FontBold,
+			TextSize = 13,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Position = UDim2.fromOffset(4, 20),
+			Size = UDim2.new(1, -8, 1, -24),
+			Parent = button,
+		})
+		local overlay = UIKit.create("Frame", {
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.fromScale(1, 0),
+			BackgroundColor3 = Color3.new(0, 0, 0),
+			BackgroundTransparency = 0.35,
+			BorderSizePixel = 0,
+			Visible = false,
+			ZIndex = 3,
+			Parent = button,
+		})
+		local timer = UIKit.label({ Text = "", Font = Theme.FontBold, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), ZIndex = 4, TextStrokeTransparency = 0.3, Parent = button })
+		local lock = UIKit.label({
+			Text = "🔒 Lv." .. skill.UnlockLevel,
+			Font = Theme.FontBold,
+			TextSize = 15,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			BackgroundTransparency = 0.25,
+			BackgroundColor3 = Color3.fromRGB(20, 20, 25),
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 5,
+			Visible = false,
+			Parent = button,
+		})
+		skillButtons[skill.Id] = { Button = button, Overlay = overlay, Timer = timer, Lock = lock }
+	end
+
+	-- Chỉ báo làn
+	local lanes = UIKit.create("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -108), Size = UDim2.fromOffset(120, 16), Parent = ui.Container })
+	UIKit.list(lanes, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
+	ui.LaneDots = {}
+	for lane = -1, 1 do
+		local dot = UIKit.create("Frame", { Size = UDim2.fromOffset(28, 12), BackgroundColor3 = Theme.PanelLight, BorderSizePixel = 0, LayoutOrder = lane + 2, Parent = lanes })
+		UIKit.corner(dot, 6)
+		ui.LaneDots[lane] = dot
+	end
+
+	-- Nút né trái / phải
+	UIKit.button({
+		Text = "◀\nNÉ TRÁI [A]",
+		TextSize = 18,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 24, 1, -24),
+		Size = UDim2.fromOffset(130, 100),
+		BackgroundColor3 = Color3.fromRGB(60, 120, 170),
+		Parent = ui.Container,
+	}, function()
+		CombatController:Dodge(-1)
+	end)
+	UIKit.button({
+		Text = "▶\nNÉ PHẢI [D]",
+		TextSize = 18,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -24, 1, -24),
+		Size = UDim2.fromOffset(130, 100),
+		BackgroundColor3 = Color3.fromRGB(60, 120, 170),
+		Parent = ui.Container,
+	}, function()
+		CombatController:Dodge(1)
+	end)
+
+	-- Bình máu & bỏ chạy
+	ui.Potion = UIKit.button({
+		Text = "🧪 Bình máu [H]",
+		TextSize = 15,
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -24, 1, -136),
+		Size = UDim2.fromOffset(150, 40),
+		BackgroundColor3 = Color3.fromRGB(170, 60, 80),
+		Parent = ui.Container,
+	}, function()
+		CombatController:UsePotion()
+	end)
+	UIKit.button({
+		Text = "🏃 Bỏ chạy",
+		TextSize = 15,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 24, 1, -136),
+		Size = UDim2.fromOffset(130, 40),
+		BackgroundColor3 = Theme.ButtonDisabled,
+		Parent = ui.Container,
+	}, function()
+		Net.fireServer("FleeFight")
+	end)
+end
+
+-- ===== Sự kiện từ server =====
+local function cutsceneInfo(extra)
+	local info = {
+		Surface = fight.Surface,
+		Color = Rarities[fight.Tier].Color,
+		FishName = fight.FishName,
+		Level = fight.Level,
+		RarityName = Rarities[fight.Tier].Name,
+		LeapHeight = fight.LeapHeight,
+	}
+	for key, value in extra do
+		info[key] = value
+	end
+	return info
+end
+
+local function onStart(payload)
+	local root, character = getRoot()
+	if not root then
+		return
+	end
+	local anchor, groundY = computeAnchor(root, character, payload.FishPosition, payload.LaneSpacing)
+	fight = {
+		FishName = payload.FishName,
+		Tier = payload.Tier,
+		Level = payload.Level,
+		MaxHP = payload.MaxHP,
+		FishPosition = payload.FishPosition,
+		Surface = Vector3.new(payload.FishPosition.X, payload.WaterY, payload.FishPosition.Z),
+		LeapHeight = payload.LeapHeight or 8,
+		Spacing = payload.LaneSpacing,
+		Anchor = anchor,
+		GroundY = groundY,
+		Lane = 0,
+		AttackToken = 0,
+		BusyUntil = 0,
+	}
+	local rarity = Rarities[payload.Tier]
+	ui.FishName.Text = string.format("%s  •  %s  •  Lv.%d", payload.FishName, rarity.Name, payload.Level)
+	ui.FishName.TextColor3 = rarity.Color
+	ui.FishHP:Set(1, string.format("%s / %s", Util.formatNumber(payload.MaxHP), Util.formatNumber(payload.MaxHP)))
+	ui.Container.Visible = true
+	hud():SetFishingBarVisible(false)
+	CharacterFX.setFighting(true)
+	moveToLane(0, true)
+	refreshLaneDots()
+
+	local intro = payload.Intro or 0
+	if intro > 0 then
+		-- Cá hiếm: cutscene xuất hiện riêng
+		fight.BusyUntil = os.clock() + intro
+		cutscene():Play("FishIntro", cutsceneInfo({ Duration = intro }))
+		task.delay(intro + 0.1, function()
+			if fight and fight.FishName == payload.FishName then
+				hud():Flash("GIAO TRANH!", Theme.Warn)
+				tempStatus("Dùng kỹ năng 1-6 để đánh, A/D để né đòn!", Theme.Text, 2.5)
+			end
+		end)
+	else
+		CombatFX.splash(fight.Surface, rarity.Color, 12)
+		hud():Flash("GIAO TRANH!", Theme.Warn)
+		tempStatus("Cá ở dưới nước sẽ bắn đòn lên — né khỏi ô đỏ! Kỹ năng 1-6 để đánh.", Theme.Text, 3)
+	end
+end
+
+local function onEnd(payload)
+	cutscene():Stop()
+	cancelAttackFx()
+	fight = nil
+	CharacterFX.setFighting(false)
+	CharacterFX.onFightEnded(payload.Result)
+	ui.Container.Visible = false
+	hud():SetFishingBarVisible(true)
+	statusToken += 1
+	local result = payload.Result
+	if result == "Victory" then
+		hud():Flash("CHIẾN THẮNG!", Theme.Good)
+		hud():Toast(string.format("Hạ gục %s! +%s kinh nghiệm", payload.FishName, Util.formatNumber(payload.XP or 0)), "Success")
+	elseif result == "Defeat" then
+		hud():Flash("GỤC NGÃ...", Theme.Bad)
+		hud():Toast(payload.FishName .. " đã đánh bại bạn và bơi đi mất.", "Error")
+	elseif result == "Fled" then
+		hud():Toast("Bạn đã bỏ chạy, " .. payload.FishName .. " bơi đi mất.", "Info")
+	else
+		hud():Toast(payload.FishName .. " đã bỏ trốn...", "Info")
+	end
+	ctx.FishingController:OnFightEnded()
+end
+
+local function onSkill(payload)
+	local skill = SkillData.ById[payload.SkillId]
+	cooldownEnds[payload.SkillId] = { End = os.clock() + payload.Cooldown, Duration = payload.Cooldown }
+	if not skill then
+		return
+	end
+	local length = payload.Cutscene or 0
+	CharacterFX.onSkill(skill.Id, length > 0)
+	if length > 0 then
+		-- Kỹ năng mạnh: chuyển sang cutscene ngay, cá mất máu khi cutscene kết thúc
+		cancelAttackFx()
+		fight.BusyUntil = os.clock() + length
+		cutscene():Play(skill.Id, cutsceneInfo({ Duration = length, BuffDuration = skill.Duration }))
+	else
+		local root = getRoot()
+		CombatFX.skill(skill.Id, root and root.Position, fight.Surface)
+	end
+end
+
+local function onSkillHit(payload)
+	if payload.Damage then
+		if payload.Crit then
+			damageNumber("CHÍ MẠNG " .. Util.formatNumber(payload.Damage), Color3.fromRGB(255, 200, 40))
+		else
+			damageNumber(Util.formatNumber(payload.Damage), Color3.new(1, 1, 1))
+		end
+	end
+	if payload.Heal then
+		tempStatus("+" .. payload.Heal .. " máu", Theme.Good)
+	elseif payload.Buff then
+		tempStatus("CUỒNG NỘ! Tăng sát thương trong " .. payload.Buff .. " giây", Theme.Warn)
+	elseif payload.Stun then
+		tempStatus("Cá bị choáng " .. payload.Stun .. " giây!", Theme.XP)
+	end
+	ui.FishHP:Set(payload.FishHP / payload.FishMaxHP, string.format("%s / %s", Util.formatNumber(payload.FishHP), Util.formatNumber(payload.FishMaxHP)))
+end
+
+local function onCombatEvent(eventName, payload)
+	if eventName == "Start" then
+		onStart(payload)
+	elseif eventName == "End" then
+		onEnd(payload)
+	elseif eventName == "PotionUsed" then
+		potionCooldownEnd = os.clock() + payload.Cooldown
+		tempStatus("🧪 Đã uống bình máu", Theme.Good)
+	elseif not fight then
+		return
+	elseif eventName == "Windup" then
+		local attack = FishAttackData.ById[payload.AttackId]
+		fight.PendingAttack = {
+			Attack = attack,
+			Lanes = payload.Lanes,
+			LaneCFrames = laneCFrames(),
+			LaneWidth = fight.Spacing,
+			Surface = fight.Surface,
+			Duration = payload.Duration,
+			Unavoidable = payload.Unavoidable == true,
+		}
+		CombatFX.telegraph(fight.PendingAttack)
+		statusToken += 1
+		local name = attack and string.upper(attack.Name) or "CÁ SẮP TẤN CÔNG"
+		if payload.Unavoidable then
+			hud():SetStatus(string.format("☠ %s — ĐÒN DIỆN RỘNG, KHÔNG THỂ NÉ! Chịu đòn hoặc hồi máu!", name), Color3.fromRGB(200, 120, 255))
+		else
+			hud():SetStatus(string.format("⚠ %s! NÉ KHỎI Ô ĐỎ!", name), Theme.Bad)
+		end
+	elseif eventName == "AttackCancelled" then
+		cancelAttackFx()
+		if not cutscene():IsPlaying() then
+			tempStatus("Đòn của cá bị hủy!", Theme.XP)
+		end
+	elseif eventName == "Impact" then
+		CombatFX.impact(fight.PendingAttack, payload.Hit)
+		fight.PendingAttack = nil
+		if payload.Hit then
+			flashScreen()
+			CharacterFX.onHit(payload.Damage, payload.Unavoidable == true)
+			tempStatus(string.format("Trúng đòn! -%d máu", payload.Damage), Theme.Bad)
+		elseif payload.Dodged then
+			tempStatus("Nhanh nhẹn! Tự né được đòn", Theme.Good)
+		else
+			tempStatus("Né thành công!", Theme.Good)
+		end
+	elseif eventName == "Skill" then
+		onSkill(payload)
+	elseif eventName == "SkillHit" then
+		onSkillHit(payload)
+	end
+end
+
+function CombatController:IsFighting()
+	return fight ~= nil
+end
+
+function CombatController:Init(context)
+	ctx = context
+	CombatFX.init(context)
+	buildUI(ctx.Gui)
+	Net.onClientEvent("Combat", onCombatEvent)
+end
+
+function CombatController:Start()
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		local key = input.KeyCode
+		if key == Enum.KeyCode.H then
+			self:UsePotion()
+			return
+		end
+		if not fight then
+			return
+		end
+		if key == Enum.KeyCode.A or key == Enum.KeyCode.Left then
+			self:Dodge(-1)
+		elseif key == Enum.KeyCode.D or key == Enum.KeyCode.Right then
+			self:Dodge(1)
+		elseif KEY_TO_SKILL[key] then
+			self:UseSkill(KEY_TO_SKILL[key])
+		end
+	end)
+
+	RunService.RenderStepped:Connect(function()
+		if fight then
+			refreshSkillBar()
+		end
+	end)
+end
+
+return CombatController

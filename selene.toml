@@ -1,0 +1,5 @@
+std = "roblox"
+
+[lints]
+# Các module dữ liệu dùng bảng lớn, cho phép shadowing trong vòng lặp
+shadowing = "allow"

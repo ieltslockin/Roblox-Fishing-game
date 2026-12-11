@@ -1,0 +1,83 @@
+# Thị Trấn Câu Cá (Roblox)
+
+Game Roblox 3D lai giữa **câu cá** và **đánh nhau**. Nhân vật sống ở một thị trấn ven biển, câu cá theo 3 thao tác (rải mồi nền → gắn mồi → thả câu), nhấp nhả để kéo cá. Cá mạnh sẽ phản kháng và đưa người chơi vào giao tranh.
+
+Code viết bằng **Luau**, đồng bộ vào Roblox Studio bằng **Rojo**.
+
+## Có cần tải Roblox Studio không?
+
+**Có.** Code có thể viết ngoài Studio (VS Code + Rojo), nhưng các việc sau cần Roblox Studio (Windows/macOS):
+
+- chạy thử game (Play / Start Server với nhiều người chơi),
+- publish game lên Roblox,
+- bật **API Services** (DataStore) trong Game Settings → Security để lưu dữ liệu người chơi,
+- tạo Developer Product / Game Pass (gói ngọc trai, gói tháng, VIP) rồi dán ID vào `src/shared/Config.luau`,
+- upload animation, mesh, âm thanh (lấy AssetId để dùng trong code).
+
+## Cài đặt
+
+1. Cài [Rokit](https://github.com/rojo-rbx/rokit), sau đó trong thư mục repo chạy `rokit install`. Lệnh này cài rojo, selene, stylua và lune theo phiên bản ghi trong `rokit.toml`.
+2. Cài plugin Rojo cho Roblox Studio.
+3. Chạy `rojo serve`. Trong Studio, mở một Baseplate rồi bấm **Connect** trong plugin Rojo.
+4. Bấm Play. Nếu Workspace chưa có Model tên `Map`, server sẽ tự dựng map mẫu.
+
+Các lệnh kiểm tra:
+
+```bash
+selene src
+```
+
+```bash
+stylua --check src
+```
+
+```bash
+rojo build -o game.rbxlx
+```
+
+```bash
+lune run tests/run
+```
+
+## Điều khiển
+
+| Phím | Việc |
+| --- | --- |
+| G | Rải mồi nền. Mồi nền tạo **bọt nước**; chỉ khi thả câu vào bọt nước mới câu được cá, không thì chỉ được giày rách |
+| R | Gắn mồi câu vào cần |
+| E | Thả câu / thu câu. Khi cá cắn: giữ E, chuột trái hoặc nút KÉO để kéo, nhả ra khi dây căng |
+| F | Tương tác: Ông Tư (tiệm), Bà Năm (nhiệm vụ), Bàn Chế Tạo, Nhà Xí, Ruộng Lúa, nơi tập luyện |
+| A / D | Né sang làn trái / phải khi giao tranh |
+| 1-6 | Kỹ năng. Kỹ năng 1 là "Quất Cần" (mặc định); kỹ năng mạnh có cutscene |
+| H | Uống bình máu |
+| C / B / I | Bảng nhân vật / Giỏ cá / Túi đồ |
+
+## Cấu trúc
+
+```
+src/
+  shared/            -> ReplicatedStorage.Shared  (dữ liệu & công thức dùng chung)
+  server/            -> ServerScriptService.Server
+    Main.server.luau     khởi động các service
+    Services/            logic server (dữ liệu, câu cá, giao tranh, chế tạo, cửa hàng, nhiệm vụ, ...)
+    World/MapBuilder     dựng map mẫu bằng code
+    Visuals/             hình ảnh phía server (mô hình cá, cần câu, phao, bọt nước)
+  client/            -> StarterPlayerScripts.Client
+    Main.client.luau     khởi động các controller
+    Controllers/         logic & giao diện client
+    Visuals/             hình ảnh phía client (hiệu ứng giao tranh, hoạt ảnh nhân vật)
+    UI/                  bộ công cụ giao diện (UIKit, Theme)
+tests/               kiểm thử bằng Lune (dữ liệu, công thức, mini-game kéo cá, cân bằng tiến trình)
+docs/                tài liệu thiết kế
+```
+
+## Phân công giữa các phiên làm việc
+
+Hai phiên làm song song. Để tránh sửa đè lên nhau, mỗi phiên chỉ sửa phần của mình.
+
+| Phần | Ai làm | File |
+| --- | --- | --- |
+| **Hệ thống**: chỉ số, cân bằng, câu cá, giao tranh, chế tạo, cửa hàng, nhiệm vụ, tập luyện, tiền tệ, lưu dữ liệu, giao diện (UI) | phiên hệ thống, nhánh `main` | `src/shared/*` (trừ phần hình ảnh của `FishData`), `src/server/Services/*`, `src/client/Controllers/*` (trừ `CutsceneController`), `src/client/UI/*`, `tests/*` |
+| **Đồ họa**: thị trấn/map, mô hình cá, hiệu ứng, animation, cutscene, các loài cá | phiên đồ họa, nhánh `graphics` | `src/server/World/*`, `src/server/Visuals/*`, `src/client/Visuals/*`, `src/client/Controllers/CutsceneController.luau`, danh sách loài & trường hình ảnh trong `src/shared/FishData.luau`, `assets/*` (nếu thêm) |
+
+**Hợp đồng giữa hai phần**: tag, attribute và chữ ký các hàm hình ảnh. Chi tiết ở đầu các file `World/MapBuilder.luau`, `Visuals/*.luau` và `CutsceneController.luau`. Logic chỉ gọi các hàm đó; phần hình ảnh không được đổi luật chơi.
