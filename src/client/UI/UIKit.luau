@@ -1,10 +1,13 @@
 -- UIKit: các hàm dựng giao diện bằng code (không cần kéo thả trong Studio).
 
 local Theme = require(script.Parent.Theme)
+local Motion = require(script.Parent.Motion)
+local Icons = require(script.Parent.Icons)
 local Locale = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Locale"))
 
 local UIKit = {}
 UIKit.Theme = Theme
+UIKit.Motion = Motion
 
 -- props đặc biệt:
 --   TextKey  = khóa chuỗi (xem shared/Locale.luau) hoặc hàm trả về chữ -> tự dịch lại khi đổi ngôn ngữ
@@ -86,12 +89,35 @@ end
 function UIKit.panel(props)
 	withDefaults(
 		props,
-		{ BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, BackgroundTransparency = 0.08 }
+		{ BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, BackgroundTransparency = 0.04 }
 	)
 	local frame = UIKit.create("Frame", props)
-	UIKit.corner(frame, 10)
-	UIKit.stroke(frame, Theme.Stroke, 1.5, 0.35)
+	UIKit.corner(frame, Theme.Radius)
+	UIKit.stroke(frame, Theme.Outline, Theme.OutlineThickness, 0.1)
 	return frame
+end
+
+-- Thẻ sáng hơn nền cửa sổ (nhóm nội dung)
+function UIKit.card(props)
+	withDefaults(props, {
+		BackgroundColor3 = Theme.PanelLight,
+		BorderSizePixel = 0,
+		BackgroundTransparency = 0,
+	})
+	local frame = UIKit.create("Frame", props)
+	UIKit.corner(frame, 14)
+	UIKit.stroke(frame, Theme.Outline, 2, 0.35)
+	return frame
+end
+
+-- Viền chữ tối cho chữ nổi trên nền sáng / thế giới 3D
+function UIKit.textStroke(label, thickness)
+	return UIKit.create("UIStroke", {
+		Color = Theme.Outline,
+		Thickness = thickness or 2,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+		Parent = label,
+	})
 end
 
 function UIKit.label(props)
@@ -107,18 +133,36 @@ function UIKit.label(props)
 end
 
 -- Nút bấm. Đặt attribute "Disabled" = true để chặn bấm (UIKit.setEnabled).
+-- Mọi nút có hiệu ứng ấn / nhả / rê chuột (Motion.press), viền đậm và bóng đổ dưới chân.
 function UIKit.button(props, onClick)
 	withDefaults(props, {
 		BackgroundColor3 = Theme.Button,
 		BorderSizePixel = 0,
 		Font = Theme.FontBold,
 		TextColor3 = Theme.Text,
-		TextSize = 16,
-		AutoButtonColor = true,
-		Size = UDim2.fromOffset(120, 34),
+		TextSize = 18,
+		AutoButtonColor = false,
+		Size = UDim2.fromOffset(140, 44),
 	})
 	local button = UIKit.create("TextButton", props)
-	UIKit.corner(button, 8)
+	UIKit.corner(button, Theme.ButtonRadius)
+	UIKit.stroke(button, Theme.Outline, 2.5, 0.05)
+	UIKit.create("UIGradient", {
+		Name = "Shade",
+		Rotation = 90,
+		Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 205, 215)),
+		Parent = button,
+	})
+	if button.Text ~= "" or props.TextKey then
+		UIKit.create("UIStroke", {
+			Color = Theme.Outline,
+			Thickness = 1.5,
+			Transparency = 0.35,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+			Parent = button,
+		})
+	end
+	Motion.press(button)
 	if onClick then
 		button.Activated:Connect(function()
 			if not button:GetAttribute("Disabled") then
@@ -131,9 +175,72 @@ end
 
 function UIKit.setEnabled(button, enabled, enabledColor)
 	button:SetAttribute("Disabled", not enabled)
-	button.AutoButtonColor = enabled
 	button.BackgroundColor3 = if enabled then (enabledColor or Theme.Button) else Theme.ButtonDisabled
 	button.TextTransparency = if enabled then 0 else 0.35
+end
+
+-- Nút vuông lớn có biểu tượng (và chữ ngắn bên dưới nếu có captionKey).
+-- Trả về button; button.Icon = nhãn biểu tượng, button.Caption = nhãn chữ.
+function UIKit.iconButton(iconName, props, onClick)
+	local captionKey = props.CaptionKey
+	local caption = props.Caption
+	props.CaptionKey = nil
+	props.Caption = nil
+	withDefaults(props, {
+		Text = "",
+		Size = UDim2.fromOffset(Theme.MenuButtonSize, Theme.MenuButtonSize),
+		BackgroundColor3 = Icons.color(iconName),
+	})
+	local button = UIKit.button(props, onClick)
+	local hasCaption = captionKey ~= nil or caption ~= nil
+	local icon = Icons.make(iconName, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = if hasCaption then UDim2.fromScale(0.5, 0.4) else UDim2.fromScale(0.5, 0.5),
+		Size = if hasCaption then UDim2.fromScale(0.58, 0.58) else UDim2.fromScale(0.7, 0.7),
+		Parent = button,
+	})
+	button:SetAttribute("Icon", iconName)
+	local captionLabel
+	if hasCaption then
+		captionLabel = UIKit.label({
+			Name = "Caption",
+			TextKey = captionKey,
+			Text = caption or "",
+			Font = Theme.FontBlack,
+			TextSize = 14,
+			TextScaled = true,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -4),
+			Size = UDim2.new(1, -8, 0.24, 0),
+			Parent = button,
+		})
+		UIKit.create("UITextSizeConstraint", { MaxTextSize = 16, Parent = captionLabel })
+		UIKit.textStroke(captionLabel, 1.5)
+	end
+	return button, icon, captionLabel
+end
+
+-- Chấm đỏ có số (thông báo chưa xem) ở góc trên phải. Trả về label; đặt .Text và .Visible.
+function UIKit.dot(parent)
+	local dot = UIKit.label({
+		Name = "Dot",
+		Text = "",
+		Font = Theme.FontBlack,
+		TextSize = 15,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Theme.Bad,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -6, 0, 6),
+		Size = UDim2.fromOffset(26, 26),
+		Visible = false,
+		ZIndex = (parent.ZIndex or 1) + 3,
+		Parent = parent,
+	})
+	UIKit.corner(dot, 13)
+	UIKit.stroke(dot, Theme.Outline, 2, 0)
+	return dot
 end
 
 -- Thanh tiến trình có chữ ở giữa. Trả về object có hàm :Set(tỉ lệ, chữ)
@@ -184,7 +291,8 @@ function UIKit.scroll(props)
 		Position = props.Position or UDim2.new(),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		ScrollBarThickness = 6,
+		ScrollBarThickness = 8,
+		ScrollBarImageColor3 = Theme.Accent,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
@@ -213,38 +321,38 @@ function UIKit.row(parent, height, order)
 		LayoutOrder = order or 0,
 		Parent = parent,
 	})
-	UIKit.corner(frame, 8)
+	UIKit.corner(frame, 12)
 	return frame
 end
 
 -- Dòng có tiêu đề, mô tả và các nút bên phải.
 -- buttons: { { Text, OnClick, Enabled?, Color?, Width? } }
 function UIKit.itemRow(list, order, title, titleColor, description, buttons)
-	local row = UIKit.row(list, 66, order)
+	local row = UIKit.row(list, 78, order)
 	UIKit.label({
 		Text = title,
 		Font = Theme.FontBold,
-		TextSize = 17,
+		TextSize = 20,
 		TextColor3 = titleColor or Theme.Text,
-		Position = UDim2.fromOffset(12, 6),
-		Size = UDim2.new(1, -290, 0, 22),
+		Position = UDim2.fromOffset(14, 8),
+		Size = UDim2.new(1, -300, 0, 26),
 		Parent = row,
 	})
 	UIKit.label({
 		Text = description,
-		TextSize = 13,
+		TextSize = 15,
 		TextColor3 = Theme.SubText,
 		TextWrapped = true,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		Position = UDim2.fromOffset(12, 30),
-		Size = UDim2.new(1, -290, 0, 32),
+		Position = UDim2.fromOffset(14, 36),
+		Size = UDim2.new(1, -300, 0, 38),
 		Parent = row,
 	})
 	local holder = UIKit.create("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -10, 0.5, 0),
-		Size = UDim2.fromOffset(270, 40),
+		Size = UDim2.fromOffset(280, 50),
 		Parent = row,
 	})
 	UIKit.list(
@@ -257,8 +365,8 @@ function UIKit.itemRow(list, order, title, titleColor, description, buttons)
 	for index, info in buttons or {} do
 		local button = UIKit.button({
 			Text = info.Text,
-			TextSize = 14,
-			Size = UDim2.fromOffset(info.Width or 128, 36),
+			TextSize = 16,
+			Size = UDim2.fromOffset(info.Width or 128, 46),
 			LayoutOrder = index,
 			Parent = holder,
 		}, info.OnClick)
@@ -275,7 +383,7 @@ function UIKit.infoRow(list, order, text, color)
 	UIKit.padding(row, 12, 8)
 	UIKit.label({
 		Text = text,
-		TextSize = 14,
+		TextSize = 17,
 		TextWrapped = true,
 		TextColor3 = color or Theme.SubText,
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -285,41 +393,107 @@ function UIKit.infoRow(list, order, text, color)
 	return row
 end
 
--- Hàng tab. entries: danh sách { Id = "Stats", Key = "Character.TabStats" } (hoặc chuỗi: vừa là Id vừa là chữ).
+-- Hàng tab. entries: danh sách { Id = "Stats", Key = "Character.TabStats", Icon = "STR"? } (hoặc chuỗi: vừa là Id vừa là chữ).
 -- tabs.Current = Id đang chọn. onSelect(id) được gọi khi đổi tab.
-function UIKit.tabs(parent, entries, onSelect)
-	local row = UIKit.create(
-		"Frame",
-		{ Name = "Tabs", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), Parent = parent }
+-- options.Vertical = true: cột tab bên trái (rộng options.Width, mặc định 170), mỗi tab có biểu tượng to + chữ ngắn.
+function UIKit.tabs(parent, entries, onSelect, options)
+	options = options or {}
+	local vertical = options.Vertical == true
+	local row = UIKit.create("Frame", {
+		Name = "Tabs",
+		BackgroundTransparency = 1,
+		Size = if vertical then UDim2.new(0, options.Width or 170, 1, 0) else UDim2.new(1, 0, 0, 46),
+		Parent = parent,
+	})
+	UIKit.list(
+		row,
+		if vertical then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal,
+		if vertical then 8 else 8
 	)
-	UIKit.list(row, Enum.FillDirection.Horizontal, 6)
 	local buttons = {}
 	local function idOf(entry)
 		return if type(entry) == "table" then entry.Id else entry
 	end
-	local tabs = { Current = idOf(entries[1]) }
+	local tabs = { Current = idOf(entries[1]), Frame = row, Buttons = buttons }
 	function tabs:Select(id)
+		local changed = self.Current ~= id
 		self.Current = id
 		for tabId, button in buttons do
 			local active = tabId == id
-			button.BackgroundColor3 = if active then Theme.Accent else Theme.Button
+			button.BackgroundColor3 = if active then Theme.Accent else Theme.PanelLight
 			button.TextColor3 = if active then Theme.Dark else Theme.Text
+			local caption = button:FindFirstChild("Caption")
+			if caption then
+				caption.TextColor3 = if active then Theme.Dark else Theme.Text
+			end
+			if active and changed then
+				Motion.pulse(button, 1.08)
+			end
+		end
+		if changed then
+			Motion.sound("Tab")
 		end
 		onSelect(id)
 	end
 	for index, entry in entries do
 		local id = idOf(entry)
-		local button = UIKit.button({
-			TextKey = if type(entry) == "table" then entry.Key else entry,
-			TextSize = 14,
-			Size = UDim2.fromOffset(0, 30),
-			AutomaticSize = Enum.AutomaticSize.X,
-			LayoutOrder = index,
-			Parent = row,
-		}, function()
-			tabs:Select(id)
-		end)
-		UIKit.padding(button, 10, 0)
+		local key = if type(entry) == "table" then entry.Key else entry
+		local icon = type(entry) == "table" and entry.Icon
+		local button
+		if vertical then
+			button = UIKit.button({
+				Text = "",
+				Size = UDim2.new(1, 0, 0, options.Height or 62),
+				LayoutOrder = index,
+				BackgroundColor3 = Theme.PanelLight,
+				Parent = row,
+			}, function()
+				tabs:Select(id)
+			end)
+			if icon then
+				Icons.make(icon, {
+					AnchorPoint = Vector2.new(0, 0.5),
+					Position = UDim2.new(0, 10, 0.5, 0),
+					Size = UDim2.fromOffset(40, 40),
+					Parent = button,
+				})
+			end
+			UIKit.label({
+				Name = "Caption",
+				TextKey = key,
+				Font = Theme.FontBold,
+				TextSize = 18,
+				TextScaled = true,
+				Position = UDim2.fromOffset(if icon then 58 else 12, 0),
+				Size = UDim2.new(1, if icon then -64 else -20, 1, 0),
+				Parent = button,
+			})
+			UIKit.create(
+				"UITextSizeConstraint",
+				{ MaxTextSize = 19, Parent = button:FindFirstChild("Caption") }
+			)
+		else
+			button = UIKit.button({
+				TextKey = key,
+				TextSize = 17,
+				Size = UDim2.fromOffset(0, 42),
+				AutomaticSize = Enum.AutomaticSize.X,
+				LayoutOrder = index,
+				BackgroundColor3 = Theme.PanelLight,
+				Parent = row,
+			}, function()
+				tabs:Select(id)
+			end)
+			UIKit.padding(button, if icon then 46 else 14, 0, 14, 0)
+			if icon then
+				Icons.make(icon, {
+					AnchorPoint = Vector2.new(0, 0.5),
+					Position = UDim2.new(0, -38, 0.5, 0),
+					Size = UDim2.fromOffset(32, 32),
+					Parent = button,
+				})
+			end
+		end
 		buttons[id] = button
 	end
 	return tabs
@@ -327,6 +501,7 @@ end
 
 -- Cửa sổ giữa màn hình (chỉ mở một cửa sổ tại một thời điểm, popup thì nổi lên trên cửa sổ đang mở).
 -- Mọi cửa sổ có nút ✕; bấm ra ngoài cửa sổ (vào lớp nền mờ) cũng đóng — người chơi không bao giờ bị kẹt.
+-- Mở: nảy Back-Out ~240 ms, các phần tử con hiện lần lượt; đóng: thu nhỏ + mờ ~150 ms (Motion).
 local windows = {}
 local backdrops = {} -- [parent] = lớp nền mờ phía sau cửa sổ
 
@@ -339,6 +514,8 @@ local function anyOpen(predicate)
 	return false
 end
 
+local BACKDROP_TRANSPARENCY = 0.55
+
 local function refreshBackdrops()
 	for parent, backdrop in backdrops do
 		local open = false
@@ -347,7 +524,20 @@ local function refreshBackdrops()
 				open = true
 			end
 		end
-		backdrop.Visible = open
+		if open and not backdrop.Visible then
+			backdrop.Visible = true
+			backdrop.BackgroundTransparency = 1
+			Motion.tween(backdrop, 0.2, { BackgroundTransparency = BACKDROP_TRANSPARENCY })
+		elseif not open and backdrop.Visible then
+			Motion.tween(backdrop, Motion.CloseTime, { BackgroundTransparency = 1 })
+			task.delay(Motion.CloseTime, function()
+				if not anyOpen(function(window)
+					return window.Parent == parent
+				end) then
+					backdrop.Visible = false
+				end
+			end)
+		end
 	end
 end
 
@@ -359,10 +549,12 @@ local function ensureBackdrop(parent)
 		Name = "WindowBackdrop",
 		Text = "",
 		AutoButtonColor = false,
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.75,
+		BackgroundColor3 = Color3.fromRGB(5, 10, 20),
+		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Size = UDim2.fromScale(1, 1),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(3, 3),
 		Visible = false,
 		ZIndex = 4,
 		Parent = parent,
@@ -385,38 +577,76 @@ local function ensureBackdrop(parent)
 end
 
 -- title: khóa chuỗi hoặc chữ. options.Popup = true: nổi trên cửa sổ khác, không đóng chúng khi mở.
+-- options.Icon = tên biểu tượng ở đầu tiêu đề. options.HeaderColor = màu dải tiêu đề.
 function UIKit.window(parent, title, width, height, options)
 	options = options or {}
 	ensureBackdrop(parent)
-	local frame = UIKit.panel({
+	local zIndex = if options.Popup then 8 else 5
+	local frame = UIKit.create("CanvasGroup", {
 		Name = "Window_" .. title,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(width, height),
+		BackgroundColor3 = Theme.Panel,
+		BorderSizePixel = 0,
 		Visible = false,
-		ZIndex = if options.Popup then 8 else 5,
+		ZIndex = zIndex,
 		Parent = parent,
 	})
-	local header = UIKit.label({
-		TextKey = title,
-		Font = Theme.FontBold,
-		TextSize = 22,
-		TextColor3 = Theme.Accent,
-		Position = UDim2.fromOffset(16, 8),
-		Size = UDim2.new(1, -70, 0, 32),
+	UIKit.corner(frame, Theme.Radius + 4)
+	UIKit.stroke(frame, Theme.Outline, Theme.OutlineThickness + 1, 0)
+	UIKit.create("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 196, 210)),
 		Parent = frame,
 	})
+	local headerBand = UIKit.create("Frame", {
+		Name = "Header",
+		BackgroundColor3 = options.HeaderColor or Theme.Header,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, 60),
+		Parent = frame,
+	})
+	UIKit.create("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 180, 200)),
+		Parent = headerBand,
+	})
+	local titleX = 20
+	local headerIcon
+	if options.Icon then
+		headerIcon = Icons.make(options.Icon, {
+			Position = UDim2.fromOffset(14, 8),
+			Size = UDim2.fromOffset(44, 44),
+			Parent = headerBand,
+		})
+		titleX = 66
+	end
+	local header = UIKit.label({
+		TextKey = title,
+		Font = Theme.FontBlack,
+		TextSize = Theme.TitleSize,
+		TextColor3 = Theme.Text,
+		Position = UDim2.fromOffset(titleX, 0),
+		Size = UDim2.new(1, -titleX - 80, 1, 0),
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Parent = headerBand,
+	})
+	UIKit.textStroke(header, 2.5)
 	local content = UIKit.create("Frame", {
 		Name = "Content",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(14, 46),
-		Size = UDim2.new(1, -28, 1, -58),
+		Position = UDim2.fromOffset(18, 74),
+		Size = UDim2.new(1, -36, 1, -90),
 		Parent = frame,
 	})
+	local isOpen = false
 	local window = {
 		Frame = frame,
 		Content = content,
 		Title = header,
+		HeaderIcon = headerIcon,
+		Header = headerBand,
 		Parent = parent,
 		Popup = options.Popup == true,
 		OnOpen = nil,
@@ -428,16 +658,21 @@ function UIKit.window(parent, title, width, height, options)
 				other:Close()
 			end
 		end
-		frame.Visible = true
+		local wasOpen = isOpen
+		isOpen = true
 		refreshBackdrops()
+		if not wasOpen then
+			Motion.windowOpen(frame, content)
+		end
 		if self.OnOpen then
 			self.OnOpen()
 		end
 	end
 	function window:Close()
-		if frame.Visible then
-			frame.Visible = false
+		if isOpen then
+			isOpen = false
 			refreshBackdrops()
+			Motion.windowClose(frame)
 			if self.OnClose then
 				self.OnClose()
 			end
@@ -447,27 +682,39 @@ function UIKit.window(parent, title, width, height, options)
 	function window:SetTitle(key, ...)
 		Locale.bind(header, key, ...)
 	end
+	function window:SetIcon(name)
+		if headerIcon then
+			Icons.apply(headerIcon, name)
+		end
+	end
 	function window:IsOpen()
-		return frame.Visible
+		return isOpen
 	end
 	function window:Toggle()
-		if frame.Visible then
+		if isOpen then
 			self:Close()
 		else
 			self:Open()
 		end
 	end
-	UIKit.button({
-		Text = "✕",
-		TextSize = 18,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -10, 0, 10),
-		Size = UDim2.fromOffset(32, 32),
+	-- Cho phần tử con hiện lần lượt lại (sau khi vẽ lại nội dung lúc vừa mở)
+	function window:Stagger(container)
+		if isOpen then
+			Motion.stagger(container or content)
+		end
+	end
+	local closeButton = UIKit.iconButton("Close", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -12, 0, 30),
+		Size = UDim2.fromOffset(46, 46),
 		BackgroundColor3 = Theme.Bad,
 		Parent = frame,
 	}, function()
 		window:Close()
 	end)
+	closeButton.Name = "CloseButton"
+	closeButton:SetAttribute("Sound", "None")
+	window.CloseButton = closeButton
 	table.insert(windows, window)
 	return window
 end
@@ -476,6 +723,10 @@ function UIKit.closeAllWindows()
 	for _, window in windows do
 		window:Close()
 	end
+end
+
+function UIKit.anyWindowOpen()
+	return anyOpen()
 end
 
 -- Khung gốc tự co giãn theo kích thước màn hình (điện thoại / máy tính)
