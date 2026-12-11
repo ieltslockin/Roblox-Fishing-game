@@ -88,7 +88,13 @@ local function onTurnIn(player)
 	end
 	playerService:GiveRewards(player, definition.Reward)
 	playerService:Changed(player)
-	notify(player, playerService:Lang(player).t("Server.QuestTurnedIn", playerService:Lang(player).field(definition, "Title")), "Quest")
+	notify(
+		player,
+		playerService
+			:Lang(player)
+			.t("Server.QuestTurnedIn", playerService:Lang(player).field(definition, "Title")),
+		"Quest"
+	)
 end
 
 function QuestService:Init(allServices)
@@ -102,7 +108,9 @@ function QuestService:Init(allServices)
 			if objective.Type == "CatchFish" then
 				return fish.Tier >= (objective.MinTier or 1)
 			elseif objective.Type == "DefeatFish" then
-				return defeated and fish.Tier >= (objective.MinTier or 1) and fish.Level >= (objective.MinLevel or 0)
+				return defeated
+					and fish.Tier >= (objective.MinTier or 1)
+					and fish.Level >= (objective.MinLevel or 0)
 			end
 			return false
 		end)

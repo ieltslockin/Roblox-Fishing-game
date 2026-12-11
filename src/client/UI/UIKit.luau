@@ -84,7 +84,10 @@ function UIKit.list(parent, direction, spacing, horizontal, vertical)
 end
 
 function UIKit.panel(props)
-	withDefaults(props, { BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, BackgroundTransparency = 0.08 })
+	withDefaults(
+		props,
+		{ BackgroundColor3 = Theme.Panel, BorderSizePixel = 0, BackgroundTransparency = 0.08 }
+	)
 	local frame = UIKit.create("Frame", props)
 	UIKit.corner(frame, 10)
 	UIKit.stroke(frame, Theme.Stroke, 1.5, 0.35)
@@ -218,7 +221,15 @@ end
 -- buttons: { { Text, OnClick, Enabled?, Color?, Width? } }
 function UIKit.itemRow(list, order, title, titleColor, description, buttons)
 	local row = UIKit.row(list, 66, order)
-	UIKit.label({ Text = title, Font = Theme.FontBold, TextSize = 17, TextColor3 = titleColor or Theme.Text, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -290, 0, 22), Parent = row })
+	UIKit.label({
+		Text = title,
+		Font = Theme.FontBold,
+		TextSize = 17,
+		TextColor3 = titleColor or Theme.Text,
+		Position = UDim2.fromOffset(12, 6),
+		Size = UDim2.new(1, -290, 0, 22),
+		Parent = row,
+	})
 	UIKit.label({
 		Text = description,
 		TextSize = 13,
@@ -229,10 +240,28 @@ function UIKit.itemRow(list, order, title, titleColor, description, buttons)
 		Size = UDim2.new(1, -290, 0, 32),
 		Parent = row,
 	})
-	local holder = UIKit.create("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(270, 40), Parent = row })
-	UIKit.list(holder, Enum.FillDirection.Horizontal, 6, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
+	local holder = UIKit.create("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		Size = UDim2.fromOffset(270, 40),
+		Parent = row,
+	})
+	UIKit.list(
+		holder,
+		Enum.FillDirection.Horizontal,
+		6,
+		Enum.HorizontalAlignment.Right,
+		Enum.VerticalAlignment.Center
+	)
 	for index, info in buttons or {} do
-		local button = UIKit.button({ Text = info.Text, TextSize = 14, Size = UDim2.fromOffset(info.Width or 128, 36), LayoutOrder = index, Parent = holder }, info.OnClick)
+		local button = UIKit.button({
+			Text = info.Text,
+			TextSize = 14,
+			Size = UDim2.fromOffset(info.Width or 128, 36),
+			LayoutOrder = index,
+			Parent = holder,
+		}, info.OnClick)
 		UIKit.setEnabled(button, info.Enabled ~= false, info.Color)
 	end
 	return row
@@ -244,14 +273,25 @@ function UIKit.infoRow(list, order, text, color)
 	row.AutomaticSize = Enum.AutomaticSize.Y
 	row.BackgroundColor3 = Theme.PanelDark
 	UIKit.padding(row, 12, 8)
-	UIKit.label({ Text = text, TextSize = 14, TextWrapped = true, TextColor3 = color or Theme.SubText, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.fromScale(1, 0), Parent = row })
+	UIKit.label({
+		Text = text,
+		TextSize = 14,
+		TextWrapped = true,
+		TextColor3 = color or Theme.SubText,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.fromScale(1, 0),
+		Parent = row,
+	})
 	return row
 end
 
 -- Hàng tab. entries: danh sách { Id = "Stats", Key = "Character.TabStats" } (hoặc chuỗi: vừa là Id vừa là chữ).
 -- tabs.Current = Id đang chọn. onSelect(id) được gọi khi đổi tab.
 function UIKit.tabs(parent, entries, onSelect)
-	local row = UIKit.create("Frame", { Name = "Tabs", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), Parent = parent })
+	local row = UIKit.create(
+		"Frame",
+		{ Name = "Tabs", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), Parent = parent }
+	)
 	UIKit.list(row, Enum.FillDirection.Horizontal, 6)
 	local buttons = {}
 	local function idOf(entry)
@@ -373,7 +413,15 @@ function UIKit.window(parent, title, width, height, options)
 		Size = UDim2.new(1, -28, 1, -58),
 		Parent = frame,
 	})
-	local window = { Frame = frame, Content = content, Title = header, Parent = parent, Popup = options.Popup == true, OnOpen = nil, OnClose = nil }
+	local window = {
+		Frame = frame,
+		Content = content,
+		Title = header,
+		Parent = parent,
+		Popup = options.Popup == true,
+		OnOpen = nil,
+		OnClose = nil,
+	}
 	function window:Open()
 		for _, other in windows do
 			if other ~= self and other:IsOpen() and (not self.Popup or other.Popup) then

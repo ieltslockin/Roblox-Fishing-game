@@ -18,7 +18,21 @@ local function check(condition, message)
 	end
 end
 
-local MODULES = { "Config", "Util", "Rarities", "FishData", "ItemData", "CraftData", "SkillData", "FishAttackData", "ZoneData", "QuestData", "Formulas", "ReelSim", "Locale" }
+local MODULES = {
+	"Config",
+	"Util",
+	"Rarities",
+	"FishData",
+	"ItemData",
+	"CraftData",
+	"SkillData",
+	"FishAttackData",
+	"ZoneData",
+	"QuestData",
+	"Formulas",
+	"ReelSim",
+	"Locale",
+}
 for _, name in MODULES do
 	test("nạp module " .. name, function()
 		Loader.shared(name)
@@ -36,7 +50,10 @@ local ReelSim = Loader.shared("ReelSim")
 test("10 độ hiếm, mỗi độ hiếm có cá", function()
 	check(#Rarities == 10, "cần 10 độ hiếm")
 	for tier = 1, 10 do
-		check(FishData.ByTier[tier] and #FishData.ByTier[tier] > 0, "độ hiếm " .. tier .. " chưa có cá")
+		check(
+			FishData.ByTier[tier] and #FishData.ByTier[tier] > 0,
+			"độ hiếm " .. tier .. " chưa có cá"
+		)
 	end
 	for _, species in FishData.List do
 		check(species.MinWeight < species.MaxWeight, species.Id .. ": MinWeight phải < MaxWeight")
@@ -58,7 +75,10 @@ test("công thức chế tạo tham chiếu vật phẩm hợp lệ", function()
 	for _, recipe in CraftData.List do
 		check(ItemData.ById[recipe.Output.ItemId], recipe.Id .. ": output không tồn tại")
 		for _, input in recipe.Inputs do
-			check(ItemData.ById[input.ItemId], recipe.Id .. ": input " .. input.ItemId .. " không tồn tại")
+			check(
+				ItemData.ById[input.ItemId],
+				recipe.Id .. ": input " .. input.ItemId .. " không tồn tại"
+			)
 		end
 	end
 	check(CraftData.ById.GroundBait_1, "thiếu công thức mồi nền cấp 1")
@@ -103,7 +123,13 @@ local function sampleData(stats)
 	for stat, value in stats or {} do
 		base[stat] = value
 	end
-	return { Level = 10, Stats = base, Trained = table.clone(zero), Essence = table.clone(zero), Equipped = table.clone(Config.StartingEquipment) }
+	return {
+		Level = 10,
+		Stats = base,
+		Trained = table.clone(zero),
+		Essence = table.clone(zero),
+		Equipped = table.clone(Config.StartingEquipment),
+	}
 end
 
 test("mồi câu & mồi nền có 3 chất lượng, hàng ★ chỉ có từ chế tạo", function()
@@ -171,12 +197,18 @@ end)
 test("rèn luyện: đổi ngày lúc 0h giờ Việt Nam, giới hạn theo Premium", function()
 	local offset = Config.Training.ResetUtcOffsetHours * 3600
 	local midnight = 86400 * 20000 - offset -- 0h giờ VN của một ngày bất kỳ
-	check(Formulas.dayIndex(midnight - 1) + 1 == Formulas.dayIndex(midnight), "phải sang ngày mới đúng 0h")
+	check(
+		Formulas.dayIndex(midnight - 1) + 1 == Formulas.dayIndex(midnight),
+		"phải sang ngày mới đúng 0h"
+	)
 	check(Formulas.secondsUntilReset(midnight) == 86400, "vừa qua 0h thì còn 24h")
 	check(Formulas.secondsUntilReset(midnight - 1) == 1, "1 giây trước 0h")
 	check(Formulas.trainingDailyLimit(false) == Config.Training.DailyFree, "giới hạn thường")
 	check(Formulas.trainingDailyLimit(true) == Config.Training.DailyPremium, "giới hạn Premium")
-	check(Config.Training.DailyPremium > Config.Training.DailyFree, "Premium phải được tập nhiều hơn")
+	check(
+		Config.Training.DailyPremium > Config.Training.DailyFree,
+		"Premium phải được tập nhiều hơn"
+	)
 	check(Formulas.trainingCost(50) > Formulas.trainingCost(1), "giá tập tăng theo cấp")
 	for _, id in Config.Training.FacilityOrder do
 		check(Config.Training.Facilities[id], "thiếu nơi tập " .. id)
@@ -193,7 +225,10 @@ test("ReelSim: hết độ bền thì buông cần", function()
 			break
 		end
 	end
-	check(result == "Exhausted", "giữ liên tục với độ bền 1 phải ra Exhausted, nhận " .. tostring(result))
+	check(
+		result == "Exhausted",
+		"giữ liên tục với độ bền 1 phải ra Exhausted, nhận " .. tostring(result)
+	)
 	-- Độ bền cao: cùng thao tác thì không bị buông cần
 	local strong = ReelSim.new(ReelSim.makeParams(3, 1, 0, 100000), 99)
 	for _ = 1, params.MaxSteps do
@@ -242,7 +277,15 @@ test("song ngữ: mọi khóa có vi + en, cùng ký hiệu định dạng", fun
 			if type(entry) ~= "table" or type(entry.vi) ~= "string" or type(entry.en) ~= "string" then
 				table.insert(problems, full .. ": thiếu vi/en")
 			elseif placeholders(entry.vi) ~= placeholders(entry.en) then
-				table.insert(problems, string.format("%s: vi '%s' ≠ en '%s'", full, placeholders(entry.vi), placeholders(entry.en)))
+				table.insert(
+					problems,
+					string.format(
+						"%s: vi '%s' ≠ en '%s'",
+						full,
+						placeholders(entry.vi),
+						placeholders(entry.en)
+					)
+				)
 			else
 				local ok = pcall(string.format, entry.vi, 1, 2, 3, 4, 5, 6, 7, 8)
 				if placeholders(entry.vi) == "" and not ok then
@@ -272,7 +315,11 @@ test("song ngữ: mọi khóa dùng trong mã nguồn đều tồn tại", funct
 					if not string.match(line, "^%s*%-%-") then
 						for moduleName, key, after in string.gmatch(line, '"(%u%a+)%.(%u[%w_]*)"()') do
 							local dynamic = string.sub(line, after, after + 2) == " .."
-							if modules[moduleName] and not dynamic and not Locale.has(moduleName .. "." .. key) then
+							if
+								modules[moduleName]
+								and not dynamic
+								and not Locale.has(moduleName .. "." .. key)
+							then
 								table.insert(missing, string.format("%s: %s.%s", path, moduleName, key))
 							end
 						end
@@ -287,13 +334,22 @@ test("song ngữ: mọi khóa dùng trong mã nguồn đều tồn tại", funct
 		table.insert(missing, if Locale.has("Common.Slot" .. slot) then nil else "Common.Slot" .. slot)
 	end
 	for _, currency in { "Coins", "Pearls" } do
-		table.insert(missing, if Locale.has("Server.Currency" .. currency) then nil else "Server.Currency" .. currency)
+		table.insert(
+			missing,
+			if Locale.has("Server.Currency" .. currency) then nil else "Server.Currency" .. currency
+		)
 	end
 	for _, destination in { "Outhouse", "Wheat", "Shop", "Quest", "Craft" } do
-		table.insert(missing, if Locale.has("Teleport.Arrived" .. destination) then nil else "Teleport.Arrived" .. destination)
+		table.insert(
+			missing,
+			if Locale.has("Teleport.Arrived" .. destination) then nil else "Teleport.Arrived" .. destination
+		)
 	end
 	for _, item in ItemData.List do
-		table.insert(missing, if Locale.has("Common.Type" .. item.Type) then nil else "Common.Type" .. item.Type)
+		table.insert(
+			missing,
+			if Locale.has("Common.Type" .. item.Type) then nil else "Common.Type" .. item.Type
+		)
 	end
 	check(#missing == 0, "Khóa chưa khai báo:\n" .. table.concat(missing, "\n"))
 end)
@@ -333,7 +389,11 @@ test("song ngữ: dữ liệu có tên tiếng Anh", function()
 	check(#missing == 0, "Thiếu bản tiếng Anh: " .. table.concat(missing, ", "))
 	-- Đổi ngôn ngữ thật sự đổi chữ
 	check(Locale.get("vi", "Common.Close") ~= Locale.get("en", "Training.WindowTitle"), "Locale.get lỗi")
-	check(Locale.name("en", ItemData.ById.Waste) == "Waste" and Locale.name("vi", ItemData.ById.Waste) == "Phân Thải", "Locale.name lỗi")
+	check(
+		Locale.name("en", ItemData.ById.Waste) == "Waste"
+			and Locale.name("vi", ItemData.ById.Waste) == "Phân Thải",
+		"Locale.name lỗi"
+	)
 end)
 
 test("rèn luyện tăng theo %, cộng điểm tăng theo đơn vị", function()
@@ -348,15 +408,24 @@ test("rèn luyện tăng theo %, cộng điểm tăng theo đơn vị", function
 	check(ok, "statBreakdown lỗi: " .. tostring(breakdown))
 	local str = breakdown.STR
 	check(str.Percent == 10, "phần trăm rèn luyện phải là 10")
-	check(str.Total == math.floor((str.Base + str.Essence + str.Gear) * 1.1), "tổng = (gốc + tinh hoa + trang bị) × (1 + %)")
-	check(breakdown.VIT.Total == breakdown.VIT.Base + breakdown.VIT.Essence + breakdown.VIT.Gear, "không rèn luyện thì không nhân")
+	check(
+		str.Total == math.floor((str.Base + str.Essence + str.Gear) * 1.1),
+		"tổng = (gốc + tinh hoa + trang bị) × (1 + %)"
+	)
+	check(
+		breakdown.VIT.Total == breakdown.VIT.Base + breakdown.VIT.Essence + breakdown.VIT.Gear,
+		"không rèn luyện thì không nhân"
+	)
 end)
 
 test("mồi nền cấp N kéo cá N-3..N, bị giới hạn bởi vùng biển", function()
 	local window = Config.Fishing.GroundBaitTierWindow
 	for gb = 1, 10 do
 		local minTier, maxTier = Formulas.catchTierRange(10, gb)
-		check(maxTier == gb and minTier == math.max(1, gb - window), "sai khoảng cấp cho mồi nền " .. gb)
+		check(
+			maxTier == gb and minTier == math.max(1, gb - window),
+			"sai khoảng cấp cho mồi nền " .. gb
+		)
 	end
 	local minTier, maxTier = Formulas.catchTierRange(4, 9)
 	check(maxTier == 4 and minTier <= maxTier, "vùng biển cấp 4 phải chặn trên ở 4")

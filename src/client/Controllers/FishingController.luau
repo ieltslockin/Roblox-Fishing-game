@@ -145,14 +145,66 @@ local function buildReelPanel(root)
 		Parent = root,
 	})
 	panel.Frame = frame
-	panel.Title = UIKit.label({ Text = "", Font = Theme.FontBold, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 24), Parent = frame })
-	UIKit.label({ TextKey = "Fishing.Progress", TextSize = 14, TextColor3 = Theme.SubText, Position = UDim2.fromOffset(16, 40), Size = UDim2.fromOffset(100, 18), Parent = frame })
-	panel.Progress = UIKit.bar({ Position = UDim2.fromOffset(16, 58), Size = UDim2.new(1, -150, 0, 22), Color = Theme.Progress, Parent = frame })
-	UIKit.label({ TextKey = "Fishing.Tension", TextSize = 14, TextColor3 = Theme.SubText, Position = UDim2.fromOffset(16, 86), Size = UDim2.fromOffset(120, 18), Parent = frame })
-	panel.Tension = UIKit.bar({ Position = UDim2.fromOffset(16, 104), Size = UDim2.new(1, -150, 0, 22), Color = Theme.Tension, Parent = frame })
-	UIKit.label({ TextKey = "Fishing.Stamina", TextSize = 14, TextColor3 = Theme.SubText, Position = UDim2.fromOffset(16, 132), Size = UDim2.fromOffset(160, 18), Parent = frame })
-	panel.Stamina = UIKit.bar({ Position = UDim2.fromOffset(16, 150), Size = UDim2.new(1, -150, 0, 18), Color = Color3.fromRGB(90, 200, 110), Parent = frame })
-	panel.Hint = UIKit.label({ Text = "", TextSize = 15, Font = Theme.FontBold, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 180), Size = UDim2.new(1, -134, 0, 24), Parent = frame })
+	panel.Title = UIKit.label({
+		Text = "",
+		Font = Theme.FontBold,
+		TextSize = 20,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Position = UDim2.fromOffset(0, 8),
+		Size = UDim2.new(1, 0, 0, 24),
+		Parent = frame,
+	})
+	UIKit.label({
+		TextKey = "Fishing.Progress",
+		TextSize = 14,
+		TextColor3 = Theme.SubText,
+		Position = UDim2.fromOffset(16, 40),
+		Size = UDim2.fromOffset(100, 18),
+		Parent = frame,
+	})
+	panel.Progress = UIKit.bar({
+		Position = UDim2.fromOffset(16, 58),
+		Size = UDim2.new(1, -150, 0, 22),
+		Color = Theme.Progress,
+		Parent = frame,
+	})
+	UIKit.label({
+		TextKey = "Fishing.Tension",
+		TextSize = 14,
+		TextColor3 = Theme.SubText,
+		Position = UDim2.fromOffset(16, 86),
+		Size = UDim2.fromOffset(120, 18),
+		Parent = frame,
+	})
+	panel.Tension = UIKit.bar({
+		Position = UDim2.fromOffset(16, 104),
+		Size = UDim2.new(1, -150, 0, 22),
+		Color = Theme.Tension,
+		Parent = frame,
+	})
+	UIKit.label({
+		TextKey = "Fishing.Stamina",
+		TextSize = 14,
+		TextColor3 = Theme.SubText,
+		Position = UDim2.fromOffset(16, 132),
+		Size = UDim2.fromOffset(160, 18),
+		Parent = frame,
+	})
+	panel.Stamina = UIKit.bar({
+		Position = UDim2.fromOffset(16, 150),
+		Size = UDim2.new(1, -150, 0, 18),
+		Color = Color3.fromRGB(90, 200, 110),
+		Parent = frame,
+	})
+	panel.Hint = UIKit.label({
+		Text = "",
+		TextSize = 15,
+		Font = Theme.FontBold,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Position = UDim2.fromOffset(0, 180),
+		Size = UDim2.new(1, -134, 0, 24),
+		Parent = frame,
+	})
 
 	local holdButton = UIKit.button({
 		TextKey = "Fishing.HoldButton",
@@ -165,12 +217,18 @@ local function buildReelPanel(root)
 		Parent = frame,
 	})
 	holdButton.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+		then
 			holdSources.Button = true
 		end
 	end)
 	holdButton.InputEnded:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		if
+			input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+		then
 			holdSources.Button = false
 		end
 	end)
@@ -185,8 +243,13 @@ local function updateReelPanel()
 	panel.Progress:Set(sim.Progress, string.format("%d%%", math.floor(sim.Progress * 100)))
 	panel.Tension:Set(sim.Tension, string.format("%d%%", math.floor(sim.Tension * 100)))
 	local staminaRatio = sim.Stamina / sim.Params.StaminaMax
-	panel.Stamina:Set(staminaRatio, string.format("%d / %d", math.max(0, math.floor(sim.Stamina)), sim.Params.StaminaMax))
-	panel.Stamina.Fill.BackgroundColor3 = if staminaRatio < 0.25 then Color3.fromRGB(255, 140, 40) else Color3.fromRGB(90, 200, 110)
+	panel.Stamina:Set(
+		staminaRatio,
+		string.format("%d / %d", math.max(0, math.floor(sim.Stamina)), sim.Params.StaminaMax)
+	)
+	panel.Stamina.Fill.BackgroundColor3 = if staminaRatio < 0.25
+		then Color3.fromRGB(255, 140, 40)
+		else Color3.fromRGB(90, 200, 110)
 	local danger = sim.Tension > 0.75
 	panel.Tension.Fill.BackgroundColor3 = if danger then Color3.fromRGB(255, 40, 40) else Theme.Tension
 	if sim.Thrashing then
@@ -281,7 +344,13 @@ end
 local function describeFish(fish)
 	local species = FishData.ById[fish.Species]
 	local rarity = Rarities[fish.Tier]
-	return Locale.T("Fishing.FishDesc", species and Locale.N(species) or "?", Locale.N(rarity), fish.Level, Util.formatWeight(fish.Weight, Locale.Current))
+	return Locale.T(
+		"Fishing.FishDesc",
+		species and Locale.N(species) or "?",
+		Locale.N(rarity),
+		fish.Level,
+		Util.formatWeight(fish.Weight, Locale.Current)
+	)
 end
 
 local function onFishingEvent(eventName, payload)

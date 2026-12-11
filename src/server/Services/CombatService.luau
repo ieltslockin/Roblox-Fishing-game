@@ -53,7 +53,12 @@ function CombatService:StartFight(player, fish, spawnPosition, waterY)
 	if not root or not species then
 		services.PlayerService:NotifyT(player, "Error", "Server.FishEscaped")
 		if player.Parent then
-			Net.fireClient("Combat", player, "End", { Result = "Escaped", FishName = species and species.Name or "?", SpeciesId = fish.Species })
+			Net.fireClient(
+				"Combat",
+				player,
+				"End",
+				{ Result = "Escaped", FishName = species and species.Name or "?", SpeciesId = fish.Species }
+			)
 		end
 		return
 	end
@@ -65,7 +70,8 @@ function CombatService:StartFight(player, fish, spawnPosition, waterY)
 		facing = fishPosition + Vector3.new(-1, 0, 0)
 	end
 	local baseCFrame = CFrame.lookAt(fishPosition, facing)
-	local model, healthFill = FishVisuals.buildFishModel(species, fish.Tier, fish.Level, baseCFrame, depth + 4)
+	local model, healthFill =
+		FishVisuals.buildFishModel(species, fish.Tier, fish.Level, baseCFrame, depth + 4)
 	local rarity = Rarities[fish.Tier]
 
 	local derived = services.PlayerService:GetDerived(player)
@@ -80,7 +86,11 @@ function CombatService:StartFight(player, fish, spawnPosition, waterY)
 		MaxHP = stats.MaxHP,
 		Model = model,
 		HealthFill = healthFill,
-		Ripple = FishVisuals.buildRipple(Vector3.new(fishPosition.X, waterY + 0.05, fishPosition.Z), species.Length * 1.2, rarity.Color),
+		Ripple = FishVisuals.buildRipple(
+			Vector3.new(fishPosition.X, waterY + 0.05, fishPosition.Z),
+			species.Length * 1.2,
+			rarity.Color
+		),
 		BaseCFrame = baseCFrame,
 		Depth = depth,
 		LeapHeight = depth + species.Length * 0.6 + 4,
@@ -285,7 +295,8 @@ local function applySkill(player, fight, skill, skillLevel)
 			payload.Stun = skill.StunDuration
 		end
 	elseif skill.Kind == "Heal" then
-		local amount = math.floor(humanoid.MaxHealth * skill.HealPercent * Formulas.skillLevelMultiplier(skillLevel))
+		local amount =
+			math.floor(humanoid.MaxHealth * skill.HealPercent * Formulas.skillLevelMultiplier(skillLevel))
 		humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + amount)
 		payload.Heal = amount
 	elseif skill.Kind == "Buff" then

@@ -49,7 +49,9 @@ end
 
 local function trainingToday(state)
 	local training = state.Data.Training or {}
-	local used = if training.Day == Formulas.dayIndex(workspace:GetServerTimeNow()) then training.Used or 0 else 0
+	local used = if training.Day == Formulas.dayIndex(workspace:GetServerTimeNow())
+		then training.Used or 0
+		else 0
 	return used, Formulas.trainingDailyLimit(state.Premium)
 end
 
@@ -94,7 +96,9 @@ local function renderPopup()
 	UIKit.infoRow(
 		popupList,
 		0,
-		Locale.T("Character.PopupCurrent", Locale.N(info), entry.Total, Locale.D(info)) .. "\n" .. statEffect(stat, derived),
+		Locale.T("Character.PopupCurrent", Locale.N(info), entry.Total, Locale.D(info))
+			.. "\n"
+			.. statEffect(stat, derived),
 		Theme.Text
 	)
 
@@ -138,10 +142,20 @@ local function renderPopup()
 		2,
 		Locale.T("Character.TrainOptionTitle", training.PercentPerSession),
 		Theme.Accent,
-		Locale.T("Character.TrainOptionDesc", trained, training.MaxPercent, used, limit, facility.Icon, Locale.N(facility)),
+		Locale.T(
+			"Character.TrainOptionDesc",
+			trained,
+			training.MaxPercent,
+			used,
+			limit,
+			facility.Icon,
+			Locale.N(facility)
+		),
 		{
 			{
-				Text = if maxed then Locale.T("Character.TrainMaxed") else Locale.T("Teleport.GoTo", Locale.N(facility)),
+				Text = if maxed
+					then Locale.T("Character.TrainMaxed")
+					else Locale.T("Teleport.GoTo", Locale.N(facility)),
 				Width = 230,
 				Enabled = not maxed,
 				Color = Color3.fromRGB(140, 90, 200),
@@ -169,7 +183,13 @@ local function statsTab(state)
 	UIKit.infoRow(
 		list,
 		0,
-		Locale.T("Character.Header", data.Level, Util.formatNumber(data.XP), Util.formatNumber(state.XPToNext), data.StatPoints),
+		Locale.T(
+			"Character.Header",
+			data.Level,
+			Util.formatNumber(data.XP),
+			Util.formatNumber(state.XPToNext),
+			data.StatPoints
+		),
 		if data.StatPoints > 0 then Theme.Good else Theme.SubText
 	)
 
@@ -177,20 +197,33 @@ local function statsTab(state)
 	for index, stat in Config.StatOrder do
 		local info = Config.StatInfo[stat]
 		local entry = breakdown[stat]
-		local description = Locale.T("Character.StatBreakdown", entry.Base, entry.Essence, entry.Gear, entry.Percent)
-			.. "\n"
-			.. statEffect(stat, derived)
+		local description = Locale.T(
+			"Character.StatBreakdown",
+			entry.Base,
+			entry.Essence,
+			entry.Gear,
+			entry.Percent
+		) .. "\n" .. statEffect(stat, derived)
 		local hasPoints = data.StatPoints > 0
-		UIKit.itemRow(list, index, Locale.T("Character.StatTitle", info.Icon or "", Locale.N(info), entry.Total), Theme.Accent, description, {
+		UIKit.itemRow(
+			list,
+			index,
+			Locale.T("Character.StatTitle", info.Icon or "", Locale.N(info), entry.Total),
+			Theme.Accent,
+			description,
 			{
-				Text = if hasPoints then Locale.T("Character.PlusButtonPoints", data.StatPoints) else Locale.T("Character.PlusButton"),
-				Width = if hasPoints then 80 else 52,
-				Color = Theme.Good,
-				OnClick = function()
-					CharacterController:OpenStatPopup(stat)
-				end,
-			},
-		})
+				{
+					Text = if hasPoints
+						then Locale.T("Character.PlusButtonPoints", data.StatPoints)
+						else Locale.T("Character.PlusButton"),
+					Width = if hasPoints then 80 else 52,
+					Color = Theme.Good,
+					OnClick = function()
+						CharacterController:OpenStatPopup(stat)
+					end,
+				},
+			}
+		)
 	end
 
 	UIKit.infoRow(
@@ -212,7 +245,12 @@ local function statsTab(state)
 		Theme.Text
 	)
 	local used, limit = trainingToday(state)
-	UIKit.infoRow(list, 21, Locale.T("Character.TrainingToday", used, limit, if state.Premium then " (Premium)" else ""), Theme.SubText)
+	UIKit.infoRow(
+		list,
+		21,
+		Locale.T("Character.TrainingToday", used, limit, if state.Premium then " (Premium)" else ""),
+		Theme.SubText
+	)
 end
 
 -- ===== Tab Trang bị =====
@@ -223,7 +261,12 @@ local function gearTab(state)
 		order += 1
 		local equipped = ItemData.ById[data.Equipped[slot] or ""]
 		local equippedName = if equipped then Locale.N(equipped) else Locale.T("Character.Empty")
-		UIKit.infoRow(list, order, Locale.T("Character.SlotEquipped", Locale.T("Common.Slot" .. slot), equippedName), Theme.Accent)
+		UIKit.infoRow(
+			list,
+			order,
+			Locale.T("Character.SlotEquipped", Locale.T("Common.Slot" .. slot), equippedName),
+			Theme.Accent
+		)
 		for _, item in ItemData.ByType[slot] do
 			if (data.Inventory[item.Id] or 0) > 0 then
 				order += 1
@@ -232,7 +275,9 @@ local function gearTab(state)
 				local title = Locale.N(item) .. (if broken then Locale.T("Character.Broken") else "")
 				UIKit.itemRow(list, order, title, if broken then Theme.Bad else Theme.Text, Locale.D(item), {
 					{
-						Text = if isEquipped then Locale.T("Character.InUse") else Locale.T("Character.Equip"),
+						Text = if isEquipped
+							then Locale.T("Character.InUse")
+							else Locale.T("Character.Equip"),
 						Enabled = not isEquipped,
 						Color = Theme.Good,
 						OnClick = function()
@@ -291,13 +336,20 @@ local function bagTab(state)
 	for index, fish in fishes do
 		local species = FishData.ById[fish.Species]
 		local rarity = Rarities[fish.Tier]
-		local value = if species then Formulas.fishPrice(species, fish.Weight, state.Derived.SellMultiplier) else 0
+		local value = if species
+			then Formulas.fishPrice(species, fish.Weight, state.Derived.SellMultiplier)
+			else 0
 		UIKit.itemRow(
 			list,
 			index,
 			Locale.T("Character.FishTitle", if species then Locale.N(species) else "?", Locale.N(rarity)),
 			rarity.Color,
-			Locale.T("Character.FishDesc", fish.Level, Util.formatWeight(fish.Weight, Locale.Current), Util.formatNumber(value)),
+			Locale.T(
+				"Character.FishDesc",
+				fish.Level,
+				Util.formatWeight(fish.Weight, Locale.Current),
+				Util.formatNumber(value)
+			),
 			{}
 		)
 	end
@@ -322,13 +374,21 @@ local function itemsTab(state)
 		for _, item in ItemData.List do
 			local count = data.Inventory[item.Id] or 0
 			if count > 0 and table.find(group.Types, item.Type) then
-				table.insert(entries, Locale.T("Character.ItemCount", Locale.N(item), Util.formatNumber(count)))
+				table.insert(
+					entries,
+					Locale.T("Character.ItemCount", Locale.N(item), Util.formatNumber(count))
+				)
 			end
 		end
 		if #entries > 0 then
 			any = true
 			order += 1
-			UIKit.infoRow(list, order, Locale.T(group.Key) .. ":\n" .. table.concat(entries, "   •   "), Theme.Text)
+			UIKit.infoRow(
+				list,
+				order,
+				Locale.T(group.Key) .. ":\n" .. table.concat(entries, "   •   "),
+				Theme.Text
+			)
 		end
 	end
 	local attached = ItemData.ById[data.AttachedBait or ""]
@@ -415,7 +475,11 @@ function CharacterController:Init(context)
 		list.CanvasPosition = Vector2.zero
 		render()
 	end)
-	list = UIKit.scroll({ Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -40), Parent = window.Content })
+	list = UIKit.scroll({
+		Position = UDim2.fromOffset(0, 40),
+		Size = UDim2.new(1, 0, 1, -40),
+		Parent = window.Content,
+	})
 
 	popup = UIKit.window(ctx.Gui, "Character.WindowTitle", 640, 340, { Popup = true })
 	popupList = UIKit.scroll({ Size = UDim2.fromScale(1, 1), Parent = popup.Content })

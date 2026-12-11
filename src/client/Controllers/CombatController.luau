@@ -230,7 +230,10 @@ local function refreshSkillBar()
 	local now = os.clock()
 	local mana = currentMana()
 	if fight then
-		ui.Mana:Set(mana / math.max(1, fight.MaxMana), Locale.T("Combat.ManaBar", math.floor(mana), fight.MaxMana))
+		ui.Mana:Set(
+			mana / math.max(1, fight.MaxMana),
+			Locale.T("Combat.ManaBar", math.floor(mana), fight.MaxMana)
+		)
 	end
 	for skillId, entry in skillButtons do
 		local skill = SkillData.ById[skillId]
@@ -250,7 +253,9 @@ local function refreshSkillBar()
 		end
 	end
 	local potionRemaining = potionCooldownEnd - now
-	ui.Potion.Text = if potionRemaining > 0 then Locale.T("Combat.PotionCooldown", potionRemaining) else Locale.T("Combat.PotionButton")
+	ui.Potion.Text = if potionRemaining > 0
+		then Locale.T("Combat.PotionCooldown", potionRemaining)
+		else Locale.T("Combat.PotionButton")
 end
 
 -- ===== Giao diện =====
@@ -264,15 +269,46 @@ local function buildUI(root)
 		Parent = root,
 	})
 
-	ui.Container = UIKit.create("Frame", { Name = "Combat", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, Parent = root })
+	ui.Container = UIKit.create("Frame", {
+		Name = "Combat",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		Visible = false,
+		Parent = root,
+	})
 
 	-- Thanh máu cá (giữa trên)
-	local top = UIKit.panel({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 60), Size = UDim2.fromOffset(440, 74), Parent = ui.Container })
-	ui.FishName = UIKit.label({ Text = "", Font = Theme.FontBold, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 24), Parent = top })
-	ui.FishHP = UIKit.bar({ Position = UDim2.fromOffset(14, 40), Size = UDim2.new(1, -28, 0, 22), Color = Theme.HP, TextSize = 14, Parent = top })
+	local top = UIKit.panel({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 60),
+		Size = UDim2.fromOffset(440, 74),
+		Parent = ui.Container,
+	})
+	ui.FishName = UIKit.label({
+		Text = "",
+		Font = Theme.FontBold,
+		TextSize = 20,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Position = UDim2.fromOffset(0, 8),
+		Size = UDim2.new(1, 0, 0, 24),
+		Parent = top,
+	})
+	ui.FishHP = UIKit.bar({
+		Position = UDim2.fromOffset(14, 40),
+		Size = UDim2.new(1, -28, 0, 22),
+		Color = Theme.HP,
+		TextSize = 14,
+		Parent = top,
+	})
 
 	-- Bảng kỹ năng (giữa dưới)
-	local bar = UIKit.create("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.fromOffset(6 * 84, 84), Parent = ui.Container })
+	local bar = UIKit.create("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -16),
+		Size = UDim2.fromOffset(6 * 84, 84),
+		Parent = ui.Container,
+	})
 	UIKit.list(bar, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center)
 	for index, skill in SkillData.List do
 		local button = UIKit.button({
@@ -286,7 +322,15 @@ local function buildUI(root)
 			CombatController:UseSkill(skill.Id)
 		end)
 		UIKit.stroke(button, Theme.Accent, 1.5, 0.4)
-		UIKit.label({ Text = tostring(index), Font = Theme.FontBold, TextSize = 14, TextColor3 = Theme.Accent, Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(20, 16), Parent = button })
+		UIKit.label({
+			Text = tostring(index),
+			Font = Theme.FontBold,
+			TextSize = 14,
+			TextColor3 = Theme.Accent,
+			Position = UDim2.fromOffset(6, 4),
+			Size = UDim2.fromOffset(20, 16),
+			Parent = button,
+		})
 		UIKit.label({
 			TextKey = function()
 				return Locale.N(skill)
@@ -310,7 +354,16 @@ local function buildUI(root)
 			ZIndex = 3,
 			Parent = button,
 		})
-		local timer = UIKit.label({ Text = "", Font = Theme.FontBold, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), ZIndex = 4, TextStrokeTransparency = 0.3, Parent = button })
+		local timer = UIKit.label({
+			Text = "",
+			Font = Theme.FontBold,
+			TextSize = 22,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 4,
+			TextStrokeTransparency = 0.3,
+			Parent = button,
+		})
 		local lock = UIKit.label({
 			TextKey = "Combat.SkillLock",
 			TextArgs = { skill.UnlockLevel },
@@ -335,16 +388,36 @@ local function buildUI(root)
 			ZIndex = 2,
 			Parent = button,
 		})
-		skillButtons[skill.Id] = { Button = button, Overlay = overlay, Timer = timer, Lock = lock, Cost = costLabel }
+		skillButtons[skill.Id] =
+			{ Button = button, Overlay = overlay, Timer = timer, Lock = lock, Cost = costLabel }
 	end
 
 	-- Chỉ báo làn
-	ui.Mana = UIKit.bar({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -106), Size = UDim2.fromOffset(420, 16), Color = Color3.fromRGB(70, 130, 255), TextSize = 12, Parent = ui.Container })
-	local lanes = UIKit.create("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -130), Size = UDim2.fromOffset(120, 16), Parent = ui.Container })
+	ui.Mana = UIKit.bar({
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -106),
+		Size = UDim2.fromOffset(420, 16),
+		Color = Color3.fromRGB(70, 130, 255),
+		TextSize = 12,
+		Parent = ui.Container,
+	})
+	local lanes = UIKit.create("Frame", {
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -130),
+		Size = UDim2.fromOffset(120, 16),
+		Parent = ui.Container,
+	})
 	UIKit.list(lanes, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
 	ui.LaneDots = {}
 	for lane = -1, 1 do
-		local dot = UIKit.create("Frame", { Size = UDim2.fromOffset(28, 12), BackgroundColor3 = Theme.PanelLight, BorderSizePixel = 0, LayoutOrder = lane + 2, Parent = lanes })
+		local dot = UIKit.create("Frame", {
+			Size = UDim2.fromOffset(28, 12),
+			BackgroundColor3 = Theme.PanelLight,
+			BorderSizePixel = 0,
+			LayoutOrder = lane + 2,
+			Parent = lanes,
+		})
 		UIKit.corner(dot, 6)
 		ui.LaneDots[lane] = dot
 	end
@@ -441,9 +514,17 @@ local function onStart(payload)
 		ManaTime = os.clock(),
 	}
 	local rarity = Rarities[payload.Tier]
-	ui.FishName.Text = Locale.T("Combat.FishHeader", fight.Species and Locale.N(fight.Species) or payload.FishName, Locale.N(rarity), payload.Level)
+	ui.FishName.Text = Locale.T(
+		"Combat.FishHeader",
+		fight.Species and Locale.N(fight.Species) or payload.FishName,
+		Locale.N(rarity),
+		payload.Level
+	)
 	ui.FishName.TextColor3 = rarity.Color
-	ui.FishHP:Set(1, Locale.T("Combat.HpBar", Util.formatNumber(payload.MaxHP), Util.formatNumber(payload.MaxHP)))
+	ui.FishHP:Set(
+		1,
+		Locale.T("Combat.HpBar", Util.formatNumber(payload.MaxHP), Util.formatNumber(payload.MaxHP))
+	)
 	ui.Container.Visible = true
 	hud():SetFishingBarVisible(false)
 	CharacterFX.setFighting(true)
@@ -519,7 +600,10 @@ end
 local function onSkillHit(payload)
 	if payload.Damage then
 		if payload.Crit then
-			damageNumber(Locale.T("Combat.Crit", Util.formatNumber(payload.Damage)), Color3.fromRGB(255, 200, 40))
+			damageNumber(
+				Locale.T("Combat.Crit", Util.formatNumber(payload.Damage)),
+				Color3.fromRGB(255, 200, 40)
+			)
 		else
 			damageNumber(Util.formatNumber(payload.Damage), Color3.new(1, 1, 1))
 		end
@@ -531,7 +615,10 @@ local function onSkillHit(payload)
 	elseif payload.Stun then
 		tempStatus(Locale.T("Combat.Stun", payload.Stun), Theme.XP)
 	end
-	ui.FishHP:Set(payload.FishHP / payload.FishMaxHP, Locale.T("Combat.HpBar", Util.formatNumber(payload.FishHP), Util.formatNumber(payload.FishMaxHP)))
+	ui.FishHP:Set(
+		payload.FishHP / payload.FishMaxHP,
+		Locale.T("Combat.HpBar", Util.formatNumber(payload.FishHP), Util.formatNumber(payload.FishMaxHP))
+	)
 end
 
 local function onCombatEvent(eventName, payload)

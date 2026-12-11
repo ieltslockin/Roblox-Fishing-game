@@ -102,7 +102,16 @@ for _, skill in SkillData.List do
 	state.SkillLevels[skill.Id] = 1
 end
 
-local totals = { Coins = 0, Pearls = 0, Kills = 0, Casts = 0, PearlsFromFish = 0, PearlsFromBounty = 0, CoinsFromFish = 0, CoinsFromBounty = 0 }
+local totals = {
+	Coins = 0,
+	Pearls = 0,
+	Kills = 0,
+	Casts = 0,
+	PearlsFromFish = 0,
+	PearlsFromBounty = 0,
+	CoinsFromFish = 0,
+	CoinsFromBounty = 0,
+}
 local milestones = {}
 local timeline = {}
 
@@ -141,7 +150,11 @@ local function damageTimeline(d)
 		local chosen
 		for _, id in SKILL_PRIORITY do
 			local skill = SkillData.ById[id]
-			if state.Level >= skill.UnlockLevel and (ready[id] or 0) <= t and mana >= (skill.ManaCost or 0) then
+			if
+				state.Level >= skill.UnlockLevel
+				and (ready[id] or 0) <= t
+				and mana >= (skill.ManaCost or 0)
+			then
 				if not (skill.Kind == "Buff" and buffUntil > t) then
 					chosen = skill
 					break
@@ -160,7 +173,8 @@ local function damageTimeline(d)
 		if chosen.Kind == "Buff" then
 			buffUntil = t + action + chosen.Duration
 		else
-			local damage = Formulas.skillDamage(chosen, state.SkillLevels[chosen.Id], d, buffUntil > t) * critFactor
+			local damage = Formulas.skillDamage(chosen, state.SkillLevels[chosen.Id], d, buffUntil > t)
+				* critFactor
 			total += damage
 		end
 		t += action
@@ -195,7 +209,10 @@ local function expectedHitMultiplier(tier)
 	local total, weighted = 0, 0
 	for _, attack in FishAttackData.List do
 		if tier >= attack.MinTier then
-			local hitChance = if attack.Unavoidable then 1 elseif attack.Lanes >= 2 then 1 - ASSUME.DodgeRateTwoLanes else 1 - ASSUME.DodgeRate
+			local hitChance = if attack.Unavoidable
+				then 1
+				elseif attack.Lanes >= 2 then 1 - ASSUME.DodgeRateTwoLanes
+				else 1 - ASSUME.DodgeRate
 			total += attack.Weight
 			weighted += attack.Weight * attack.DamageMult * hitChance
 		end
@@ -213,7 +230,11 @@ local function fight(d, points, level, tier)
 	end
 	local activeTime = math.max(0, killTime - paused)
 	local attacks = activeTime / (fish.AttackInterval + fish.Windup * 0.5)
-	local damage = attacks * fish.Damage * expectedHitMultiplier(tier) * (1 + fish.DoubleStrikeChance) * (1 - d.DamageReduction)
+	local damage = attacks
+		* fish.Damage
+		* expectedHitMultiplier(tier)
+		* (1 + fish.DoubleStrikeChance)
+		* (1 - d.DamageReduction)
 	-- Hồi máu: Hồi Sức (nếu đã mở) + tối đa 3 bình máu
 	local healing = 0
 	if state.Level >= SkillData.ById.SecondWind.UnlockLevel then
@@ -274,7 +295,15 @@ local function evaluate(d, points, zone, g)
 	local biteSpeed = math.min(Config.Fishing.MaxBiteSpeed, bait.BiteSpeed + groundBait.BiteSpeed)
 	local bite = (Config.Fishing.BiteTimeMin + Config.Fishing.BiteTimeMax) / 2 * (1 - biteSpeed)
 
-	local result = { Time = bite + ASSUME.CastOverhead, XP = 0, Coins = 0, Pearls = 0, Fights = 0, Wins = 0, BountyKills = 0 }
+	local result = {
+		Time = bite + ASSUME.CastOverhead,
+		XP = 0,
+		Coins = 0,
+		Pearls = 0,
+		Fights = 0,
+		Wins = 0,
+		BountyKills = 0,
+	}
 	local bountyLevel = math.max(6, state.Level - 3)
 	for _, entry in weights do
 		local tier = entry.Tier
@@ -319,7 +348,9 @@ local function evaluate(d, points, zone, g)
 		end
 	end
 	-- Mồi câu (chế từ nguyên liệu g-1: 1 nguyên liệu -> 3 mồi) và mồi nền (2 nguyên liệu g-1 + lúa mì)
-	local materialValue = if g >= 2 then averageFishPrice(g - 1) * d.SellMultiplier / (1.5 + d.GutBonusChance) else 0
+	local materialValue = if g >= 2
+		then averageFishPrice(g - 1) * d.SellMultiplier / (1.5 + d.GutBonusChance)
+		else 0
 	result.Coins -= materialValue / 3
 	local groundBaitShare = result.Time / groundBait.Duration
 	result.Coins -= groundBaitShare * 2 * materialValue
@@ -446,17 +477,23 @@ local function shop()
 		for _, slot in ItemData.Slots do
 			local item = nextGear(slot, "Coins")
 			if item then
-				table.insert(options, { Cost = item.Price, Apply = function()
-					state.Owned[item.Id] = true
-				end })
+				table.insert(options, {
+					Cost = item.Price,
+					Apply = function()
+						state.Owned[item.Id] = true
+					end,
+				})
 			end
 		end
 		for _, skill in SkillData.List do
 			local level = state.SkillLevels[skill.Id]
 			if state.Level >= skill.UnlockLevel and level < Config.SkillMaxLevel then
-				table.insert(options, { Cost = Formulas.skillUpgradeCost(skill.Id, level), Apply = function()
-					state.SkillLevels[skill.Id] += 1
-				end })
+				table.insert(options, {
+					Cost = Formulas.skillUpgradeCost(skill.Id, level),
+					Apply = function()
+						state.SkillLevels[skill.Id] += 1
+					end,
+				})
 			end
 		end
 		table.sort(options, function(a, b)
@@ -566,7 +603,10 @@ local function train()
 		local second = pickStat(state.Trained, Config.Training.MaxPercent, first)
 		for _, stat in { first, second } do
 			if stat then
-				state.Trained[stat] = math.min(Config.Training.MaxPercent, state.Trained[stat] + Config.Training.PercentPerSession)
+				state.Trained[stat] = math.min(
+					Config.Training.MaxPercent,
+					state.Trained[stat] + Config.Training.PercentPerSession
+				)
 			end
 		end
 		state.TrainingSessions += 1
@@ -626,7 +666,13 @@ while hours() < MAX_HOURS do
 	if trainingMaxed() then
 		mark("Đầy rèn luyện")
 	end
-	if milestones["Cấp 100"] and milestones["Đủ trang bị"] and milestones["6 kỹ năng cấp 20"] and milestones["Đầy tinh hoa"] and milestones["Đầy rèn luyện"] then
+	if
+		milestones["Cấp 100"]
+		and milestones["Đủ trang bị"]
+		and milestones["6 kỹ năng cấp 20"]
+		and milestones["Đầy tinh hoa"]
+		and milestones["Đầy rèn luyện"]
+	then
 		mark("MAX MỌI THỨ")
 		break
 	end
@@ -679,24 +725,82 @@ if summary then
 	end
 	print(table.concat(parts, " "))
 	local marks = {}
-	for _, name in { "Cấp 100", "Đủ trang bị", "6 kỹ năng cấp 20", "Đầy tinh hoa", "Đầy rèn luyện", "MAX MỌI THỨ" } do
-		table.insert(marks, string.format("%s=%s", name, if milestones[name] then string.format("%.0f", milestones[name]) else "—"))
+	for _, name in
+		{
+			"Cấp 100",
+			"Đủ trang bị",
+			"6 kỹ năng cấp 20",
+			"Đầy tinh hoa",
+			"Đầy rèn luyện",
+			"MAX MỌI THỨ",
+		}
+	do
+		table.insert(
+			marks,
+			string.format(
+				"%s=%s",
+				name,
+				if milestones[name] then string.format("%.0f", milestones[name]) else "—"
+			)
+		)
 	end
 	print(table.concat(marks, " | "))
-	print(string.format("Xu %s (cá) + %s (truy nã); Ngọc %s + %s", fmt(totals.CoinsFromFish), fmt(totals.CoinsFromBounty), fmt(totals.PearlsFromFish), fmt(totals.PearlsFromBounty)))
+	print(
+		string.format(
+			"Xu %s (cá) + %s (truy nã); Ngọc %s + %s",
+			fmt(totals.CoinsFromFish),
+			fmt(totals.CoinsFromBounty),
+			fmt(totals.PearlsFromFish),
+			fmt(totals.PearlsFromBounty)
+		)
+	)
 elseif not quiet then
 	print("=== Tiến trình theo cấp (giờ chơi) ===")
 	for _, entry in timeline do
 		print(string.format("  Cấp %3d: %7.1f giờ  %s", entry.Level, entry.Hours, entry.Info or ""))
 	end
 	print("=== Mốc ===")
-	for _, name in { "Cấp 100", "Đủ trang bị", "6 kỹ năng cấp 20", "Đầy tinh hoa", "Đầy rèn luyện", "MAX MỌI THỨ" } do
+	for _, name in
+		{
+			"Cấp 100",
+			"Đủ trang bị",
+			"6 kỹ năng cấp 20",
+			"Đầy tinh hoa",
+			"Đầy rèn luyện",
+			"MAX MỌI THỨ",
+		}
+	do
 		local h = milestones[name]
-		print(string.format("  %-20s %s", name, if h then string.format("%7.1f giờ (~%d ngày nếu chơi %dh/ngày)", h, math.ceil(h / ASSUME.HoursPerDay), ASSUME.HoursPerDay) else "chưa đạt"))
+		print(
+			string.format(
+				"  %-20s %s",
+				name,
+				if h
+					then string.format(
+						"%7.1f giờ (~%d ngày nếu chơi %dh/ngày)",
+						h,
+						math.ceil(h / ASSUME.HoursPerDay),
+						ASSUME.HoursPerDay
+					)
+					else "chưa đạt"
+			)
+		)
 	end
-	print(string.format("=== Tổng: %s lần câu, %s trận thắng ===", fmt(totals.Casts), fmt(totals.Kills)))
+	print(
+		string.format(
+			"=== Tổng: %s lần câu, %s trận thắng ===",
+			fmt(totals.Casts),
+			fmt(totals.Kills)
+		)
+	)
 	print(string.format("  Xu: cá %s + truy nã %s", fmt(totals.CoinsFromFish), fmt(totals.CoinsFromBounty)))
-	print(string.format("  Ngọc trai: cá %s + truy nã %s", fmt(totals.PearlsFromFish), fmt(totals.PearlsFromBounty)))
+	print(
+		string.format(
+			"  Ngọc trai: cá %s + truy nã %s",
+			fmt(totals.PearlsFromFish),
+			fmt(totals.PearlsFromBounty)
+		)
+	)
 	print(string.format("  Lượt rèn luyện: %d", state.TrainingSessions))
 end
 

@@ -20,7 +20,6 @@ local ShopService = {}
 
 local services
 
-
 local function nearShop(player)
 	if services.WorldService:IsNear(player, services.WorldService.Tags.Shop) then
 		return true
@@ -56,12 +55,18 @@ local function onBuy(player, itemId, quantity)
 			return
 		end
 	else
-		quantity = if typeof(quantity) == "number" and quantity == quantity then math.clamp(math.floor(quantity), 1, 99) else 1
+		quantity = if typeof(quantity) == "number" and quantity == quantity
+			then math.clamp(math.floor(quantity), 1, 99)
+			else 1
 	end
 
 	local cost = item.Price * quantity
 	if not playerService:Spend(player, item.Currency, cost) then
-		notify(player, L.t("Server.NotEnoughCurrency", L.t("Server.Currency" .. item.Currency), Util.formatNumber(cost)), "Error")
+		notify(
+			player,
+			L.t("Server.NotEnoughCurrency", L.t("Server.Currency" .. item.Currency), Util.formatNumber(cost)),
+			"Error"
+		)
 		return
 	end
 	playerService:AddItem(player, itemId, quantity)
@@ -119,7 +124,9 @@ local function onSellItem(player, itemId, quantity)
 	if quantity == "ALL" then
 		quantity = have
 	else
-		quantity = if typeof(quantity) == "number" and quantity == quantity then math.clamp(math.floor(quantity), 1, have) else 1
+		quantity = if typeof(quantity) == "number" and quantity == quantity
+			then math.clamp(math.floor(quantity), 1, have)
+			else 1
 	end
 	if not playerService:RemoveItem(player, itemId, quantity) then
 		return

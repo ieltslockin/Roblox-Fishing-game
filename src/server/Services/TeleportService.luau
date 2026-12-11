@@ -87,7 +87,11 @@ local function isClear(position)
 	end
 	overlap.FilterDescendantsInstances = exclude
 	overlap.RespectCanCollide = true
-	local parts = workspace:GetPartBoundsInBox(CFrame.new(position + Vector3.new(0, 3, 0)), Vector3.new(2.5, 4.5, 2.5), overlap)
+	local parts = workspace:GetPartBoundsInBox(
+		CFrame.new(position + Vector3.new(0, 3, 0)),
+		Vector3.new(2.5, 4.5, 2.5),
+		overlap
+	)
 	return #parts == 0
 end
 
@@ -118,12 +122,14 @@ local function fishingStand(zoneId)
 	local steps = 12
 	for ix = -steps, steps do
 		for iz = -steps, steps do
-			local world = frame * CFrame.new(ix / steps * size.X * 0.45, size.Y / 2, iz / steps * size.Z * 0.45)
+			local world = frame
+				* CFrame.new(ix / steps * size.X * 0.45, size.Y / 2, iz / steps * size.Z * 0.45)
 			table.insert(samples, world.Position)
 		end
 	end
 	table.sort(samples, function(a, b)
-		return (Vector2.new(a.X - center.X, a.Z - center.Z)).Magnitude < (Vector2.new(b.X - center.X, b.Z - center.Z)).Magnitude
+		return (Vector2.new(a.X - center.X, a.Z - center.Z)).Magnitude
+			< (Vector2.new(b.X - center.X, b.Z - center.Z)).Magnitude
 	end)
 	local castDistance = Config.Fishing.CastDistance
 	for _, sample in samples do
@@ -288,7 +294,9 @@ local function onTeleport(player, destination, arg)
 	local messages = {}
 
 	if destination == "Fishing" then
-		local tier = if typeof(arg) == "number" and arg == arg then math.clamp(math.floor(arg), 1, #Rarities) else nil
+		local tier = if typeof(arg) == "number" and arg == arg
+			then math.clamp(math.floor(arg), 1, #Rarities)
+			else nil
 		local zone, reachable = chooseZone(data.Level, tier)
 		if not zone then
 			return
@@ -301,10 +309,21 @@ local function onTeleport(player, destination, arg)
 			if not reachable then
 				local locked = lockedZoneFor(tier)
 				if locked then
-					table.insert(messages, { "Info", L.t("Teleport.TierLocked", L.name(Rarities[tier]), L.name(locked), locked.RequiredLevel) })
+					table.insert(messages, {
+						"Info",
+						L.t(
+							"Teleport.TierLocked",
+							L.name(Rarities[tier]),
+							L.name(locked),
+							locked.RequiredLevel
+						),
+					})
 				end
 			end
-			table.insert(messages, { "Info", L.t("Teleport.MaterialHint", tier, L.name(Rarities[tier]), tier) })
+			table.insert(
+				messages,
+				{ "Info", L.t("Teleport.MaterialHint", tier, L.name(Rarities[tier]), tier) }
+			)
 		end
 	elseif destination == "Training" then
 		local facilityId = if typeof(arg) == "string" then (Config.Training.StatFacility[arg] or arg) else nil
@@ -317,9 +336,18 @@ local function onTeleport(player, destination, arg)
 		end)
 		payload.FacilityId = facilityId
 		payload.Stat = if typeof(arg) == "string" and Config.StatInfo[arg] then arg else nil
-		table.insert(messages, { "Success", L.t("Teleport.ArrivedTraining", facility.Icon, L.name(facility)) })
+		table.insert(
+			messages,
+			{ "Success", L.t("Teleport.ArrivedTraining", facility.Icon, L.name(facility)) }
+		)
 	elseif OBJECT_DESTINATIONS[destination] then
-		local tag = ({ Outhouse = tags.Outhouse, Wheat = tags.Wheat, Shop = tags.Shop, Quest = tags.Quest, Craft = tags.Craft })[destination]
+		local tag = ({
+			Outhouse = tags.Outhouse,
+			Wheat = tags.Wheat,
+			Shop = tags.Shop,
+			Quest = tags.Quest,
+			Craft = tags.Craft,
+		})[destination]
 		stand = objectStand(destination, tag)
 		table.insert(messages, { "Success", L.t("Teleport.Arrived" .. destination) })
 	else

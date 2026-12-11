@@ -313,11 +313,14 @@ local function onUsePotion(player)
 	end
 	-- Ưu tiên bình lớn nếu máu thấp, bình nhỏ nếu chỉ mất ít máu
 	local missing = 1 - humanoid.Health / humanoid.MaxHealth
-	local order = if missing > 0.4 then { "Potion_Large", "Potion_Small" } else { "Potion_Small", "Potion_Large" }
+	local order = if missing > 0.4
+		then { "Potion_Large", "Potion_Small" }
+		else { "Potion_Small", "Potion_Large" }
 	for _, potionId in order do
 		if PlayerService:RemoveItem(player, potionId, 1) then
 			local potion = ItemData.ById[potionId]
-			humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + humanoid.MaxHealth * potion.HealPercent)
+			humanoid.Health =
+				math.min(humanoid.MaxHealth, humanoid.Health + humanoid.MaxHealth * potion.HealPercent)
 			potionCooldowns[player] = now + Config.Combat.PotionCooldown
 			Net.fireClient("Combat", player, "PotionUsed", { Cooldown = Config.Combat.PotionCooldown })
 			return

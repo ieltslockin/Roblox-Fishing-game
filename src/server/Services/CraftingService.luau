@@ -62,9 +62,13 @@ local function startPoop(player, prompt)
 	end
 	local gathering = Config.Gathering
 	local outhouse = findTaggedAncestor(prompt, services.WorldService.Tags.Outhouse)
-	local position = if outhouse and outhouse:IsA("Model") then outhouse:GetPivot().Position elseif outhouse and outhouse:IsA("BasePart") then outhouse.Position else nil
+	local position = if outhouse and outhouse:IsA("Model")
+		then outhouse:GetPivot().Position
+		elseif outhouse and outhouse:IsA("BasePart") then outhouse.Position
+		else nil
 	pooping[player] = true
-	local saved = { WalkSpeed = humanoid.WalkSpeed, JumpPower = humanoid.JumpPower, JumpHeight = humanoid.JumpHeight }
+	local saved =
+		{ WalkSpeed = humanoid.WalkSpeed, JumpPower = humanoid.JumpPower, JumpHeight = humanoid.JumpHeight }
 	humanoid.WalkSpeed = 0
 	humanoid.JumpPower = 0
 	humanoid.JumpHeight = 0
@@ -88,7 +92,13 @@ local function startPoop(player, prompt)
 		poopReady[player] = os.clock() + gathering.PoopCooldown
 		local amount = gathering.PoopYield
 		playerService:AddItem(player, "Waste", amount)
-		notifyT(player, "Success", "Gather.PoopDone", amount, playerService:Lang(player).name(ItemData.ById.Waste))
+		notifyT(
+			player,
+			"Success",
+			"Gather.PoopDone",
+			amount,
+			playerService:Lang(player).name(ItemData.ById.Waste)
+		)
 		Net.fireClient("World", player, "PoopDone", { Prompt = prompt, Cooldown = gathering.PoopCooldown })
 		playerService.Events.ItemGathered:Fire(player, "Waste", amount)
 	end)
@@ -107,7 +117,13 @@ local function harvestOuthouse(player, prompt)
 		local amount = gathering.OuthouseYield
 		outhouseReady[player] = now + gathering.OuthouseCooldown
 		services.PlayerService:AddItem(player, "Waste", amount)
-		notifyT(player, "Success", "Gather.OuthouseGained", amount, services.PlayerService:Lang(player).name(ItemData.ById.Waste))
+		notifyT(
+			player,
+			"Success",
+			"Gather.OuthouseGained",
+			amount,
+			services.PlayerService:Lang(player).name(ItemData.ById.Waste)
+		)
 		Net.fireClient("World", player, "Harvested", {
 			Kind = "Outhouse",
 			Prompt = prompt,
@@ -150,7 +166,13 @@ local function harvestWheat(player, prompt)
 	local amount = Config.Gathering.WheatYield
 	perPlayer[plant] = now + Config.Gathering.WheatRegrow
 	services.PlayerService:AddItem(player, "Wheat", amount)
-	notifyT(player, "Success", "Gather.WheatGained", amount, services.PlayerService:Lang(player).name(ItemData.ById.Wheat))
+	notifyT(
+		player,
+		"Success",
+		"Gather.WheatGained",
+		amount,
+		services.PlayerService:Lang(player).name(ItemData.ById.Wheat)
+	)
 	Net.fireClient("World", player, "Harvested", {
 		Kind = "Wheat",
 		Prompt = prompt,
@@ -193,7 +215,9 @@ local function onGutFish(player, target)
 	local bonusCount = 0
 	local kept = {}
 	for _, fish in data.FishBag do
-		local match = target == "ALL" or fish.Uid == target or (typeof(target) == "number" and fish.Tier == target)
+		local match = target == "ALL"
+			or fish.Uid == target
+			or (typeof(target) == "number" and fish.Tier == target)
 		local species = FishData.ById[fish.Species]
 		if match and species then
 			local materialId = ItemData.materialFor(fish.Tier)
@@ -225,7 +249,11 @@ local function onGutFish(player, target)
 	end
 	playerService:Changed(player)
 	local bonusText = if bonusCount > 0 then L.t("Crafting.GutBonus", bonusCount) else ""
-	playerService:Notify(player, L.t("Crafting.GutDone", guttedCount, table.concat(parts, ", "), bonusText), "Success")
+	playerService:Notify(
+		player,
+		L.t("Crafting.GutDone", guttedCount, table.concat(parts, ", "), bonusText),
+		"Success"
+	)
 end
 
 -- ===== Chế tạo =====
@@ -242,7 +270,8 @@ local function onCraft(player, recipeId, times)
 	-- Giảm số lần nếu không đủ nguyên liệu cho tất cả
 	local possible = times
 	for _, input in recipe.Inputs do
-		possible = math.min(possible, math.floor(playerService:GetItemCount(player, input.ItemId) / input.Count))
+		possible =
+			math.min(possible, math.floor(playerService:GetItemCount(player, input.ItemId) / input.Count))
 	end
 	local L = playerService:Lang(player)
 	if possible <= 0 then
@@ -250,7 +279,10 @@ local function onCraft(player, recipeId, times)
 		for _, input in recipe.Inputs do
 			local have = playerService:GetItemCount(player, input.ItemId)
 			if have < input.Count then
-				table.insert(missing, L.t("Crafting.MissingItem", L.name(ItemData.ById[input.ItemId]), have, input.Count))
+				table.insert(
+					missing,
+					L.t("Crafting.MissingItem", L.name(ItemData.ById[input.ItemId]), have, input.Count)
+				)
 			end
 		end
 		notifyT(player, "Error", "Crafting.Missing", table.concat(missing, ", "))
@@ -269,16 +301,20 @@ local function onCraft(player, recipeId, times)
 	-- Mỗi vật phẩm tung chất lượng riêng (chỉ mồi câu / mồi nền có chất lượng)
 	local byQuality = { 0, 0, 0 }
 	for _ = 1, total do
-		local quality = if outputItem.Quality then Formulas.rollCraftQuality(luck, function()
-			return rng:NextNumber()
-		end) else 1
+		local quality = if outputItem.Quality
+			then Formulas.rollCraftQuality(luck, function()
+				return rng:NextNumber()
+			end)
+			else 1
 		byQuality[quality] += 1
 	end
 	local parts = {}
 	for quality = 3, 1, -1 do
 		local amount = byQuality[quality]
 		if amount > 0 then
-			local itemId = if quality > 1 then ItemData.qualityVariant(outputItem.BaseId or output.ItemId, quality) else output.ItemId
+			local itemId = if quality > 1
+				then ItemData.qualityVariant(outputItem.BaseId or output.ItemId, quality)
+				else output.ItemId
 			playerService:AddItem(player, itemId, amount)
 			table.insert(parts, string.format("+%d %s", amount, L.name(ItemData.ById[itemId])))
 		end
