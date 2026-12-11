@@ -35,4 +35,7 @@ return {
 	InProgress = { vi = "Đang thực hiện...", en = "In progress..." },
 	Accept = { vi = "Nhận nhiệm vụ", en = "Accept quest" },
 	PickBounty = { vi = "Chọn bậc cá truy nã", en = "Pick a bounty tier" },
+	NeedLevel = { vi = "Cần cấp %d", en = "Needs Lv. %d" },
+	TabChain = { vi = "📜 Nhiệm vụ chính", en = "📜 Main quest" },
+	TabBounty = { vi = "🎯 Truy nã", en = "🎯 Bounties" },
 }
