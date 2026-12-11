@@ -2032,10 +2032,11 @@ scenario(
 		server:run(function()
 			prepareFighter(a, 60)
 			prepareFighter(b, 8)
-			-- Người đang làm hướng dẫn tân thủ được miễn "cá hoảng sợ"; hai bot này đã xong hướng dẫn
-			for _, bot in { a, b } do
-				bot:data().Tutorial.Done = true
-			end
+			-- Người đang học hướng dẫn tân thủ được câu cá thường cả khi có boss: hai bot bỏ qua hướng dẫn
+			a:fire("TutorialSkip")
+			b:fire("TutorialSkip")
+			a:wait(0.5)
+			check(a:data().Tutorial.Done and b:data().Tutorial.Done, "không bỏ qua được hướng dẫn")
 			a:go("Fishing_Harbor")
 			b:go("Fishing_Harbor")
 			check(stateFolder:GetAttribute("Phase") == "Idle", "12:20: chưa có boss")
