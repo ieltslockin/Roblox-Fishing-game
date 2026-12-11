@@ -362,41 +362,38 @@ local function evaluate(d, points, zone, g)
 	return result
 end
 
--- Nhiệm vụ truy nã: luôn có một truy nã đang làm, bậc ngẫu nhiên đều 1–10, cần câu Count con đúng bậc đó.
--- GIẢ ĐỊNH (giữ như mô phỏng cũ để so sánh được): truy nã có từ đầu game. Game thật chỉ mở truy nã sau khi
--- xong chuỗi nhiệm vụ (đã hạ cá Vĩnh Hằng, ở Vực Thẳm), nên ở đây chỉ tính các bậc câu được ở vùng hiện tại.
---   * Bậc có trong cách câu chính (xác suất >= MainShare): câu như thường, truy nã xong "tiện tay".
+-- Nhiệm vụ truy nã: luôn có một truy nã đang làm; NGƯỜI CHƠI TỰ CHỌN bậc 1–10 (QuestData.bountyOptions).
+-- Giả định người chơi chọn bậc có lợi nhất (xu/giờ) mà họ câu được ở vùng hiện tại.
+--   * Bậc có trong cách câu chính (xác suất >= BOUNTY_MAIN_SHARE): câu như thường, truy nã xong "tiện tay".
 --   * Bậc khác: đi đường vòng — đổi sang mồi nền g trong [bậc, bậc+3] nhanh nhất để câu đủ, rồi quay lại.
+-- GIẢ ĐỊNH (giữ như mô phỏng cũ để so sánh được): truy nã có từ đầu game. Game thật chỉ mở truy nã sau khi
+-- xong chuỗi nhiệm vụ, nên đầu / giữa game thật sẽ ít xu hơn.
 -- Gộp thành một "đơn vị" kết quả trung bình (thời gian, XP, xu) để vòng lặp chính dùng như một lần câu.
 local BOUNTY_MAIN_SHARE = 0.03
 local function bountyActive(_zone)
 	return true
 end
 
-local function withBounty(main, byGroundBait, zone)
-	local count = Config.Bounty.Count
+local function bountyCycle(main, byGroundBait, zone, tier)
+	local count = QuestData.bountyCount(tier)
 	local mainCasts, extra = 0, { Time = 0, XP = 0, Coins = 0, Wins = 0, Fights = 0 }
-	local reward = 0
-	local tiers = zone.MaxTier
-	for tier = 1, tiers do
-		reward += QuestData.bountyReward(state.Level, tier) / tiers
-		local q = main.TierCatch[tier] or 0
-		if q >= BOUNTY_MAIN_SHARE then
-			mainCasts += count / q / tiers
-		else
-			local best, bestCasts
-			for g = tier, math.min(tier + Config.Fishing.GroundBaitTierWindow, zone.MaxTier) do
-				local r = byGroundBait[g]
-				local qg = r and r.TierCatch[tier] or 0
-				if qg > 0 and (not best or count / qg * r.Time < bestCasts * best.Time) then
-					best, bestCasts = r, count / qg
-				end
+	local q = main.TierCatch[tier] or 0
+	if q >= BOUNTY_MAIN_SHARE then
+		mainCasts = count / q
+	else
+		local best, bestCasts
+		for g = tier, math.min(tier + Config.Fishing.GroundBaitTierWindow, zone.MaxTier) do
+			local r = byGroundBait[g]
+			local qg = r and r.TierCatch[tier] or 0
+			if qg > 0 and (not best or count / qg * r.Time < bestCasts * best.Time) then
+				best, bestCasts = r, count / qg
 			end
-			if best then
-				for key in extra do
-					extra[key] += bestCasts * best[key] / tiers
-				end
-			end
+		end
+		if not best then
+			return nil
+		end
+		for key in extra do
+			extra[key] = bestCasts * best[key]
 		end
 	end
 	local unit = math.max(1, mainCasts)
@@ -406,8 +403,34 @@ local function withBounty(main, byGroundBait, zone)
 	combined.Coins = (mainCasts * main.Coins + extra.Coins) / unit
 	combined.Wins = (mainCasts * main.Wins + extra.Wins) / unit
 	combined.Fights = (mainCasts * main.Fights + extra.Fights) / unit
-	combined.BountyCoins = reward / unit
+	combined.BountyCoins = QuestData.bountyReward(state.Level, tier) / unit
+	combined.BountyTier = tier
 	return combined
+end
+
+-- Điểm của một cách chơi: chưa max cấp -> ưu tiên kinh nghiệm/giờ (không lỗ xu); max cấp -> xu/giờ
+local function setupScore(r)
+	local perHour = 3600 / r.Time
+	local coins = (r.Coins + r.BountyCoins) * perHour
+	if state.Level < Config.MaxLevel then
+		return r.XP * perHour + coins * 1e-6 - (if coins < 0 then 1e12 else 0)
+	end
+	return (r.Pearls + r.BountyPearls) * perHour * 1e6 + coins
+end
+
+-- Người chơi chọn bậc truy nã hợp nhất với cách chơi của họ (cùng tiêu chí chọn mồi nền)
+local function withBounty(main, byGroundBait, zone)
+	local best, bestScore
+	for tier = 1, math.min(zone.MaxTier, QuestData.MaxBountyTier) do
+		local r = bountyCycle(main, byGroundBait, zone, tier)
+		if r then
+			local score = setupScore(r)
+			if not best or score > bestScore then
+				best, bestScore = r, score
+			end
+		end
+	end
+	return best or main
 end
 
 -- Chọn cấp mồi nền tốt nhất: chưa max cấp -> tối đa kinh nghiệm/giờ; max cấp -> tối đa xu/giờ
@@ -734,9 +757,10 @@ while hours() < MAX_HOURS do
 			last.Pending = nil
 			local perHour = 3600 / setup.Time
 			last.Info = string.format(
-				"mồi nền %2d @%-7s XP/h %8s  xu/h %8s  thắng %3.0f%%  1 lần câu %4.1fs  ATK %s HP %s",
+				"mồi nền %2d @%-7s truy nã bậc %2s XP/h %8s  xu/h %8s  thắng %3.0f%%  1 lần câu %4.1fs  ATK %s HP %s",
 				setup.GroundBait,
 				setup.Zone,
+				tostring(setup.BountyTier or "-"),
 				fmtShort(setup.XP * perHour),
 				fmtShort((setup.Coins + setup.BountyCoins) * perHour),
 				setup.WinRate * 100,

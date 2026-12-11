@@ -151,7 +151,7 @@ Config.Balance = {
 		{ 60, 0.47 },
 		{ 70, 3.35 },
 		{ 75, 3.35 },
-		{ 100, 3.63 },
+		{ 100, 4.6 },
 	},
 	FishXpBase = 8, -- kinh nghiệm khi giết cá cấp F = FishXpBase * F ^ FishXpExponent
 	FishXpExponent = 1.3,
@@ -281,10 +281,12 @@ Config.InteractDistance = 22
 Config.EssenceBaseCost = 20 -- ngọc trai cho 1 tinh hoa (+5 chỉ số), giá tăng dần
 Config.EssenceCostStep = 3
 Config.EssenceAmount = 5
--- Nhiệm vụ "Truy Nã" lặp lại (QuestData.makeBounty): câu Count con cá đúng một bậc ngẫu nhiên 1–10.
+-- Nhiệm vụ "Truy Nã" lặp lại (QuestData.makeBounty): NGƯỜI CHƠI tự chọn bậc cá 1–10 (QuestData.bountyOptions),
+-- rồi câu Counts[bậc] con cá đúng bậc đó (bậc >= 3 phải thắng giao tranh). Không chọn thì dùng bậc mặc định.
 -- Thưởng xu = RewardBase * cấp người chơi ^ RewardLevelExponent * TierMult[bậc].
 Config.Bounty = {
-	Count = 3,
+	Count = 3, -- số cá mặc định (khi Counts không có bậc đó)
+	Counts = { 3, 3, 3, 3, 3, 3, 3, 2, 2, 2 }, -- cá bậc cao hiếm: cần ít con hơn
 	RewardBase = 50,
 	RewardLevelExponent = 1.8,
 	-- Bậc cao hiếm và phải đổi mồi nền / giao tranh khó nên thưởng tăng mạnh (tests/balance cân theo công sức)
@@ -294,7 +296,7 @@ Config.Bounty = {
 Config.EssenceMaxPerStat = 40 -- tối đa 40 tinh hoa mỗi chỉ số (+200)
 Config.SkillMaxLevel = 20
 Config.SkillBonusPerLevel = 0.08
-Config.SkillUpgradeCostExponent = 3.3 -- giá nâng kỹ năng (xu) = UpgradeBaseCost * cấp hiện tại ^ số mũ
+Config.SkillUpgradeCostExponent = 3.5 -- giá nâng kỹ năng (xu) = UpgradeBaseCost * cấp hiện tại ^ số mũ
 
 -- Gói ngọc trai mua bằng Robux (Developer Products).
 -- Tạo sản phẩm trong Creator Dashboard rồi dán ProductId vào đây. Id = 0 thì gói bị ẩn.

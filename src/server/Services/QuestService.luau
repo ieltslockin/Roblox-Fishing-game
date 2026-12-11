@@ -6,6 +6,7 @@
 -- Phần thưởng chỉ có xu và vật phẩm (ngọc trai chỉ có khi nạp Robux).
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Guard = require(Shared.Guard)
 local Net = require(Shared.Net)
 local Objectives = require(Shared.Objectives)
 local QuestData = require(Shared.QuestData)
@@ -51,7 +52,15 @@ local function onEvent(player, event, a, b)
 	end
 end
 
-local function onAccept(player)
+-- tier (tùy chọn, số nguyên 1–10): bậc truy nã người chơi chọn (QuestData.bountyOptions).
+-- Không gửi tier = bậc mặc định; tier sai kiểu / ngoài khoảng thì từ chối.
+local function onAccept(player, tier)
+	if tier ~= nil then
+		tier = Guard.integer(tier, 1, QuestData.MaxBountyTier)
+		if not tier then
+			return
+		end
+	end
 	local playerService = services.PlayerService
 	local data = playerService:GetData(player)
 	if not data or not services.WorldService:IsNear(player, services.WorldService.Tags.Quest) then
@@ -61,7 +70,7 @@ local function onAccept(player)
 		notify(player, playerService:Lang(player).t("Server.QuestNeedTutorial"), "Info")
 		return
 	end
-	local offer = QuestData.getOffer(data.Quests, data.Level)
+	local offer = QuestData.getOffer(data.Quests, data.Level, tier)
 	if not offer then
 		return
 	end
