@@ -327,7 +327,7 @@ local function evaluate(d, points, zone, g)
 		local price = averageFishPrice(tier) * d.SellMultiplier
 		for level = minLevel, maxLevel do
 			local q = p * success / levels
-			if Formulas.fishFights(level) then
+			if Formulas.fishFights(tier) then
 				local outcome = fight(d, points, level, tier)
 				result.Fights += q
 				result.Time += q * outcome.Time
@@ -344,6 +344,8 @@ local function evaluate(d, points, zone, g)
 					result.Time += q * ASSUME.RespawnSeconds
 				end
 			else
+				-- Cá bậc thấp không phản kháng: vào giỏ ngay + kinh nghiệm câu
+				result.XP += q * Formulas.catchXpReward(level, state.Level)
 				result.Coins += q * price
 				result.Time += q * ASSUME.SellOverheadPerFish
 			end

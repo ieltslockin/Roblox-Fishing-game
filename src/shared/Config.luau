@@ -97,7 +97,11 @@ Config.Fishing = {
 	GroundBaitRadius = 18, -- phao phải rơi trong bán kính này quanh bọt nước
 	GroundBaitThrowDistance = 18,
 	GroundBaitTierWindow = 3, -- mồi nền cấp N kéo cá độ hiếm từ N-3 tới N (cá quá thường không tới bọt nước xịn)
-	FightLevelThreshold = 6, -- cá từ cấp này trở lên sẽ phản kháng
+	-- Cá bậc (độ hiếm) 1–2 không có máu, không phản kháng: kéo lên là vào giỏ ngay và nhận kinh nghiệm câu
+	-- (= kinh nghiệm hạ cá * CatchXpMultiplier, tối thiểu 1; hệ số 0 thì không cho). Từ bậc FightMinTier trở lên
+	-- phải giao tranh thắng mới câu được.
+	FightMinTier = 3,
+	CatchXpMultiplier = 0.5, -- CHƯA được chủ game duyệt
 	-- cá hiếm hơn cấp móc: mỗi bậc chênh lệch làm cá khỏe thêm 0.5 bậc khi kéo. Nhẹ vừa đủ để người chơi
 	-- miễn phí (móc xu tối đa cấp 7) vẫn kéo được cá cấp 8–10 và lên cấp 100; móc ngọc cấp 8–10 thì dễ hơn hẳn.
 	HookOvertierPenalty = 0.5,

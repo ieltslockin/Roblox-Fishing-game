@@ -124,8 +124,18 @@ function Formulas.fishLevelRange(tier)
 	return range[1], range[2]
 end
 
-function Formulas.fishFights(fishLevel)
-	return fishLevel >= Config.Fishing.FightLevelThreshold
+-- Cá có phản kháng (phải giao tranh) không — xét theo BẬC độ hiếm, không theo cấp
+function Formulas.fishFights(tier)
+	return tier >= Config.Fishing.FightMinTier
+end
+
+-- Kinh nghiệm khi câu được cá KHÔNG phản kháng (vào giỏ ngay)
+function Formulas.catchXpReward(fishLevel, playerLevel)
+	local multiplier = Config.Fishing.CatchXpMultiplier or 0
+	if multiplier <= 0 then
+		return 0
+	end
+	return math.max(1, math.floor(Formulas.xpReward(fishLevel, playerLevel) * multiplier))
 end
 
 function Formulas.fishCombatStats(level, tier)

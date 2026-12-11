@@ -240,6 +240,34 @@ test("rèn luyện: buổi tập dở dang hết ngày thì bị hủy, không c
 	end
 end)
 
+test("cá bậc 1–2 không phản kháng, từ bậc 3 phải giao tranh; kinh nghiệm câu", function()
+	check(Config.Fishing.FightMinTier == 3, "cá từ bậc 3 mới phản kháng")
+	check(not Formulas.fishFights(1) and not Formulas.fishFights(2), "bậc 1–2 không phản kháng")
+	for tier = 3, 10 do
+		check(Formulas.fishFights(tier), "bậc " .. tier .. " phải phản kháng")
+	end
+	-- Theo bậc, không theo cấp: cá bậc 2 cấp 16 vẫn không phản kháng
+	local _, maxLevel2 = Formulas.fishLevelRange(2)
+	check(maxLevel2 >= 6 and not Formulas.fishFights(2), "bậc 2 cấp cao vẫn không phản kháng")
+	local multiplier = Config.Fishing.CatchXpMultiplier
+	for level = 1, 16 do
+		for playerLevel = 1, 40, 13 do
+			local xp = Formulas.catchXpReward(level, playerLevel)
+			local full = Formulas.xpReward(level, playerLevel)
+			if multiplier > 0 then
+				check(xp == math.max(1, math.floor(full * multiplier)), "catchXpReward sai công thức")
+				check(xp >= 1 and xp <= math.max(1, full), "kinh nghiệm câu phải trong [1, kinh nghiệm hạ cá]")
+			else
+				check(xp == 0, "hệ số 0 thì không có kinh nghiệm câu")
+			end
+		end
+	end
+	local old = Config.Fishing.CatchXpMultiplier
+	Config.Fishing.CatchXpMultiplier = 0
+	check(Formulas.catchXpReward(10, 1) == 0, "hệ số 0 -> 0 XP")
+	Config.Fishing.CatchXpMultiplier = old
+end)
+
 test("ReelSim: hết độ bền thì buông cần", function()
 	local params = ReelSim.makeParams(3, 1, 0, 1)
 	local state = ReelSim.new(params, 99)

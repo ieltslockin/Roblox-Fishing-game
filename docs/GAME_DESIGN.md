@@ -13,7 +13,7 @@ Tài liệu này mô tả luật chơi đang chạy trong code. Mọi con số n
 
    Hết mồi nền thì hiện bảng **cách kiếm mồi nền**: thu phân ở nhà xí, gặt lúa, rồi chế ở Bàn Chế Tạo, mỗi chỗ có nút 📍 dịch chuyển tới. Hết mồi câu thì hiện bảng mua / chế mồi câu. Phím **G / R / E** vẫn dùng được như phím tắt.
 4. Cá cắn câu thì **giữ chuột / giữ ngón tay** để kéo, thả ra khi dây đỏ hoặc cá giãy (mini-game).
-5. Cá yếu lên bờ luôn. Cá đủ mạnh (cấp ≥ 6) sẽ phản kháng và mở **giao tranh**. Chỉ hạ được cá trong giao tranh mới có kinh nghiệm.
+5. Cá bậc 1–2 (Thường, Khá) không có máu, không phản kháng: lên bờ luôn và cho **kinh nghiệm câu** (= kinh nghiệm hạ cá × `Config.Fishing.CatchXpMultiplier`, tối thiểu 1). Cá từ bậc 3 (Hiếm) trở lên phản kháng và mở **giao tranh**; phải thắng mới câu được, và cho kinh nghiệm đầy đủ.
 6. Bán cá lấy **xu** (Ông Tư), hoặc mổ cá lấy **nguyên liệu** để chế mồi nền và mồi câu cấp cao hơn.
 7. Dùng xu để mạnh lên: trang bị, kỹ năng, rèn luyện (ngọc trai nạp từ Robux mua thêm tinh hoa và đồ cấp 8–10). Từ đó câu được cá hiếm hơn ở vùng biển sâu hơn.
 
