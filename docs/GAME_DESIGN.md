@@ -183,7 +183,9 @@ Kết quả `lune run tests/balance` cho một người chơi điển hình, **k
 | Đủ trang bị bán bằng xu (cấp 1–7) | ~30 |
 | Đầy rèn luyện (giới hạn theo ngày: 150 buổi) | ~456 |
 | Cấp 100 | ~2000 |
-| 6 kỹ năng cấp 20 | chưa đạt trong 20.000 giờ mô phỏng (⚠ trước đường XP mới là ~770: lên cấp nhanh hơn nên xu kiếm được trước cấp 90 ít đi, sau cấp 100 chỉ ~2K xu/giờ; cần cân lại giá kỹ năng / thu nhập cuối game) |
+| 6 kỹ năng cấp 20 | ~840 (số mũ giá nâng kỹ năng `SkillUpgradeCostExponent` = 3.2) |
+
+⚠ Thu nhập xu cuối game tụt mạnh từ cấp ~90 (truy nã cần cá từ cấp người chơi − 3, gần như chỉ còn cá bậc 10; bán cá ở Vực Thẳm lỗ vì mồi nền cấp 10 đắt). Vì vậy mốc "6 kỹ năng cấp 20" rất nhạy với số mũ giá: 3.2 → ~840 giờ, 3.25 → ~1100 giờ, 3.3 → không đạt.
 
 Đường kinh nghiệm theo mốc: `Config.Balance.XpCurve` nhân thêm vào `XpBase × cấp ^ XpExponent`, nội suy hình học giữa các mốc (cấp 1/20/60/70/75/100). Lên cấp nhanh lúc đầu, chậm hẳn từ cấp 60–75, và cấp 75 → 100 mất ~1700 giờ. `tests/run` kiểm kinh nghiệm cần để lên cấp không bao giờ giảm.
 
