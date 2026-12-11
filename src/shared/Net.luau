@@ -81,8 +81,8 @@ Net.ServerToClient = {
 	"Fishing", -- sự kiện câu cá (eventName, payload)
 	"Combat", -- sự kiện giao tranh (eventName, payload)
 	"World", -- sự kiện thế giới: thu hoạch phân thải / lúa mì (eventName, payload)
-	"Market", -- chợ người chơi (eventName, payload): "Browse" | "Done"
 	"WorldBoss", -- Boss Thế Giới: phát cho MỌI client (eventName, payload) — xem WorldBossService
+	"Market", -- chợ người chơi (eventName, payload): "Browse" | "Done"
 }
 
 local folder

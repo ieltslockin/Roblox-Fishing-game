@@ -1013,42 +1013,54 @@ function FakeServer:_buildServices()
 				return { Disconnect = function() end }
 			end,
 		},
-		-- MemoryStore SortedMap trong bộ nhớ (chợ người chơi: MarketService)
+		-- MemoryStore giả tối giản (chợ người chơi dùng SortedMap làm chỉ mục tin đăng)
 		MemoryStoreService = {
-			GetSortedMap = function()
-				local items = {}
-				return {
-					SetAsync = function(_, key, value, _, sortKey)
-						items[key] = { key = key, value = value, sortKey = sortKey or 0 }
-						return true
-					end,
-					RemoveAsync = function(_, key)
-						items[key] = nil
-					end,
-					GetRangeAsync = function(_, _, count, lower)
-						local list = {}
-						for _, item in items do
-							if
-								not lower
-								or item.sortKey > lower.sortKey
-								or (item.sortKey == lower.sortKey and item.key > lower.key)
-							then
-								table.insert(list, item)
+			GetSortedMap = function(_, name)
+				server.SortedMaps = server.SortedMaps or {}
+				local map = server.SortedMaps[name]
+				if map then
+					return map
+				end
+				map = { Items = {} }
+				function map:SetAsync(key, value, _, sortKey)
+					self.Items[key] = { key = key, value = value, sortKey = sortKey or 0 }
+					return true
+				end
+				function map:RemoveAsync(key)
+					self.Items[key] = nil
+				end
+				function map:GetAsync(key)
+					local item = self.Items[key]
+					return item and item.value
+				end
+				function map:GetRangeAsync(_, count, lower)
+					local list = {}
+					for _, item in self.Items do
+						table.insert(list, item)
+					end
+					table.sort(list, function(a, b)
+						if a.sortKey ~= b.sortKey then
+							return a.sortKey < b.sortKey
+						end
+						return a.key < b.key
+					end)
+					local out = {}
+					for _, item in list do
+						if
+							not lower
+							or item.sortKey > lower.sortKey
+							or (item.sortKey == lower.sortKey and item.key > lower.key)
+						then
+							table.insert(out, { key = item.key, value = item.value, sortKey = item.sortKey })
+							if #out >= count then
+								break
 							end
 						end
-						table.sort(list, function(x, y)
-							if x.sortKey ~= y.sortKey then
-								return x.sortKey < y.sortKey
-							end
-							return x.key < y.key
-						end)
-						local out = {}
-						for index = 1, math.min(count, #list) do
-							out[index] = list[index]
-						end
-						return out
-					end,
-				}
+					end
+					return out
+				end
+				server.SortedMaps[name] = map
+				return map
 			end,
 		},
 		Players = players,
@@ -1551,10 +1563,14 @@ function FakeServer.new(options)
 			"src/server/Visuals/FishVisuals",
 			"src/server/Visuals/FishBuilder",
 			"src/server/World/MapBuilder",
+			"src/server/World/Environment", -- trời đỏ / sóng lớn khi có Boss Thế Giới
 		}
 	do
 		self.Overrides[path] = stubModule()
 	end
+	-- Boss Thế Giới chạy theo giờ thật (TimeBase rơi vào khung giờ boss thì cá thường không cắn câu):
+	-- tắt mặc định, kịch bản boss bật bằng FakeServer.new({ WorldBoss = true })
+	self:require("src/shared/Config").WorldBoss.Enabled = options.WorldBoss == true
 	for path, module in options.Overrides or {} do
 		self.Overrides[path] = module
 	end
