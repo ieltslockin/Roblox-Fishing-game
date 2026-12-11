@@ -365,4 +365,57 @@ Config.World = {
 	MapName = "Map",
 }
 
+-- ===== Giữ chân người chơi (quà đăng nhập, bảng xếp hạng, cài đặt, huy hiệu, bảng thử) =====
+
+-- Quà đăng nhập hằng ngày: chuỗi 7 ngày, ngày 7 thưởng lớn. Lỡ một ngày thì quay về ngày 1.
+-- Ngày tính theo Formulas.dayIndex. Quà CHỈ là xu và vật phẩm — KHÔNG cho ngọc trai (có test giữ luật này).
+Config.Daily = {
+	Rewards = {
+		{ Coins = 150 },
+		{ Items = { Bait_2 = 10 } },
+		{ Coins = 300, Items = { Potion_Small = 3 } },
+		{ Items = { GroundBait_2 = 8, Bait_3 = 10 } },
+		{ Coins = 600 },
+		{ Coins = 400, Items = { Potion_Large = 3, GroundBait_3 = 5 } },
+		{ Coins = 2500, Items = { Potion_Large = 5, Bait_4 = 15, GroundBait_4 = 10 } },
+	},
+}
+
+-- Bảng xếp hạng toàn server (OrderedDataStore). Tên kho = StorePrefix .. tên bảng.
+Config.Leaderboard = {
+	StorePrefix = "FishingGame_LB_v1_",
+	Top = 10, -- số dòng mỗi bảng
+	SaveInterval = 180, -- giây giữa 2 lần ghi điểm của người đang chơi (còn ghi khi rời game)
+	RefreshInterval = 120, -- giây giữa 2 lần đọc lại bảng để vẽ lên bảng gỗ
+	MinBudget = 8, -- chừa ít nhất chừng này lượt ngân sách DataStore cho dữ liệu người chơi
+}
+
+-- Cài đặt người chơi (lưu trong data.Settings). Âm lượng 0–1.
+Config.SettingsDefaults = {
+	MusicVolume = 0.7,
+	SfxVolume = 1,
+	ReduceEffects = false, -- giảm hạt và rung (áp dụng chung với GuiService.ReducedMotionEnabled)
+	SkipSkillCutscenes = false, -- chỉ lưu cờ, chưa áp dụng
+}
+
+-- Huy hiệu (BadgeService). Tạo huy hiệu trên Creator Dashboard rồi dán ID vào đây (xem docs/BADGES.md).
+-- ID = 0 thì bỏ qua.
+Config.Badges = {
+	FirstCatch = 0, -- lần đầu câu được cá
+	WinTier5 = 0, -- thắng cá bậc 5
+	WinTier8 = 0, -- thắng cá bậc 8
+	WinTier10 = 0, -- thắng cá bậc 10
+	Level25 = 0,
+	Level50 = 0,
+	Level100 = 0,
+	QuestChain = 0, -- xong cả chuỗi nhiệm vụ
+}
+
+-- Bảng thử cho chủ game: CHỈ hiện trong Studio hoặc với UserId nằm trong Admins. Server kiểm lại ở MỌI lệnh.
+Config.Dev = {
+	Admins = {}, -- ví dụ { 123456789 }
+	Coins = 100000, -- nút +xu
+	ItemBundle = { Bait_6 = 20, GroundBait_6 = 10, Potion_Large = 5, Material_5 = 10 }, -- nút +vật phẩm
+}
+
 return Config

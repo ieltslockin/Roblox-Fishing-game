@@ -10,7 +10,6 @@
 -- Tôn trọng GuiService.ReducedMotionEnabled: ít rung, ít chớp (SkillFX.motion()).
 
 local Debris = game:GetService("Debris")
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -45,10 +44,7 @@ SkillFX.COLORS = {
 
 -- ===== Giảm chuyển động =====
 function SkillFX.reducedMotion()
-	local ok, value = pcall(function()
-		return GuiService.ReducedMotionEnabled
-	end)
-	return ok and value == true
+	return FXKit.reducedMotion()
 end
 
 -- Hệ số rung / chớp / đấm FOV: 1 bình thường, nhỏ khi người chơi bật giảm chuyển động
@@ -2449,6 +2445,18 @@ local function remoteRunner(duration, buff)
 		shake = function() end,
 		flash = function() end,
 	}
+end
+
+-- Cảnh chiêu tại chỗ cho chính người chơi này khi bật "Tắt cutscene kỹ năng" (không chiếm camera).
+-- Tư thế đã do CharacterFX.onSkill phát; ở đây chỉ dựng hiệu ứng thế giới đúng thời lượng.
+function SkillFX.playInPlace(skillId, form, surface, duration, buffDuration)
+	local ctx = context(player.Character, nil, surface)
+	local run = remoteRunner(duration, buffDuration)
+	run.Local = false -- hào quang buff do cảnh tự gắn như với người chơi khác
+	local ok, err = pcall(SkillFX.scene, skillId, form, ctx, duration, run)
+	if not ok then
+		warn("[SkillFX] " .. skillId .. ": " .. tostring(err))
+	end
 end
 
 -- Diễn chiêu của nhân vật người chơi khác (tư thế + hiệu ứng tại chỗ, không đụng camera)

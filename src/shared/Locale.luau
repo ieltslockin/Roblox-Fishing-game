@@ -41,6 +41,7 @@ Locale.Modules = {
 	"World",
 	"Help",
 	"Tutorial",
+	"Retention",
 }
 
 local strings = {}

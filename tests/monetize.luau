@@ -130,6 +130,13 @@ return function(test, check, Loader_)
 		check(data.Inventory.Rod_1 == nil, "không tặng lại đồ khởi đầu")
 		check(type(data.Receipts) == "table" and data.StarterPackBought == false, "bổ sung trường mới")
 		check(data.Settings and data.Tutorial, "reconcile trường lồng nhau")
+		local kept = DataService.migrate({
+			Version = 2,
+			Retention = { Daily = { Streak = 4 }, Badges = { FirstFish = true } },
+			Settings = { Language = "en", LanguageChosen = true, Music = false },
+		})
+		check(kept.Retention.Daily.Streak == 4 and kept.Retention.Badges.FirstFish, "giữ data.Retention")
+		check(kept.Settings.Language == "en" and kept.Settings.Music == false, "giữ data.Settings")
 		for version = 1, DataService.CURRENT_VERSION - 1 do
 			check(DataService.Migrations[version], "thiếu bước migrate từ v" .. version)
 		end
