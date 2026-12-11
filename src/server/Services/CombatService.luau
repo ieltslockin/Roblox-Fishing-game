@@ -47,6 +47,12 @@ function CombatService:IsFighting(player)
 	return fights[player] ~= nil
 end
 
+-- Làn hiện tại ở server (cho kiểm thử)
+function CombatService:GetLane(player)
+	local fight = fights[player]
+	return fight and fight.Lane
+end
+
 function CombatService:StartFight(player, fish, spawnPosition, waterY)
 	local root, humanoid = getRoot(player)
 	local species = FishData.ById[fish.Species]
@@ -500,9 +506,25 @@ local function onDodge(player, lane)
 		return
 	end
 	local now = os.clock()
-	if now - fight.LastLaneChange < Config.Combat.LaneSwitchCooldown then
+	local remaining = fight.LastLaneChange + Config.Combat.LaneSwitchCooldown - now
+	if remaining > 0 then
+		-- Hai lần né tới sát nhau do trễ mạng: client đã chuyển làn rồi, nên không bỏ mà áp dụng
+		-- khi hết hồi chiêu (bỏ đi thì làn ở server lệch làn trên màn hình, né rồi vẫn trúng đòn)
+		fight.QueuedLane = lane
+		if not fight.LaneQueued then
+			fight.LaneQueued = true
+			task.delay(remaining, function()
+				fight.LaneQueued = false
+				if fights[player] == fight and fight.QueuedLane then
+					fight.LastLaneChange = os.clock()
+					fight.Lane = fight.QueuedLane
+					fight.QueuedLane = nil
+				end
+			end)
+		end
 		return
 	end
+	fight.QueuedLane = nil
 	fight.LastLaneChange = now
 	fight.Lane = lane
 end

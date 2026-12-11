@@ -65,7 +65,7 @@ Objectives.Types = {
 	ReachLevel = true,
 }
 
--- Tiến độ đã đạt sẵn lúc nhận mục tiêu, tính từ dữ liệu người chơi (data: Level, Inventory, Equipped).
+-- Tiến độ đã đạt sẵn lúc nhận mục tiêu, tính từ dữ liệu người chơi (data: Level, Inventory, Equipped, Training).
 -- Tránh kẹt nhiệm vụ: ví dụ "mua Cần 2" khi đã mua cần đó từ trước (tiệm không cho mua lại đồ đã có).
 function Objectives.initialProgress(objective, data)
 	local target = objective.Type == "ReachLevel" and objective.Level or (objective.Count or 1)
@@ -74,6 +74,14 @@ function Objectives.initialProgress(objective, data)
 	end
 	if objective.Type == "ReachLevel" then
 		return math.min(tonumber(data.Level) or 1, target)
+	end
+	-- Buổi tập đã xong từ trước: mỗi ngày chỉ có DailyFree buổi, bắt tập lại thì phải chờ sang ngày mới
+	if objective.Type == "Train" then
+		local sessions = type(data.Training) == "table" and tonumber(data.Training.Sessions) or 0
+		if sessions ~= sessions then
+			return 0
+		end
+		return math.clamp(math.floor(sessions), 0, target)
 	end
 	local itemId = objective.ItemId
 	local item = itemId and ItemData.ById[itemId]

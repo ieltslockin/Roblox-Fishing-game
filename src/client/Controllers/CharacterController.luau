@@ -881,11 +881,13 @@ local function skillsPage(page)
 				Text = Locale.N(skill),
 				Font = Theme.FontBlack,
 				TextSize = 19,
-				TextWrapped = true,
+				-- Tên dài ("Cuồng Nộ Biển Cả") tự thu nhỏ trên một dòng thay vì tràn xuống mô tả
+				TextScaled = true,
 				Position = UDim2.fromOffset(14, 88),
-				Size = UDim2.fromOffset(170, 26),
+				Size = UDim2.fromOffset(176, 26),
 				Parent = row,
 			})
+			UIKit.create("UITextSizeConstraint", { MaxTextSize = 19, MinTextSize = 12, Parent = name })
 			UIKit.textStroke(name, 1.5)
 			smallLabel({
 				Text = if locked
@@ -897,15 +899,15 @@ local function skillsPage(page)
 				Parent = row,
 			})
 			smallLabel({
-				Text = "💧 " .. (skill.ManaCost or 0) .. "   ⏱ " .. string.format(
+				Text = "💧 " .. (skill.ManaCost or 0) .. "  ⏱ " .. string.format(
 					"%.1fs",
 					Formulas.skillCooldown(skill, derived)
 				),
 				TextSize = 14,
 				TextColor3 = Theme.SubText,
 				Position = UDim2.fromOffset(92, 44),
-				Size = UDim2.fromOffset(96, 40),
-				TextWrapped = true,
+				Size = UDim2.fromOffset(100, 22),
+				TextScaled = true,
 				Parent = row,
 			})
 			smallLabel({
@@ -937,7 +939,7 @@ local function skillsPage(page)
 				local active = unlocked and formIndex == currentForm
 				local formCard = UIKit.create("Frame", {
 					BackgroundColor3 = if active
-						then Theme.Header
+						then Theme.PanelLight
 						elseif unlocked then Theme.Panel
 						else Theme.PanelDark,
 					BorderSizePixel = 0,
@@ -964,7 +966,7 @@ local function skillsPage(page)
 						then (if active then Locale.T("Character.FormActive") else "✔")
 						else "🔒 " .. Locale.T("Character.FormUnlock", form.UnlockSkillLevel),
 					TextSize = 13,
-					TextColor3 = if unlocked then Theme.Good else Theme.Warn,
+					TextColor3 = if active then Theme.Accent elseif unlocked then Theme.Good else Theme.Warn,
 					TextXAlignment = Enum.TextXAlignment.Right,
 					AnchorPoint = Vector2.new(1, 0),
 					Position = UDim2.new(1, -8, 0, 7),
@@ -1082,10 +1084,14 @@ local function bagPage(page)
 		Parent = page,
 	})
 	local fishGrid = grid(holder, UDim2.fromOffset(126, 150), 10)
+	local empty = UIKit.emptyState(holder, "Fish", "Character.BagEmpty")
 	return function(current)
 		local data = current.Data
-		countLabel.Text = #data.FishBag .. " / " .. Config.FishBagCapacity
-		countLabel.TextColor3 = if #data.FishBag >= Config.FishBagCapacity then Theme.Bad else Theme.Text
+		-- Sức chứa thật (đã tính Game Pass Túi Cá Lớn); thiếu thì dùng Config
+		local capacity = current.Derived and current.Derived.FishBagCapacity or Config.FishBagCapacity
+		countLabel.Text = #data.FishBag .. " / " .. capacity
+		countLabel.TextColor3 = if #data.FishBag >= capacity then Theme.Bad else Theme.Text
+		empty.Visible = #data.FishBag == 0
 		UIKit.clear(fishGrid)
 		local fishes = table.clone(data.FishBag)
 		table.sort(fishes, function(a, b)

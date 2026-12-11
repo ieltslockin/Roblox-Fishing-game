@@ -2,7 +2,8 @@
 --
 -- Toàn bộ biểu tượng nằm trong MỘT ảnh atlas: ui-assets/icons_atlas.png (8 cột x 8 hàng, mỗi ô 128 px).
 -- Chỉ cần tải 1 ảnh này lên Roblox rồi dán ID vào Icons.AtlasId (xem docs/UI_ICONS.md).
--- Khi AtlasId = 0 (chưa tải lên, ví dụ đang thử trong Studio) thì dùng emoji thay thế nên game vẫn chơi được.
+-- Khi AtlasId = 0 (chưa tải lên, ví dụ đang thử trong Studio) thì vẽ biểu tượng bằng Frame (UI/IconShapes):
+-- hình khối trắng / màu tươi có viền đậm, cùng phong cách với atlas — không dùng emoji nữa.
 --
 -- Dùng:
 --   Icons.make("Fish", { Size = UDim2.fromOffset(48, 48), Parent = frame })   -> ImageLabel (hoặc TextLabel emoji)
@@ -12,6 +13,8 @@
 --
 -- THỨ TỰ trong Icons.Names = thứ tự ô trong atlas (trái -> phải, trên -> dưới). Thêm biểu tượng mới thì thêm
 -- vào CUỐI danh sách rồi tạo lại atlas (ui-assets/generate_icons.py).
+
+local IconShapes = require(script.Parent.IconShapes)
 
 local Icons = {}
 
@@ -99,7 +102,7 @@ Icons.Names = {
 	"Down",
 }
 
--- Emoji thay thế khi chưa có atlas (chọn emoji phổ biến để hiển thị được trên mọi máy)
+-- Emoji cũ (chỉ còn dùng khi một tên không có hình vẽ trong IconShapes)
 Icons.Emoji = {
 	Fish = "🐟",
 	Bag = "🎒",
@@ -298,38 +301,38 @@ end
 
 -- Đổi biểu tượng của một nhãn đã tạo bằng Icons.make
 function Icons.apply(label, name)
+	local fallback = label:FindFirstChild("EmojiFallback")
+	if fallback then
+		fallback:Destroy()
+	end
 	if label:IsA("ImageLabel") or label:IsA("ImageButton") then
-		-- Nhãn ảnh nhưng biểu tượng không có trong atlas: ẩn ảnh, hiện emoji con
-		local emoji = label:FindFirstChild("EmojiFallback")
 		if Icons.inAtlas(name) then
 			local offset, size = Icons.rect(name)
 			label.Image = "rbxassetid://" .. Icons.AtlasId
 			label.ImageRectOffset = offset or Vector2.zero
 			label.ImageRectSize = size or Vector2.zero
-			if emoji then
-				emoji:Destroy()
+			local shapes = label:FindFirstChild("IconShapes")
+			if shapes then
+				shapes:Destroy()
 			end
 		else
+			-- Nhãn ảnh nhưng biểu tượng không có trong atlas: ẩn ảnh, vẽ bằng Frame
 			label.Image = ""
-			if not emoji then
-				emoji = Instance.new("TextLabel")
-				emoji.Name = "EmojiFallback"
-				emoji.BackgroundTransparency = 1
-				emoji.Size = UDim2.fromScale(1, 1)
-				emoji.TextScaled = true
-				emoji.Font = Enum.Font.GothamBold
-				emoji.TextColor3 = Color3.new(1, 1, 1)
-				emoji.Parent = label
-			end
-			emoji.Text = Icons.Emoji[name] or "?"
+			IconShapes.draw(label, name)
 		end
 	elseif label:IsA("TextLabel") or label:IsA("TextButton") then
-		label.Text = Icons.Emoji[name] or "?"
+		if IconShapes.has(name) or not Icons.Emoji[name] then
+			label.Text = ""
+			IconShapes.draw(label, name)
+		else
+			label.Text = Icons.Emoji[name]
+		end
 	end
 	label:SetAttribute("Icon", name)
 end
 
--- Biểu tượng: ImageLabel cắt từ atlas, hoặc TextLabel emoji khi chưa có atlas
+-- Biểu tượng: ImageLabel cắt từ atlas, hoặc nhãn trong suốt chứa hình vẽ bằng Frame khi chưa có atlas.
+-- (Vẫn là TextLabel như trước để code cũ đặt TextTransparency / kiểm IsA("TextLabel") không lỗi.)
 function Icons.make(name, props)
 	props = props or {}
 	local label
@@ -351,7 +354,7 @@ function Icons.make(name, props)
 	return label
 end
 
--- Huy hiệu tròn có màu nền + viền sáng + biểu tượng ở giữa (dùng cho nút lớn, ô vật phẩm)
+-- Huy hiệu tròn có màu nền + viền đậm + vệt sáng phía trên + biểu tượng ở giữa (nút lớn, ô vật phẩm)
 function Icons.badge(name, props)
 	props = props or {}
 	local frame = Instance.new("Frame")
@@ -363,18 +366,35 @@ function Icons.badge(name, props)
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = frame
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.new(1, 1, 1)
-	stroke.Transparency = 0.55
+	stroke.Color = IconShapes.Outline
+	stroke.Transparency = 0.15
 	stroke.Thickness = 2
 	stroke.Parent = frame
 	local gradient = Instance.new("UIGradient")
 	gradient.Rotation = 90
-	gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 190, 190))
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(240, 240, 240)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(205, 205, 205)),
+	})
 	gradient.Parent = frame
+	-- Vệt sáng phía trên (kiểu kẹo bóng)
+	local shine = Instance.new("Frame")
+	shine.Name = "Shine"
+	shine.AnchorPoint = Vector2.new(0.5, 0)
+	shine.Position = UDim2.fromScale(0.5, 0.08)
+	shine.Size = UDim2.fromScale(0.62, 0.3)
+	shine.BackgroundColor3 = Color3.new(1, 1, 1)
+	shine.BackgroundTransparency = 0.82
+	shine.BorderSizePixel = 0
+	local shineCorner = Instance.new("UICorner")
+	shineCorner.CornerRadius = UDim.new(0.5, 0)
+	shineCorner.Parent = shine
+	shine.Parent = frame
 	local icon = Icons.make(name, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.68, 0.68),
+		Size = UDim2.fromScale(0.7, 0.7),
 		Parent = frame,
 	})
 	icon.Name = "Icon"
