@@ -1,0 +1,10799 @@
+{
+  "cases": [
+    {
+      "args": [
+        {
+          "Equipped": {
+            "Armor": "Armor_1",
+            "Hook": "Hook_1",
+            "Rod": "Rod_1"
+          },
+          "Level": 1,
+          "Stats": {
+            "CHA": 5,
+            "END": 5,
+            "INT": 5,
+            "LUK": 5,
+            "STR": 5,
+            "VIT": 5
+          }
+        }
+      ],
+      "fn": "statBreakdown",
+      "out": {
+        "CHA": {
+          "Base": 5,
+          "Essence": 0,
+          "Flat": 5,
+          "Gear": 0,
+          "Percent": 0,
+          "Total": 5
+        },
+        "END": {
+          "Base": 5,
+          "Essence": 0,
+          "Flat": 7,
+          "Gear": 2,
+          "Percent": 0,
+          "Total": 7
+        },
+        "INT": {
+          "Base": 5,
+          "Essence": 0,
+          "Flat": 5,
+          "Gear": 0,
+          "Percent": 0,
+          "Total": 5
+        },
+        "LUK": {
+          "Base": 5,
+          "Essence": 0,
+          "Flat": 6,
+          "Gear": 1,
+          "Percent": 0,
+          "Total": 6
+        },
+        "STR": {
+          "Base": 5,
+          "Essence": 0,
+          "Flat": 7,
+          "Gear": 2,
+          "Percent": 0,
+          "Total": 7
+        },
+        "VIT": {
+          "Base": 5,
+          "Essence": 0,
+          "Flat": 7,
+          "Gear": 2,
+          "Percent": 0,
+          "Total": 7
+        }
+      }
+    },
+    {
+      "args": [
+        {
+          "Equipped": {
+            "Armor": "Armor_1",
+            "Hook": "Hook_1",
+            "Rod": "Rod_1"
+          },
+          "Level": 1,
+          "Stats": {
+            "CHA": 5,
+            "END": 5,
+            "INT": 5,
+            "LUK": 5,
+            "STR": 5,
+            "VIT": 5
+          }
+        }
+      ],
+      "fn": "statTotals",
+      "out": {
+        "CHA": 5,
+        "END": 7,
+        "INT": 5,
+        "LUK": 6,
+        "STR": 7,
+        "VIT": 7
+      }
+    },
+    {
+      "args": [
+        {
+          "Equipped": {
+            "Armor": "Armor_1",
+            "Hook": "Hook_1",
+            "Rod": "Rod_1"
+          },
+          "Level": 1,
+          "Stats": {
+            "CHA": 5,
+            "END": 5,
+            "INT": 5,
+            "LUK": 5,
+            "STR": 5,
+            "VIT": 5
+          }
+        }
+      ],
+      "fn": "derived",
+      "out": {
+        "ATK": 32,
+        "CritChance": 0.05,
+        "DamageReduction": 0.01639344262295082,
+        "Defense": 2,
+        "GutBonusChance": 0.0196078431372549,
+        "HookTier": 1,
+        "Luck": 6,
+        "ManaRegen": 2.25,
+        "MaxHP": 192,
+        "MaxMana": 55,
+        "MaxStamina": 81,
+        "ReelPower": 1,
+        "RodTier": 1,
+        "SellMultiplier": 1.0245901639344261,
+        "TensionResist": 0
+      }
+    },
+    {
+      "args": [
+        {
+          "Equipped": {
+            "Armor": "Armor_2",
+            "Charm": "Charm_1",
+            "Hook": "Hook_2",
+            "Rod": "Rod_3"
+          },
+          "Essence": {
+            "CHA": 0,
+            "END": 0,
+            "INT": 0,
+            "LUK": 10,
+            "STR": 5,
+            "VIT": 0
+          },
+          "Level": 12,
+          "Stats": {
+            "CHA": 12,
+            "END": 14,
+            "INT": 9,
+            "LUK": 7,
+            "STR": 20,
+            "VIT": 10
+          },
+          "Trained": {
+            "CHA": 7,
+            "END": 1,
+            "INT": 0,
+            "LUK": 2,
+            "STR": 3,
+            "VIT": 0
+          }
+        }
+      ],
+      "fn": "statBreakdown",
+      "out": {
+        "CHA": {
+          "Base": 12,
+          "Essence": 0,
+          "Flat": 16,
+          "Gear": 4,
+          "Percent": 7,
+          "Total": 17
+        },
+        "END": {
+          "Base": 14,
+          "Essence": 0,
+          "Flat": 18,
+          "Gear": 4,
+          "Percent": 1,
+          "Total": 18
+        },
+        "INT": {
+          "Base": 9,
+          "Essence": 0,
+          "Flat": 9,
+          "Gear": 0,
+          "Percent": 0,
+          "Total": 9
+        },
+        "LUK": {
+          "Base": 7,
+          "Essence": 10,
+          "Flat": 30,
+          "Gear": 13,
+          "Percent": 2,
+          "Total": 30
+        },
+        "STR": {
+          "Base": 20,
+          "Essence": 5,
+          "Flat": 32,
+          "Gear": 7,
+          "Percent": 3,
+          "Total": 32
+        },
+        "VIT": {
+          "Base": 10,
+          "Essence": 0,
+          "Flat": 15,
+          "Gear": 5,
+          "Percent": 0,
+          "Total": 15
+        }
+      }
+    },
+    {
+      "args": [
+        {
+          "Equipped": {
+            "Armor": "Armor_2",
+            "Charm": "Charm_1",
+            "Hook": "Hook_2",
+            "Rod": "Rod_3"
+          },
+          "Essence": {
+            "CHA": 0,
+            "END": 0,
+            "INT": 0,
+            "LUK": 10,
+            "STR": 5,
+            "VIT": 0
+          },
+          "Level": 12,
+          "Stats": {
+            "CHA": 12,
+            "END": 14,
+            "INT": 9,
+            "LUK": 7,
+            "STR": 20,
+            "VIT": 10
+          },
+          "Trained": {
+            "CHA": 7,
+            "END": 1,
+            "INT": 0,
+            "LUK": 2,
+            "STR": 3,
+            "VIT": 0
+          }
+        }
+      ],
+      "fn": "statTotals",
+      "out": {
+        "CHA": 17,
+        "END": 18,
+        "INT": 9,
+        "LUK": 30,
+        "STR": 32,
+        "VIT": 15
+      }
+    },
+    {
+      "args": [
+        {
+          "Equipped": {
+            "Armor": "Armor_2",
+            "Charm": "Charm_1",
+            "Hook": "Hook_2",
+            "Rod": "Rod_3"
+          },
+          "Essence": {
+            "CHA": 0,
+            "END": 0,
+            "INT": 0,
+            "LUK": 10,
+            "STR": 5,
+            "VIT": 0
+          },
+          "Level": 12,
+          "Stats": {
+            "CHA": 12,
+            "END": 14,
+            "INT": 9,
+            "LUK": 7,
+            "STR": 20,
+            "VIT": 10
+          },
+          "Trained": {
+            "CHA": 7,
+            "END": 1,
+            "INT": 0,
+            "LUK": 2,
+            "STR": 3,
+            "VIT": 0
+          }
+        }
+      ],
+      "fn": "derived",
+      "out": {
+        "ATK": 140,
+        "CritChance": 0.05,
+        "DamageReduction": 0.09090909090909091,
+        "Defense": 12,
+        "GutBonusChance": 0.06367041198501873,
+        "HookTier": 2,
+        "Luck": 30,
+        "ManaRegen": 2.45,
+        "MaxHP": 456,
+        "MaxMana": 67,
+        "MaxStamina": 114,
+        "ReelPower": 1.16,
+        "RodTier": 3,
+        "SellMultiplier": 1.0804416403785488,
+        "TensionResist": 0.08
+      }
+    },
+    {
+      "args": [
+        {
+          "Equipped": {
+            "Armor": "Armor_4",
+            "Charm": "Charm_4",
+            "Hook": "Hook_10",
+            "Rod": "Rod_9"
+          },
+          "Essence": {
+            "CHA": 5,
+            "END": 0,
+            "INT": 15,
+            "LUK": 100,
+            "STR": 50,
+            "VIT": 20
+          },
+          "Level": 55,
+          "Stats": {
+            "CHA": 30,
+            "END": 40,
+            "INT": 50,
+            "LUK": 45,
+            "STR": 80,
+            "VIT": 60
+          },
+          "Trained": {
+            "CHA": 50,
+            "END": 11,
+            "INT": 9,
+            "LUK": 33,
+            "STR": 50,
+            "VIT": 20
+          }
+        }
+      ],
+      "fn": "statBreakdown",
+      "out": {
+        "CHA": {
+          "Base": 30,
+          "Essence": 5,
+          "Flat": 65,
+          "Gear": 30,
+          "Percent": 50,
+          "Total": 97
+        },
+        "END": {
+          "Base": 40,
+          "Essence": 0,
+          "Flat": 78,
+          "Gear": 38,
+          "Percent": 11,
+          "Total": 86
+        },
+        "INT": {
+          "Base": 50,
+          "Essence": 15,
+          "Flat": 115,
+          "Gear": 50,
+          "Percent": 9,
+          "Total": 125
+        },
+        "LUK": {
+          "Base": 45,
+          "Essence": 100,
+          "Flat": 295,
+          "Gear": 150,
+          "Percent": 33,
+          "Total": 392
+        },
+        "STR": {
+          "Base": 80,
+          "Essence": 50,
+          "Flat": 182,
+          "Gear": 52,
+          "Percent": 50,
+          "Total": 273
+        },
+        "VIT": {
+          "Base": 60,
+          "Essence": 20,
+          "Flat": 130,
+          "Gear": 50,
+          "Percent": 20,
+          "Total": 156
+        }
+      }
+    },
+    {
+      "args": [
+        {
+          "Equipped": {
+            "Armor": "Armor_4",
+            "Charm": "Charm_4",
+            "Hook": "Hook_10",
+            "Rod": "Rod_9"
+          },
+          "Essence": {
+            "CHA": 5,
+            "END": 0,
+            "INT": 15,
+            "LUK": 100,
+            "STR": 50,
+            "VIT": 20
+          },
+          "Level": 55,
+          "Stats": {
+            "CHA": 30,
+            "END": 40,
+            "INT": 50,
+            "LUK": 45,
+            "STR": 80,
+            "VIT": 60
+          },
+          "Trained": {
+            "CHA": 50,
+            "END": 11,
+            "INT": 9,
+            "LUK": 33,
+            "STR": 50,
+            "VIT": 20
+          }
+        }
+      ],
+      "fn": "statTotals",
+      "out": {
+        "CHA": 97,
+        "END": 86,
+        "INT": 125,
+        "LUK": 392,
+        "STR": 273,
+        "VIT": 156
+      }
+    },
+    {
+      "args": [
+        {
+          "Equipped": {
+            "Armor": "Armor_4",
+            "Charm": "Charm_4",
+            "Hook": "Hook_10",
+            "Rod": "Rod_9"
+          },
+          "Essence": {
+            "CHA": 5,
+            "END": 0,
+            "INT": 15,
+            "LUK": 100,
+            "STR": 50,
+            "VIT": 20
+          },
+          "Level": 55,
+          "Stats": {
+            "CHA": 30,
+            "END": 40,
+            "INT": 50,
+            "LUK": 45,
+            "STR": 80,
+            "VIT": 60
+          },
+          "Trained": {
+            "CHA": 50,
+            "END": 11,
+            "INT": 9,
+            "LUK": 33,
+            "STR": 50,
+            "VIT": 20
+          }
+        }
+      ],
+      "fn": "derived",
+      "out": {
+        "ATK": 1140,
+        "CritChance": 0.05,
+        "DamageReduction": 0.45454545454545453,
+        "Defense": 100,
+        "GutBonusChance": 0.27953890489913547,
+        "HookTier": 10,
+        "Luck": 392,
+        "ManaRegen": 8.25,
+        "MaxHP": 3612,
+        "MaxMana": 415,
+        "MaxStamina": 318,
+        "ReelPower": 1.6400000000000001,
+        "RodTier": 9,
+        "SellMultiplier": 1.3664987405541562,
+        "TensionResist": 0.47000000000000003
+      }
+    },
+    {
+      "args": [
+        {
+          "Equipped": [],
+          "Level": 100,
+          "Stats": {
+            "CHA": 5,
+            "END": 5,
+            "INT": 5,
+            "LUK": 5,
+            "STR": 302,
+            "VIT": 5
+          }
+        }
+      ],
+      "fn": "statBreakdown",
+      "out": {
+        "CHA": {
+          "Base": 5,
+          "Essence": 0,
+          "Flat": 5,
+          "Gear": 0,
+          "Percent": 0,
+          "Total": 5
+        },
+        "END": {
+          "Base": 5,
+          "Essence": 0,
+          "Flat": 5,
+          "Gear": 0,
+          "Percent": 0,
+          "Total": 5
+        },
+        "INT": {
+          "Base": 5,
+          "Essence": 0,
+          "Flat": 5,
+          "Gear": 0,
+          "Percent": 0,
+          "Total": 5
+        },
+        "LUK": {
+          "Base": 5,
+          "Essence": 0,
+          "Flat": 5,
+          "Gear": 0,
+          "Percent": 0,
+          "Total": 5
+        },
+        "STR": {
+          "Base": 302,
+          "Essence": 0,
+          "Flat": 302,
+          "Gear": 0,
+          "Percent": 0,
+          "Total": 302
+        },
+        "VIT": {
+          "Base": 5,
+          "Essence": 0,
+          "Flat": 5,
+          "Gear": 0,
+          "Percent": 0,
+          "Total": 5
+        }
+      }
+    },
+    {
+      "args": [
+        {
+          "Equipped": [],
+          "Level": 100,
+          "Stats": {
+            "CHA": 5,
+            "END": 5,
+            "INT": 5,
+            "LUK": 5,
+            "STR": 302,
+            "VIT": 5
+          }
+        }
+      ],
+      "fn": "statTotals",
+      "out": {
+        "CHA": 5,
+        "END": 5,
+        "INT": 5,
+        "LUK": 5,
+        "STR": 302,
+        "VIT": 5
+      }
+    },
+    {
+      "args": [
+        {
+          "Equipped": [],
+          "Level": 100,
+          "Stats": {
+            "CHA": 5,
+            "END": 5,
+            "INT": 5,
+            "LUK": 5,
+            "STR": 302,
+            "VIT": 5
+          }
+        }
+      ],
+      "fn": "derived",
+      "out": {
+        "ATK": 963,
+        "CritChance": 0.05,
+        "DamageReduction": 0,
+        "Defense": 0,
+        "GutBonusChance": 0.0196078431372549,
+        "HookTier": 1,
+        "Luck": 5,
+        "ManaRegen": 2.25,
+        "MaxHP": 960,
+        "MaxMana": 55,
+        "MaxStamina": 75,
+        "ReelPower": 1,
+        "RodTier": 1,
+        "SellMultiplier": 1.0245901639344261,
+        "TensionResist": 0
+      }
+    },
+    {
+      "args": [
+        1
+      ],
+      "fn": "xpToNext",
+      "out": 46
+    },
+    {
+      "args": [
+        2
+      ],
+      "fn": "xpToNext",
+      "out": 256
+    },
+    {
+      "args": [
+        3
+      ],
+      "fn": "xpToNext",
+      "out": 701
+    },
+    {
+      "args": [
+        4
+      ],
+      "fn": "xpToNext",
+      "out": 1431
+    },
+    {
+      "args": [
+        5
+      ],
+      "fn": "xpToNext",
+      "out": 2490
+    },
+    {
+      "args": [
+        6
+      ],
+      "fn": "xpToNext",
+      "out": 3913
+    },
+    {
+      "args": [
+        7
+      ],
+      "fn": "xpToNext",
+      "out": 5735
+    },
+    {
+      "args": [
+        8
+      ],
+      "fn": "xpToNext",
+      "out": 7987
+    },
+    {
+      "args": [
+        9
+      ],
+      "fn": "xpToNext",
+      "out": 10697
+    },
+    {
+      "args": [
+        10
+      ],
+      "fn": "xpToNext",
+      "out": 13891
+    },
+    {
+      "args": [
+        11
+      ],
+      "fn": "xpToNext",
+      "out": 17595
+    },
+    {
+      "args": [
+        12
+      ],
+      "fn": "xpToNext",
+      "out": 21833
+    },
+    {
+      "args": [
+        13
+      ],
+      "fn": "xpToNext",
+      "out": 26627
+    },
+    {
+      "args": [
+        14
+      ],
+      "fn": "xpToNext",
+      "out": 32000
+    },
+    {
+      "args": [
+        15
+      ],
+      "fn": "xpToNext",
+      "out": 37972
+    },
+    {
+      "args": [
+        16
+      ],
+      "fn": "xpToNext",
+      "out": 44563
+    },
+    {
+      "args": [
+        17
+      ],
+      "fn": "xpToNext",
+      "out": 51793
+    },
+    {
+      "args": [
+        18
+      ],
+      "fn": "xpToNext",
+      "out": 59680
+    },
+    {
+      "args": [
+        19
+      ],
+      "fn": "xpToNext",
+      "out": 68244
+    },
+    {
+      "args": [
+        20
+      ],
+      "fn": "xpToNext",
+      "out": 77501
+    },
+    {
+      "args": [
+        21
+      ],
+      "fn": "xpToNext",
+      "out": 87470
+    },
+    {
+      "args": [
+        22
+      ],
+      "fn": "xpToNext",
+      "out": 98167
+    },
+    {
+      "args": [
+        23
+      ],
+      "fn": "xpToNext",
+      "out": 109608
+    },
+    {
+      "args": [
+        24
+      ],
+      "fn": "xpToNext",
+      "out": 121809
+    },
+    {
+      "args": [
+        25
+      ],
+      "fn": "xpToNext",
+      "out": 134787
+    },
+    {
+      "args": [
+        26
+      ],
+      "fn": "xpToNext",
+      "out": 148556
+    },
+    {
+      "args": [
+        27
+      ],
+      "fn": "xpToNext",
+      "out": 163132
+    },
+    {
+      "args": [
+        28
+      ],
+      "fn": "xpToNext",
+      "out": 178529
+    },
+    {
+      "args": [
+        29
+      ],
+      "fn": "xpToNext",
+      "out": 194762
+    },
+    {
+      "args": [
+        30
+      ],
+      "fn": "xpToNext",
+      "out": 211845
+    },
+    {
+      "args": [
+        31
+      ],
+      "fn": "xpToNext",
+      "out": 229791
+    },
+    {
+      "args": [
+        32
+      ],
+      "fn": "xpToNext",
+      "out": 248616
+    },
+    {
+      "args": [
+        33
+      ],
+      "fn": "xpToNext",
+      "out": 268331
+    },
+    {
+      "args": [
+        34
+      ],
+      "fn": "xpToNext",
+      "out": 288951
+    },
+    {
+      "args": [
+        35
+      ],
+      "fn": "xpToNext",
+      "out": 310489
+    },
+    {
+      "args": [
+        36
+      ],
+      "fn": "xpToNext",
+      "out": 332956
+    },
+    {
+      "args": [
+        37
+      ],
+      "fn": "xpToNext",
+      "out": 356367
+    },
+    {
+      "args": [
+        38
+      ],
+      "fn": "xpToNext",
+      "out": 380733
+    },
+    {
+      "args": [
+        39
+      ],
+      "fn": "xpToNext",
+      "out": 406067
+    },
+    {
+      "args": [
+        40
+      ],
+      "fn": "xpToNext",
+      "out": 432381
+    },
+    {
+      "args": [
+        41
+      ],
+      "fn": "xpToNext",
+      "out": 459686
+    },
+    {
+      "args": [
+        42
+      ],
+      "fn": "xpToNext",
+      "out": 487995
+    },
+    {
+      "args": [
+        43
+      ],
+      "fn": "xpToNext",
+      "out": 517320
+    },
+    {
+      "args": [
+        44
+      ],
+      "fn": "xpToNext",
+      "out": 547671
+    },
+    {
+      "args": [
+        45
+      ],
+      "fn": "xpToNext",
+      "out": 579061
+    },
+    {
+      "args": [
+        46
+      ],
+      "fn": "xpToNext",
+      "out": 611501
+    },
+    {
+      "args": [
+        47
+      ],
+      "fn": "xpToNext",
+      "out": 645001
+    },
+    {
+      "args": [
+        48
+      ],
+      "fn": "xpToNext",
+      "out": 679572
+    },
+    {
+      "args": [
+        49
+      ],
+      "fn": "xpToNext",
+      "out": 715227
+    },
+    {
+      "args": [
+        50
+      ],
+      "fn": "xpToNext",
+      "out": 751975
+    },
+    {
+      "args": [
+        51
+      ],
+      "fn": "xpToNext",
+      "out": 789826
+    },
+    {
+      "args": [
+        52
+      ],
+      "fn": "xpToNext",
+      "out": 828793
+    },
+    {
+      "args": [
+        53
+      ],
+      "fn": "xpToNext",
+      "out": 868884
+    },
+    {
+      "args": [
+        54
+      ],
+      "fn": "xpToNext",
+      "out": 910110
+    },
+    {
+      "args": [
+        55
+      ],
+      "fn": "xpToNext",
+      "out": 952483
+    },
+    {
+      "args": [
+        56
+      ],
+      "fn": "xpToNext",
+      "out": 996011
+    },
+    {
+      "args": [
+        57
+      ],
+      "fn": "xpToNext",
+      "out": 1040704
+    },
+    {
+      "args": [
+        58
+      ],
+      "fn": "xpToNext",
+      "out": 1086573
+    },
+    {
+      "args": [
+        59
+      ],
+      "fn": "xpToNext",
+      "out": 1133628
+    },
+    {
+      "args": [
+        60
+      ],
+      "fn": "xpToNext",
+      "out": 1181878
+    },
+    {
+      "args": [
+        61
+      ],
+      "fn": "xpToNext",
+      "out": 1231333
+    },
+    {
+      "args": [
+        62
+      ],
+      "fn": "xpToNext",
+      "out": 1282003
+    },
+    {
+      "args": [
+        63
+      ],
+      "fn": "xpToNext",
+      "out": 1333897
+    },
+    {
+      "args": [
+        64
+      ],
+      "fn": "xpToNext",
+      "out": 1387024
+    },
+    {
+      "args": [
+        65
+      ],
+      "fn": "xpToNext",
+      "out": 1441394
+    },
+    {
+      "args": [
+        66
+      ],
+      "fn": "xpToNext",
+      "out": 1497017
+    },
+    {
+      "args": [
+        67
+      ],
+      "fn": "xpToNext",
+      "out": 1553900
+    },
+    {
+      "args": [
+        68
+      ],
+      "fn": "xpToNext",
+      "out": 1612055
+    },
+    {
+      "args": [
+        69
+      ],
+      "fn": "xpToNext",
+      "out": 1671489
+    },
+    {
+      "args": [
+        70
+      ],
+      "fn": "xpToNext",
+      "out": 1732211
+    },
+    {
+      "args": [
+        71
+      ],
+      "fn": "xpToNext",
+      "out": 1794231
+    },
+    {
+      "args": [
+        72
+      ],
+      "fn": "xpToNext",
+      "out": 1857558
+    },
+    {
+      "args": [
+        73
+      ],
+      "fn": "xpToNext",
+      "out": 1922199
+    },
+    {
+      "args": [
+        74
+      ],
+      "fn": "xpToNext",
+      "out": 1988165
+    },
+    {
+      "args": [
+        75
+      ],
+      "fn": "xpToNext",
+      "out": 2055463
+    },
+    {
+      "args": [
+        76
+      ],
+      "fn": "xpToNext",
+      "out": 2124102
+    },
+    {
+      "args": [
+        77
+      ],
+      "fn": "xpToNext",
+      "out": 2194091
+    },
+    {
+      "args": [
+        78
+      ],
+      "fn": "xpToNext",
+      "out": 2265439
+    },
+    {
+      "args": [
+        79
+      ],
+      "fn": "xpToNext",
+      "out": 2338153
+    },
+    {
+      "args": [
+        80
+      ],
+      "fn": "xpToNext",
+      "out": 2412242
+    },
+    {
+      "args": [
+        81
+      ],
+      "fn": "xpToNext",
+      "out": 2487715
+    },
+    {
+      "args": [
+        82
+      ],
+      "fn": "xpToNext",
+      "out": 2564579
+    },
+    {
+      "args": [
+        83
+      ],
+      "fn": "xpToNext",
+      "out": 2642843
+    },
+    {
+      "args": [
+        84
+      ],
+      "fn": "xpToNext",
+      "out": 2722516
+    },
+    {
+      "args": [
+        85
+      ],
+      "fn": "xpToNext",
+      "out": 2803604
+    },
+    {
+      "args": [
+        86
+      ],
+      "fn": "xpToNext",
+      "out": 2886117
+    },
+    {
+      "args": [
+        87
+      ],
+      "fn": "xpToNext",
+      "out": 2970062
+    },
+    {
+      "args": [
+        88
+      ],
+      "fn": "xpToNext",
+      "out": 3055447
+    },
+    {
+      "args": [
+        89
+      ],
+      "fn": "xpToNext",
+      "out": 3142281
+    },
+    {
+      "args": [
+        90
+      ],
+      "fn": "xpToNext",
+      "out": 3230570
+    },
+    {
+      "args": [
+        91
+      ],
+      "fn": "xpToNext",
+      "out": 3320324
+    },
+    {
+      "args": [
+        92
+      ],
+      "fn": "xpToNext",
+      "out": 3411549
+    },
+    {
+      "args": [
+        93
+      ],
+      "fn": "xpToNext",
+      "out": 3504253
+    },
+    {
+      "args": [
+        94
+      ],
+      "fn": "xpToNext",
+      "out": 3598445
+    },
+    {
+      "args": [
+        95
+      ],
+      "fn": "xpToNext",
+      "out": 3694131
+    },
+    {
+      "args": [
+        96
+      ],
+      "fn": "xpToNext",
+      "out": 3791320
+    },
+    {
+      "args": [
+        97
+      ],
+      "fn": "xpToNext",
+      "out": 3890019
+    },
+    {
+      "args": [
+        98
+      ],
+      "fn": "xpToNext",
+      "out": 3990235
+    },
+    {
+      "args": [
+        99
+      ],
+      "fn": "xpToNext",
+      "out": 4091976
+    },
+    {
+      "args": [
+        100
+      ],
+      "fn": "xpToNext",
+      "out": 4195249
+    },
+    {
+      "args": [
+        1,
+        1
+      ],
+      "fn": "xpReward",
+      "out": 8
+    },
+    {
+      "args": [
+        1,
+        8
+      ],
+      "fn": "xpReward",
+      "out": 7
+    },
+    {
+      "args": [
+        1,
+        12
+      ],
+      "fn": "xpReward",
+      "out": 5
+    },
+    {
+      "args": [
+        1,
+        20
+      ],
+      "fn": "xpReward",
+      "out": 2
+    },
+    {
+      "args": [
+        1,
+        40
+      ],
+      "fn": "xpReward",
+      "out": 2
+    },
+    {
+      "args": [
+        1,
+        80
+      ],
+      "fn": "xpReward",
+      "out": 2
+    },
+    {
+      "args": [
+        1,
+        100
+      ],
+      "fn": "xpReward",
+      "out": 2
+    },
+    {
+      "args": [
+        5,
+        1
+      ],
+      "fn": "xpReward",
+      "out": 64
+    },
+    {
+      "args": [
+        5,
+        8
+      ],
+      "fn": "xpReward",
+      "out": 64
+    },
+    {
+      "args": [
+        5,
+        12
+      ],
+      "fn": "xpReward",
+      "out": 57
+    },
+    {
+      "args": [
+        5,
+        20
+      ],
+      "fn": "xpReward",
+      "out": 25
+    },
+    {
+      "args": [
+        5,
+        40
+      ],
+      "fn": "xpReward",
+      "out": 19
+    },
+    {
+      "args": [
+        5,
+        80
+      ],
+      "fn": "xpReward",
+      "out": 19
+    },
+    {
+      "args": [
+        5,
+        100
+      ],
+      "fn": "xpReward",
+      "out": 19
+    },
+    {
+      "args": [
+        6,
+        1
+      ],
+      "fn": "xpReward",
+      "out": 82
+    },
+    {
+      "args": [
+        6,
+        8
+      ],
+      "fn": "xpReward",
+      "out": 82
+    },
+    {
+      "args": [
+        6,
+        12
+      ],
+      "fn": "xpReward",
+      "out": 77
+    },
+    {
+      "args": [
+        6,
+        20
+      ],
+      "fn": "xpReward",
+      "out": 37
+    },
+    {
+      "args": [
+        6,
+        40
+      ],
+      "fn": "xpReward",
+      "out": 24
+    },
+    {
+      "args": [
+        6,
+        80
+      ],
+      "fn": "xpReward",
+      "out": 24
+    },
+    {
+      "args": [
+        6,
+        100
+      ],
+      "fn": "xpReward",
+      "out": 24
+    },
+    {
+      "args": [
+        10,
+        1
+      ],
+      "fn": "xpReward",
+      "out": 159
+    },
+    {
+      "args": [
+        10,
+        8
+      ],
+      "fn": "xpReward",
+      "out": 159
+    },
+    {
+      "args": [
+        10,
+        12
+      ],
+      "fn": "xpReward",
+      "out": 159
+    },
+    {
+      "args": [
+        10,
+        20
+      ],
+      "fn": "xpReward",
+      "out": 111
+    },
+    {
+      "args": [
+        10,
+        40
+      ],
+      "fn": "xpReward",
+      "out": 47
+    },
+    {
+      "args": [
+        10,
+        80
+      ],
+      "fn": "xpReward",
+      "out": 47
+    },
+    {
+      "args": [
+        10,
+        100
+      ],
+      "fn": "xpReward",
+      "out": 47
+    },
+    {
+      "args": [
+        15,
+        1
+      ],
+      "fn": "xpReward",
+      "out": 270
+    },
+    {
+      "args": [
+        15,
+        8
+      ],
+      "fn": "xpReward",
+      "out": 270
+    },
+    {
+      "args": [
+        15,
+        12
+      ],
+      "fn": "xpReward",
+      "out": 270
+    },
+    {
+      "args": [
+        15,
+        20
+      ],
+      "fn": "xpReward",
+      "out": 270
+    },
+    {
+      "args": [
+        15,
+        40
+      ],
+      "fn": "xpReward",
+      "out": 81
+    },
+    {
+      "args": [
+        15,
+        80
+      ],
+      "fn": "xpReward",
+      "out": 81
+    },
+    {
+      "args": [
+        15,
+        100
+      ],
+      "fn": "xpReward",
+      "out": 81
+    },
+    {
+      "args": [
+        30,
+        1
+      ],
+      "fn": "xpReward",
+      "out": 665
+    },
+    {
+      "args": [
+        30,
+        8
+      ],
+      "fn": "xpReward",
+      "out": 665
+    },
+    {
+      "args": [
+        30,
+        12
+      ],
+      "fn": "xpReward",
+      "out": 665
+    },
+    {
+      "args": [
+        30,
+        20
+      ],
+      "fn": "xpReward",
+      "out": 665
+    },
+    {
+      "args": [
+        30,
+        40
+      ],
+      "fn": "xpReward",
+      "out": 466
+    },
+    {
+      "args": [
+        30,
+        80
+      ],
+      "fn": "xpReward",
+      "out": 199
+    },
+    {
+      "args": [
+        30,
+        100
+      ],
+      "fn": "xpReward",
+      "out": 199
+    },
+    {
+      "args": [
+        60,
+        1
+      ],
+      "fn": "xpReward",
+      "out": 1639
+    },
+    {
+      "args": [
+        60,
+        8
+      ],
+      "fn": "xpReward",
+      "out": 1639
+    },
+    {
+      "args": [
+        60,
+        12
+      ],
+      "fn": "xpReward",
+      "out": 1639
+    },
+    {
+      "args": [
+        60,
+        20
+      ],
+      "fn": "xpReward",
+      "out": 1639
+    },
+    {
+      "args": [
+        60,
+        40
+      ],
+      "fn": "xpReward",
+      "out": 1639
+    },
+    {
+      "args": [
+        60,
+        80
+      ],
+      "fn": "xpReward",
+      "out": 491
+    },
+    {
+      "args": [
+        60,
+        100
+      ],
+      "fn": "xpReward",
+      "out": 491
+    },
+    {
+      "args": [
+        100,
+        1
+      ],
+      "fn": "xpReward",
+      "out": 3184
+    },
+    {
+      "args": [
+        100,
+        8
+      ],
+      "fn": "xpReward",
+      "out": 3184
+    },
+    {
+      "args": [
+        100,
+        12
+      ],
+      "fn": "xpReward",
+      "out": 3184
+    },
+    {
+      "args": [
+        100,
+        20
+      ],
+      "fn": "xpReward",
+      "out": 3184
+    },
+    {
+      "args": [
+        100,
+        40
+      ],
+      "fn": "xpReward",
+      "out": 3184
+    },
+    {
+      "args": [
+        100,
+        80
+      ],
+      "fn": "xpReward",
+      "out": 3184
+    },
+    {
+      "args": [
+        100,
+        100
+      ],
+      "fn": "xpReward",
+      "out": 3184
+    },
+    {
+      "args": [
+        1
+      ],
+      "fn": "fishLevelRange",
+      "out": [
+        1,
+        8
+      ]
+    },
+    {
+      "args": [
+        1,
+        1
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 3.04,
+        "Damage": 6,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 40,
+        "Windup": 1.19
+      }
+    },
+    {
+      "args": [
+        5,
+        1
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 3.04,
+        "Damage": 16,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 412,
+        "Windup": 1.19
+      }
+    },
+    {
+      "args": [
+        6,
+        1
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 3.04,
+        "Damage": 18,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 537,
+        "Windup": 1.19
+      }
+    },
+    {
+      "args": [
+        20,
+        1
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 3.04,
+        "Damage": 52,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 3080,
+        "Windup": 1.19
+      }
+    },
+    {
+      "args": [
+        50,
+        1
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 3.04,
+        "Damage": 124,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 11629,
+        "Windup": 1.19
+      }
+    },
+    {
+      "args": [
+        100,
+        1
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 3.04,
+        "Damage": 244,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 31773,
+        "Windup": 1.19
+      }
+    },
+    {
+      "args": [
+        2
+      ],
+      "fn": "fishLevelRange",
+      "out": [
+        6,
+        16
+      ]
+    },
+    {
+      "args": [
+        1,
+        2
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.8800000000000003,
+        "Damage": 6,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 40,
+        "Windup": 1.13
+      }
+    },
+    {
+      "args": [
+        5,
+        2
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.8800000000000003,
+        "Damage": 16,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 412,
+        "Windup": 1.13
+      }
+    },
+    {
+      "args": [
+        6,
+        2
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.8800000000000003,
+        "Damage": 18,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 537,
+        "Windup": 1.13
+      }
+    },
+    {
+      "args": [
+        20,
+        2
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.8800000000000003,
+        "Damage": 52,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 3080,
+        "Windup": 1.13
+      }
+    },
+    {
+      "args": [
+        50,
+        2
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.8800000000000003,
+        "Damage": 124,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 11629,
+        "Windup": 1.13
+      }
+    },
+    {
+      "args": [
+        100,
+        2
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.8800000000000003,
+        "Damage": 244,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 31773,
+        "Windup": 1.13
+      }
+    },
+    {
+      "args": [
+        3
+      ],
+      "fn": "fishLevelRange",
+      "out": [
+        14,
+        26
+      ]
+    },
+    {
+      "args": [
+        1,
+        3
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.72,
+        "Damage": 6,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 40,
+        "Windup": 1.07
+      }
+    },
+    {
+      "args": [
+        5,
+        3
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.72,
+        "Damage": 16,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 412,
+        "Windup": 1.07
+      }
+    },
+    {
+      "args": [
+        6,
+        3
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.72,
+        "Damage": 18,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 537,
+        "Windup": 1.07
+      }
+    },
+    {
+      "args": [
+        20,
+        3
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.72,
+        "Damage": 52,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 3080,
+        "Windup": 1.07
+      }
+    },
+    {
+      "args": [
+        50,
+        3
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.72,
+        "Damage": 124,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 11629,
+        "Windup": 1.07
+      }
+    },
+    {
+      "args": [
+        100,
+        3
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.72,
+        "Damage": 244,
+        "DoubleStrikeChance": 0,
+        "MaxHP": 31773,
+        "Windup": 1.07
+      }
+    },
+    {
+      "args": [
+        4
+      ],
+      "fn": "fishLevelRange",
+      "out": [
+        24,
+        36
+      ]
+    },
+    {
+      "args": [
+        1,
+        4
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.56,
+        "Damage": 6,
+        "DoubleStrikeChance": 0.07,
+        "MaxHP": 40,
+        "Windup": 1.01
+      }
+    },
+    {
+      "args": [
+        5,
+        4
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.56,
+        "Damage": 16,
+        "DoubleStrikeChance": 0.07,
+        "MaxHP": 412,
+        "Windup": 1.01
+      }
+    },
+    {
+      "args": [
+        6,
+        4
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.56,
+        "Damage": 18,
+        "DoubleStrikeChance": 0.07,
+        "MaxHP": 537,
+        "Windup": 1.01
+      }
+    },
+    {
+      "args": [
+        20,
+        4
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.56,
+        "Damage": 52,
+        "DoubleStrikeChance": 0.07,
+        "MaxHP": 3080,
+        "Windup": 1.01
+      }
+    },
+    {
+      "args": [
+        50,
+        4
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.56,
+        "Damage": 124,
+        "DoubleStrikeChance": 0.07,
+        "MaxHP": 11629,
+        "Windup": 1.01
+      }
+    },
+    {
+      "args": [
+        100,
+        4
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.56,
+        "Damage": 244,
+        "DoubleStrikeChance": 0.07,
+        "MaxHP": 31773,
+        "Windup": 1.01
+      }
+    },
+    {
+      "args": [
+        5
+      ],
+      "fn": "fishLevelRange",
+      "out": [
+        34,
+        48
+      ]
+    },
+    {
+      "args": [
+        1,
+        5
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.4000000000000004,
+        "Damage": 6,
+        "DoubleStrikeChance": 0.14,
+        "MaxHP": 40,
+        "Windup": 0.95
+      }
+    },
+    {
+      "args": [
+        5,
+        5
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.4000000000000004,
+        "Damage": 16,
+        "DoubleStrikeChance": 0.14,
+        "MaxHP": 412,
+        "Windup": 0.95
+      }
+    },
+    {
+      "args": [
+        6,
+        5
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.4000000000000004,
+        "Damage": 18,
+        "DoubleStrikeChance": 0.14,
+        "MaxHP": 537,
+        "Windup": 0.95
+      }
+    },
+    {
+      "args": [
+        20,
+        5
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.4000000000000004,
+        "Damage": 52,
+        "DoubleStrikeChance": 0.14,
+        "MaxHP": 3080,
+        "Windup": 0.95
+      }
+    },
+    {
+      "args": [
+        50,
+        5
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.4000000000000004,
+        "Damage": 124,
+        "DoubleStrikeChance": 0.14,
+        "MaxHP": 11629,
+        "Windup": 0.95
+      }
+    },
+    {
+      "args": [
+        100,
+        5
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.4000000000000004,
+        "Damage": 244,
+        "DoubleStrikeChance": 0.14,
+        "MaxHP": 31773,
+        "Windup": 0.95
+      }
+    },
+    {
+      "args": [
+        6
+      ],
+      "fn": "fishLevelRange",
+      "out": [
+        46,
+        60
+      ]
+    },
+    {
+      "args": [
+        1,
+        6
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.24,
+        "Damage": 6,
+        "DoubleStrikeChance": 0.21000000000000002,
+        "MaxHP": 40,
+        "Windup": 0.89
+      }
+    },
+    {
+      "args": [
+        5,
+        6
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.24,
+        "Damage": 16,
+        "DoubleStrikeChance": 0.21000000000000002,
+        "MaxHP": 412,
+        "Windup": 0.89
+      }
+    },
+    {
+      "args": [
+        6,
+        6
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.24,
+        "Damage": 18,
+        "DoubleStrikeChance": 0.21000000000000002,
+        "MaxHP": 537,
+        "Windup": 0.89
+      }
+    },
+    {
+      "args": [
+        20,
+        6
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.24,
+        "Damage": 52,
+        "DoubleStrikeChance": 0.21000000000000002,
+        "MaxHP": 3080,
+        "Windup": 0.89
+      }
+    },
+    {
+      "args": [
+        50,
+        6
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.24,
+        "Damage": 124,
+        "DoubleStrikeChance": 0.21000000000000002,
+        "MaxHP": 11629,
+        "Windup": 0.89
+      }
+    },
+    {
+      "args": [
+        100,
+        6
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.24,
+        "Damage": 244,
+        "DoubleStrikeChance": 0.21000000000000002,
+        "MaxHP": 31773,
+        "Windup": 0.89
+      }
+    },
+    {
+      "args": [
+        7
+      ],
+      "fn": "fishLevelRange",
+      "out": [
+        58,
+        72
+      ]
+    },
+    {
+      "args": [
+        1,
+        7
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.08,
+        "Damage": 6,
+        "DoubleStrikeChance": 0.28,
+        "MaxHP": 40,
+        "Windup": 0.8300000000000001
+      }
+    },
+    {
+      "args": [
+        5,
+        7
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.08,
+        "Damage": 16,
+        "DoubleStrikeChance": 0.28,
+        "MaxHP": 412,
+        "Windup": 0.8300000000000001
+      }
+    },
+    {
+      "args": [
+        6,
+        7
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.08,
+        "Damage": 18,
+        "DoubleStrikeChance": 0.28,
+        "MaxHP": 537,
+        "Windup": 0.8300000000000001
+      }
+    },
+    {
+      "args": [
+        20,
+        7
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.08,
+        "Damage": 52,
+        "DoubleStrikeChance": 0.28,
+        "MaxHP": 3080,
+        "Windup": 0.8300000000000001
+      }
+    },
+    {
+      "args": [
+        50,
+        7
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.08,
+        "Damage": 124,
+        "DoubleStrikeChance": 0.28,
+        "MaxHP": 11629,
+        "Windup": 0.8300000000000001
+      }
+    },
+    {
+      "args": [
+        100,
+        7
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 2.08,
+        "Damage": 244,
+        "DoubleStrikeChance": 0.28,
+        "MaxHP": 31773,
+        "Windup": 0.8300000000000001
+      }
+    },
+    {
+      "args": [
+        8
+      ],
+      "fn": "fishLevelRange",
+      "out": [
+        70,
+        84
+      ]
+    },
+    {
+      "args": [
+        1,
+        8
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.9200000000000002,
+        "Damage": 6,
+        "DoubleStrikeChance": 0.35000000000000003,
+        "MaxHP": 40,
+        "Windup": 0.77
+      }
+    },
+    {
+      "args": [
+        5,
+        8
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.9200000000000002,
+        "Damage": 16,
+        "DoubleStrikeChance": 0.35000000000000003,
+        "MaxHP": 412,
+        "Windup": 0.77
+      }
+    },
+    {
+      "args": [
+        6,
+        8
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.9200000000000002,
+        "Damage": 18,
+        "DoubleStrikeChance": 0.35000000000000003,
+        "MaxHP": 537,
+        "Windup": 0.77
+      }
+    },
+    {
+      "args": [
+        20,
+        8
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.9200000000000002,
+        "Damage": 52,
+        "DoubleStrikeChance": 0.35000000000000003,
+        "MaxHP": 3080,
+        "Windup": 0.77
+      }
+    },
+    {
+      "args": [
+        50,
+        8
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.9200000000000002,
+        "Damage": 124,
+        "DoubleStrikeChance": 0.35000000000000003,
+        "MaxHP": 11629,
+        "Windup": 0.77
+      }
+    },
+    {
+      "args": [
+        100,
+        8
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.9200000000000002,
+        "Damage": 244,
+        "DoubleStrikeChance": 0.35000000000000003,
+        "MaxHP": 31773,
+        "Windup": 0.77
+      }
+    },
+    {
+      "args": [
+        9
+      ],
+      "fn": "fishLevelRange",
+      "out": [
+        82,
+        94
+      ]
+    },
+    {
+      "args": [
+        1,
+        9
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.7600000000000002,
+        "Damage": 6,
+        "DoubleStrikeChance": 0.42000000000000004,
+        "MaxHP": 40,
+        "Windup": 0.71
+      }
+    },
+    {
+      "args": [
+        5,
+        9
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.7600000000000002,
+        "Damage": 16,
+        "DoubleStrikeChance": 0.42000000000000004,
+        "MaxHP": 412,
+        "Windup": 0.71
+      }
+    },
+    {
+      "args": [
+        6,
+        9
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.7600000000000002,
+        "Damage": 18,
+        "DoubleStrikeChance": 0.42000000000000004,
+        "MaxHP": 537,
+        "Windup": 0.71
+      }
+    },
+    {
+      "args": [
+        20,
+        9
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.7600000000000002,
+        "Damage": 52,
+        "DoubleStrikeChance": 0.42000000000000004,
+        "MaxHP": 3080,
+        "Windup": 0.71
+      }
+    },
+    {
+      "args": [
+        50,
+        9
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.7600000000000002,
+        "Damage": 124,
+        "DoubleStrikeChance": 0.42000000000000004,
+        "MaxHP": 11629,
+        "Windup": 0.71
+      }
+    },
+    {
+      "args": [
+        100,
+        9
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.7600000000000002,
+        "Damage": 244,
+        "DoubleStrikeChance": 0.42000000000000004,
+        "MaxHP": 31773,
+        "Windup": 0.71
+      }
+    },
+    {
+      "args": [
+        10
+      ],
+      "fn": "fishLevelRange",
+      "out": [
+        92,
+        100
+      ]
+    },
+    {
+      "args": [
+        1,
+        10
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.6,
+        "Damage": 6,
+        "DoubleStrikeChance": 0.49000000000000005,
+        "MaxHP": 40,
+        "Windup": 0.65
+      }
+    },
+    {
+      "args": [
+        5,
+        10
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.6,
+        "Damage": 16,
+        "DoubleStrikeChance": 0.49000000000000005,
+        "MaxHP": 412,
+        "Windup": 0.65
+      }
+    },
+    {
+      "args": [
+        6,
+        10
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.6,
+        "Damage": 18,
+        "DoubleStrikeChance": 0.49000000000000005,
+        "MaxHP": 537,
+        "Windup": 0.65
+      }
+    },
+    {
+      "args": [
+        20,
+        10
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.6,
+        "Damage": 52,
+        "DoubleStrikeChance": 0.49000000000000005,
+        "MaxHP": 3080,
+        "Windup": 0.65
+      }
+    },
+    {
+      "args": [
+        50,
+        10
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.6,
+        "Damage": 124,
+        "DoubleStrikeChance": 0.49000000000000005,
+        "MaxHP": 11629,
+        "Windup": 0.65
+      }
+    },
+    {
+      "args": [
+        100,
+        10
+      ],
+      "fn": "fishCombatStats",
+      "out": {
+        "AttackInterval": 1.6,
+        "Damage": 244,
+        "DoubleStrikeChance": 0.49000000000000005,
+        "MaxHP": 31773,
+        "Windup": 0.65
+      }
+    },
+    {
+      "args": [
+        1
+      ],
+      "fn": "fishFights",
+      "out": false
+    },
+    {
+      "args": [
+        5
+      ],
+      "fn": "fishFights",
+      "out": false
+    },
+    {
+      "args": [
+        6
+      ],
+      "fn": "fishFights",
+      "out": true
+    },
+    {
+      "args": [
+        7
+      ],
+      "fn": "fishFights",
+      "out": true
+    },
+    {
+      "args": [
+        -5,
+        1,
+        10
+      ],
+      "fn": "tierWeights",
+      "out": [
+        {
+          "Tier": 1,
+          "Weight": 1000
+        },
+        {
+          "Tier": 2,
+          "Weight": 420
+        },
+        {
+          "Tier": 3,
+          "Weight": 180
+        },
+        {
+          "Tier": 4,
+          "Weight": 75
+        },
+        {
+          "Tier": 5,
+          "Weight": 30
+        },
+        {
+          "Tier": 6,
+          "Weight": 12
+        },
+        {
+          "Tier": 7,
+          "Weight": 5
+        },
+        {
+          "Tier": 8,
+          "Weight": 2
+        },
+        {
+          "Tier": 9,
+          "Weight": 0.8
+        },
+        {
+          "Tier": 10,
+          "Weight": 0.3
+        }
+      ]
+    },
+    {
+      "args": [
+        -5,
+        3,
+        6
+      ],
+      "fn": "tierWeights",
+      "out": [
+        {
+          "Tier": 3,
+          "Weight": 180
+        },
+        {
+          "Tier": 4,
+          "Weight": 75
+        },
+        {
+          "Tier": 5,
+          "Weight": 30
+        },
+        {
+          "Tier": 6,
+          "Weight": 12
+        }
+      ]
+    },
+    {
+      "args": [
+        0,
+        1,
+        10
+      ],
+      "fn": "tierWeights",
+      "out": [
+        {
+          "Tier": 1,
+          "Weight": 1000
+        },
+        {
+          "Tier": 2,
+          "Weight": 420
+        },
+        {
+          "Tier": 3,
+          "Weight": 180
+        },
+        {
+          "Tier": 4,
+          "Weight": 75
+        },
+        {
+          "Tier": 5,
+          "Weight": 30
+        },
+        {
+          "Tier": 6,
+          "Weight": 12
+        },
+        {
+          "Tier": 7,
+          "Weight": 5
+        },
+        {
+          "Tier": 8,
+          "Weight": 2
+        },
+        {
+          "Tier": 9,
+          "Weight": 0.8
+        },
+        {
+          "Tier": 10,
+          "Weight": 0.3
+        }
+      ]
+    },
+    {
+      "args": [
+        0,
+        3,
+        6
+      ],
+      "fn": "tierWeights",
+      "out": [
+        {
+          "Tier": 3,
+          "Weight": 180
+        },
+        {
+          "Tier": 4,
+          "Weight": 75
+        },
+        {
+          "Tier": 5,
+          "Weight": 30
+        },
+        {
+          "Tier": 6,
+          "Weight": 12
+        }
+      ]
+    },
+    {
+      "args": [
+        10,
+        1,
+        10
+      ],
+      "fn": "tierWeights",
+      "out": [
+        {
+          "Tier": 1,
+          "Weight": 1000
+        },
+        {
+          "Tier": 2,
+          "Weight": 440.6629669056828
+        },
+        {
+          "Tier": 3,
+          "Weight": 198.14678612461114
+        },
+        {
+          "Tier": 4,
+          "Weight": 86.6229669211279
+        },
+        {
+          "Tier": 5,
+          "Weight": 36.35384152917813
+        },
+        {
+          "Tier": 6,
+          "Weight": 15.256944444444441
+        },
+        {
+          "Tier": 7,
+          "Weight": 6.66981190952784
+        },
+        {
+          "Tier": 8,
+          "Weight": 2.7991800997670433
+        },
+        {
+          "Tier": 9,
+          "Weight": 1.174757150158753
+        },
+        {
+          "Tier": 10,
+          "Weight": 0.46220711712734
+        }
+      ]
+    },
+    {
+      "args": [
+        10,
+        3,
+        6
+      ],
+      "fn": "tierWeights",
+      "out": [
+        {
+          "Tier": 3,
+          "Weight": 198.14678612461114
+        },
+        {
+          "Tier": 4,
+          "Weight": 86.6229669211279
+        },
+        {
+          "Tier": 5,
+          "Weight": 36.35384152917813
+        },
+        {
+          "Tier": 6,
+          "Weight": 15.256944444444441
+        }
+      ]
+    },
+    {
+      "args": [
+        57,
+        1,
+        10
+      ],
+      "fn": "tierWeights",
+      "out": [
+        {
+          "Tier": 1,
+          "Weight": 1000
+        },
+        {
+          "Tier": 2,
+          "Weight": 530.3035111329083
+        },
+        {
+          "Tier": 3,
+          "Weight": 286.9610346121332
+        },
+        {
+          "Tier": 4,
+          "Weight": 150.96869465589901
+        },
+        {
+          "Tier": 5,
+          "Weight": 76.2468846163573
+        },
+        {
+          "Tier": 6,
+          "Weight": 38.50856250000001
+        },
+        {
+          "Tier": 7,
+          "Weight": 20.259152680983178
+        },
+        {
+          "Tier": 8,
+          "Weight": 10.231904570764812
+        },
+        {
+          "Tier": 9,
+          "Weight": 5.167633256622316
+        },
+        {
+          "Tier": 10,
+          "Weight": 2.44679826806607
+        }
+      ]
+    },
+    {
+      "args": [
+        57,
+        3,
+        6
+      ],
+      "fn": "tierWeights",
+      "out": [
+        {
+          "Tier": 3,
+          "Weight": 286.9610346121332
+        },
+        {
+          "Tier": 4,
+          "Weight": 150.96869465589901
+        },
+        {
+          "Tier": 5,
+          "Weight": 76.2468846163573
+        },
+        {
+          "Tier": 6,
+          "Weight": 38.50856250000001
+        }
+      ]
+    },
+    {
+      "args": [
+        300,
+        1,
+        10
+      ],
+      "fn": "tierWeights",
+      "out": [
+        {
+          "Tier": 1,
+          "Weight": 1000
+        },
+        {
+          "Tier": 2,
+          "Weight": 890.6152289333545
+        },
+        {
+          "Tier": 3,
+          "Weight": 809.3831489877668
+        },
+        {
+          "Tier": 4,
+          "Weight": 715.127935050138
+        },
+        {
+          "Tier": 5,
+          "Weight": 606.5750758012532
+        },
+        {
+          "Tier": 6,
+          "Weight": 514.5
+        },
+        {
+          "Tier": 7,
+          "Weight": 454.58485643473284
+        },
+        {
+          "Tier": 8,
+          "Weight": 385.5811390316723
+        },
+        {
+          "Tier": 9,
+          "Weight": 327.05184229626315
+        },
+        {
+          "Tier": 10,
+          "Weight": 260.0690637497871
+        }
+      ]
+    },
+    {
+      "args": [
+        300,
+        3,
+        6
+      ],
+      "fn": "tierWeights",
+      "out": [
+        {
+          "Tier": 3,
+          "Weight": 809.3831489877668
+        },
+        {
+          "Tier": 4,
+          "Weight": 715.127935050138
+        },
+        {
+          "Tier": 5,
+          "Weight": 606.5750758012532
+        },
+        {
+          "Tier": 6,
+          "Weight": 514.5
+        }
+      ]
+    },
+    {
+      "args": [
+        4,
+        1
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        1,
+        1
+      ]
+    },
+    {
+      "args": [
+        4,
+        2
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        1,
+        2
+      ]
+    },
+    {
+      "args": [
+        4,
+        3
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        1,
+        3
+      ]
+    },
+    {
+      "args": [
+        4,
+        4
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        1,
+        4
+      ]
+    },
+    {
+      "args": [
+        4,
+        5
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        2,
+        4
+      ]
+    },
+    {
+      "args": [
+        4,
+        6
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        3,
+        4
+      ]
+    },
+    {
+      "args": [
+        4,
+        7
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        4,
+        4
+      ]
+    },
+    {
+      "args": [
+        4,
+        8
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        4,
+        4
+      ]
+    },
+    {
+      "args": [
+        4,
+        9
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        4,
+        4
+      ]
+    },
+    {
+      "args": [
+        4,
+        10
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        4,
+        4
+      ]
+    },
+    {
+      "args": [
+        7,
+        1
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        1,
+        1
+      ]
+    },
+    {
+      "args": [
+        7,
+        2
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        1,
+        2
+      ]
+    },
+    {
+      "args": [
+        7,
+        3
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        1,
+        3
+      ]
+    },
+    {
+      "args": [
+        7,
+        4
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        1,
+        4
+      ]
+    },
+    {
+      "args": [
+        7,
+        5
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        2,
+        5
+      ]
+    },
+    {
+      "args": [
+        7,
+        6
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        3,
+        6
+      ]
+    },
+    {
+      "args": [
+        7,
+        7
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        4,
+        7
+      ]
+    },
+    {
+      "args": [
+        7,
+        8
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        5,
+        7
+      ]
+    },
+    {
+      "args": [
+        7,
+        9
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        6,
+        7
+      ]
+    },
+    {
+      "args": [
+        7,
+        10
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        7,
+        7
+      ]
+    },
+    {
+      "args": [
+        10,
+        1
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        1,
+        1
+      ]
+    },
+    {
+      "args": [
+        10,
+        2
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        1,
+        2
+      ]
+    },
+    {
+      "args": [
+        10,
+        3
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        1,
+        3
+      ]
+    },
+    {
+      "args": [
+        10,
+        4
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        1,
+        4
+      ]
+    },
+    {
+      "args": [
+        10,
+        5
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        2,
+        5
+      ]
+    },
+    {
+      "args": [
+        10,
+        6
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        3,
+        6
+      ]
+    },
+    {
+      "args": [
+        10,
+        7
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        4,
+        7
+      ]
+    },
+    {
+      "args": [
+        10,
+        8
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        5,
+        8
+      ]
+    },
+    {
+      "args": [
+        10,
+        9
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        6,
+        9
+      ]
+    },
+    {
+      "args": [
+        10,
+        10
+      ],
+      "fn": "catchTierRange",
+      "out": [
+        7,
+        10
+      ]
+    },
+    {
+      "args": [
+        0,
+        1,
+        7,
+        0
+      ],
+      "fn": "rollTier",
+      "out": 1
+    },
+    {
+      "args": [
+        0,
+        1,
+        7,
+        0.1
+      ],
+      "fn": "rollTier",
+      "out": 1
+    },
+    {
+      "args": [
+        0,
+        1,
+        7,
+        0.5
+      ],
+      "fn": "rollTier",
+      "out": 1
+    },
+    {
+      "args": [
+        0,
+        1,
+        7,
+        0.62
+      ],
+      "fn": "rollTier",
+      "out": 2
+    },
+    {
+      "args": [
+        0,
+        1,
+        7,
+        0.9
+      ],
+      "fn": "rollTier",
+      "out": 3
+    },
+    {
+      "args": [
+        0,
+        1,
+        7,
+        0.999
+      ],
+      "fn": "rollTier",
+      "out": 7
+    },
+    {
+      "args": [
+        0,
+        1,
+        7,
+        0.75
+      ],
+      "fn": "rollTier",
+      "out": 2
+    },
+    {
+      "args": [
+        0,
+        1,
+        7,
+        0.33
+      ],
+      "fn": "rollTier",
+      "out": 1
+    },
+    {
+      "args": [
+        40,
+        1,
+        7,
+        0
+      ],
+      "fn": "rollTier",
+      "out": 1
+    },
+    {
+      "args": [
+        40,
+        1,
+        7,
+        0.1
+      ],
+      "fn": "rollTier",
+      "out": 1
+    },
+    {
+      "args": [
+        40,
+        1,
+        7,
+        0.5
+      ],
+      "fn": "rollTier",
+      "out": 1
+    },
+    {
+      "args": [
+        40,
+        1,
+        7,
+        0.62
+      ],
+      "fn": "rollTier",
+      "out": 2
+    },
+    {
+      "args": [
+        40,
+        1,
+        7,
+        0.9
+      ],
+      "fn": "rollTier",
+      "out": 4
+    },
+    {
+      "args": [
+        40,
+        1,
+        7,
+        0.999
+      ],
+      "fn": "rollTier",
+      "out": 7
+    },
+    {
+      "args": [
+        40,
+        1,
+        7,
+        0.75
+      ],
+      "fn": "rollTier",
+      "out": 2
+    },
+    {
+      "args": [
+        40,
+        1,
+        7,
+        0.33
+      ],
+      "fn": "rollTier",
+      "out": 1
+    },
+    {
+      "args": [
+        200,
+        1,
+        7,
+        0
+      ],
+      "fn": "rollTier",
+      "out": 1
+    },
+    {
+      "args": [
+        200,
+        1,
+        7,
+        0.1
+      ],
+      "fn": "rollTier",
+      "out": 1
+    },
+    {
+      "args": [
+        200,
+        1,
+        7,
+        0.5
+      ],
+      "fn": "rollTier",
+      "out": 2
+    },
+    {
+      "args": [
+        200,
+        1,
+        7,
+        0.62
+      ],
+      "fn": "rollTier",
+      "out": 3
+    },
+    {
+      "args": [
+        200,
+        1,
+        7,
+        0.9
+      ],
+      "fn": "rollTier",
+      "out": 6
+    },
+    {
+      "args": [
+        200,
+        1,
+        7,
+        0.999
+      ],
+      "fn": "rollTier",
+      "out": 7
+    },
+    {
+      "args": [
+        200,
+        1,
+        7,
+        0.75
+      ],
+      "fn": "rollTier",
+      "out": 4
+    },
+    {
+      "args": [
+        200,
+        1,
+        7,
+        0.33
+      ],
+      "fn": "rollTier",
+      "out": 2
+    },
+    {
+      "args": [
+        "Anchovy",
+        0.05,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 4
+    },
+    {
+      "args": [
+        "Anchovy",
+        0.05,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 6
+    },
+    {
+      "args": [
+        "Anchovy",
+        0.05
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Anchovy",
+        0.125,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 6
+    },
+    {
+      "args": [
+        "Anchovy",
+        0.125,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 8
+    },
+    {
+      "args": [
+        "Anchovy",
+        0.125
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Anchovy",
+        0.2,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 7
+    },
+    {
+      "args": [
+        "Anchovy",
+        0.2,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 10
+    },
+    {
+      "args": [
+        "Anchovy",
+        0.2
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Scad",
+        0.1,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 6
+    },
+    {
+      "args": [
+        "Scad",
+        0.1,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 8
+    },
+    {
+      "args": [
+        "Scad",
+        0.1
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Scad",
+        0.25,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 8
+    },
+    {
+      "args": [
+        "Scad",
+        0.25,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 10
+    },
+    {
+      "args": [
+        "Scad",
+        0.25
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Scad",
+        0.4,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 9
+    },
+    {
+      "args": [
+        "Scad",
+        0.4,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 13
+    },
+    {
+      "args": [
+        "Scad",
+        0.4
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Goby",
+        0.05,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 5
+    },
+    {
+      "args": [
+        "Goby",
+        0.05,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 6
+    },
+    {
+      "args": [
+        "Goby",
+        0.05
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Goby",
+        0.175,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 7
+    },
+    {
+      "args": [
+        "Goby",
+        0.175,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 9
+    },
+    {
+      "args": [
+        "Goby",
+        0.175
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Goby",
+        0.3,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 9
+    },
+    {
+      "args": [
+        "Goby",
+        0.3,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 12
+    },
+    {
+      "args": [
+        "Goby",
+        0.3
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "AshBand",
+        0.1,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 5
+    },
+    {
+      "args": [
+        "AshBand",
+        0.1,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 7
+    },
+    {
+      "args": [
+        "AshBand",
+        0.1
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "AshBand",
+        0.22499999999999998,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 7
+    },
+    {
+      "args": [
+        "AshBand",
+        0.22499999999999998,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 9
+    },
+    {
+      "args": [
+        "AshBand",
+        0.22499999999999998
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "AshBand",
+        0.35,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 8
+    },
+    {
+      "args": [
+        "AshBand",
+        0.35,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 11
+    },
+    {
+      "args": [
+        "AshBand",
+        0.35
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Mackerel",
+        0.5,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 17
+    },
+    {
+      "args": [
+        "Mackerel",
+        0.5,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 23
+    },
+    {
+      "args": [
+        "Mackerel",
+        0.5
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Mackerel",
+        1.75,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 24
+    },
+    {
+      "args": [
+        "Mackerel",
+        1.75,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 32
+    },
+    {
+      "args": [
+        "Mackerel",
+        1.75
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Mackerel",
+        3,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 30
+    },
+    {
+      "args": [
+        "Mackerel",
+        3,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 42
+    },
+    {
+      "args": [
+        "Mackerel",
+        3
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Snapper",
+        0.5,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 19
+    },
+    {
+      "args": [
+        "Snapper",
+        0.5,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 26
+    },
+    {
+      "args": [
+        "Snapper",
+        0.5
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Snapper",
+        1.5,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 26
+    },
+    {
+      "args": [
+        "Snapper",
+        1.5,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 36
+    },
+    {
+      "args": [
+        "Snapper",
+        1.5
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Snapper",
+        2.5,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 33
+    },
+    {
+      "args": [
+        "Snapper",
+        2.5,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 45
+    },
+    {
+      "args": [
+        "Snapper",
+        2.5
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Mullet",
+        0.3,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 15
+    },
+    {
+      "args": [
+        "Mullet",
+        0.3,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 20
+    },
+    {
+      "args": [
+        "Mullet",
+        0.3
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Mullet",
+        1.15,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 21
+    },
+    {
+      "args": [
+        "Mullet",
+        1.15,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 29
+    },
+    {
+      "args": [
+        "Mullet",
+        1.15
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Mullet",
+        2,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 27
+    },
+    {
+      "args": [
+        "Mullet",
+        2,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 38
+    },
+    {
+      "args": [
+        "Mullet",
+        2
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "MudWhisker",
+        0.4,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 17
+    },
+    {
+      "args": [
+        "MudWhisker",
+        0.4,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 23
+    },
+    {
+      "args": [
+        "MudWhisker",
+        0.4
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "MudWhisker",
+        1.45,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 24
+    },
+    {
+      "args": [
+        "MudWhisker",
+        1.45,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 32
+    },
+    {
+      "args": [
+        "MudWhisker",
+        1.45
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "MudWhisker",
+        2.5,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 30
+    },
+    {
+      "args": [
+        "MudWhisker",
+        2.5,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 42
+    },
+    {
+      "args": [
+        "MudWhisker",
+        2.5
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Grouper",
+        1,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 47
+    },
+    {
+      "args": [
+        "Grouper",
+        1,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 65
+    },
+    {
+      "args": [
+        "Grouper",
+        1
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Grouper",
+        4.5,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 69
+    },
+    {
+      "args": [
+        "Grouper",
+        4.5,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 95
+    },
+    {
+      "args": [
+        "Grouper",
+        4.5
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Grouper",
+        8,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 91
+    },
+    {
+      "args": [
+        "Grouper",
+        8,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 125
+    },
+    {
+      "args": [
+        "Grouper",
+        8
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Pomfret",
+        0.5,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 49
+    },
+    {
+      "args": [
+        "Pomfret",
+        0.5,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 68
+    },
+    {
+      "args": [
+        "Pomfret",
+        0.5
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Pomfret",
+        1.75,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 69
+    },
+    {
+      "args": [
+        "Pomfret",
+        1.75,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 95
+    },
+    {
+      "args": [
+        "Pomfret",
+        1.75
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Pomfret",
+        3,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 89
+    },
+    {
+      "args": [
+        "Pomfret",
+        3,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 122
+    },
+    {
+      "args": [
+        "Pomfret",
+        3
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Needlefish",
+        0.5,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 48
+    },
+    {
+      "args": [
+        "Needlefish",
+        0.5,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 66
+    },
+    {
+      "args": [
+        "Needlefish",
+        0.5
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Needlefish",
+        1.25,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 63
+    },
+    {
+      "args": [
+        "Needlefish",
+        1.25,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 87
+    },
+    {
+      "args": [
+        "Needlefish",
+        1.25
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Needlefish",
+        2,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 79
+    },
+    {
+      "args": [
+        "Needlefish",
+        2,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 108
+    },
+    {
+      "args": [
+        "Needlefish",
+        2
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "FangKoi",
+        1,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 49
+    },
+    {
+      "args": [
+        "FangKoi",
+        1,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 68
+    },
+    {
+      "args": [
+        "FangKoi",
+        1
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "FangKoi",
+        3.5,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 69
+    },
+    {
+      "args": [
+        "FangKoi",
+        3.5,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 95
+    },
+    {
+      "args": [
+        "FangKoi",
+        3.5
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "FangKoi",
+        6,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 89
+    },
+    {
+      "args": [
+        "FangKoi",
+        6,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 122
+    },
+    {
+      "args": [
+        "FangKoi",
+        6
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Tuna",
+        10,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 130
+    },
+    {
+      "args": [
+        "Tuna",
+        10,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 178
+    },
+    {
+      "args": [
+        "Tuna",
+        10
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Tuna",
+        35,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 182
+    },
+    {
+      "args": [
+        "Tuna",
+        35,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 249
+    },
+    {
+      "args": [
+        "Tuna",
+        35
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Tuna",
+        60,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 233
+    },
+    {
+      "args": [
+        "Tuna",
+        60,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 320
+    },
+    {
+      "args": [
+        "Tuna",
+        60
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Stingray",
+        5,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 125
+    },
+    {
+      "args": [
+        "Stingray",
+        5,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 171
+    },
+    {
+      "args": [
+        "Stingray",
+        5
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Stingray",
+        22.5,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 182
+    },
+    {
+      "args": [
+        "Stingray",
+        22.5,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 249
+    },
+    {
+      "args": [
+        "Stingray",
+        22.5
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Stingray",
+        40,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 238
+    },
+    {
+      "args": [
+        "Stingray",
+        40,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 326
+    },
+    {
+      "args": [
+        "Stingray",
+        40
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Pufferfish",
+        0.5,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 135
+    },
+    {
+      "args": [
+        "Pufferfish",
+        0.5,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 184
+    },
+    {
+      "args": [
+        "Pufferfish",
+        0.5
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Pufferfish",
+        2.25,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 196
+    },
+    {
+      "args": [
+        "Pufferfish",
+        2.25,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 268
+    },
+    {
+      "args": [
+        "Pufferfish",
+        2.25
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Pufferfish",
+        4,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 256
+    },
+    {
+      "args": [
+        "Pufferfish",
+        4,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 352
+    },
+    {
+      "args": [
+        "Pufferfish",
+        4
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "VeilGold",
+        2,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 130
+    },
+    {
+      "args": [
+        "VeilGold",
+        2,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 178
+    },
+    {
+      "args": [
+        "VeilGold",
+        2
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "VeilGold",
+        7,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 182
+    },
+    {
+      "args": [
+        "VeilGold",
+        7,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 249
+    },
+    {
+      "args": [
+        "VeilGold",
+        7
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "VeilGold",
+        12,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 233
+    },
+    {
+      "args": [
+        "VeilGold",
+        12,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 320
+    },
+    {
+      "args": [
+        "VeilGold",
+        12
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Swordfish",
+        50,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 351
+    },
+    {
+      "args": [
+        "Swordfish",
+        50,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 481
+    },
+    {
+      "args": [
+        "Swordfish",
+        50
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Swordfish",
+        125,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 462
+    },
+    {
+      "args": [
+        "Swordfish",
+        125,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 632
+    },
+    {
+      "args": [
+        "Swordfish",
+        125
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Swordfish",
+        200,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 572
+    },
+    {
+      "args": [
+        "Swordfish",
+        200,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 784
+    },
+    {
+      "args": [
+        "Swordfish",
+        200
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Sailfish",
+        30,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 362
+    },
+    {
+      "args": [
+        "Sailfish",
+        30,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 496
+    },
+    {
+      "args": [
+        "Sailfish",
+        30
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Sailfish",
+        65,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 462
+    },
+    {
+      "args": [
+        "Sailfish",
+        65,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 632
+    },
+    {
+      "args": [
+        "Sailfish",
+        65
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Sailfish",
+        100,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 561
+    },
+    {
+      "args": [
+        "Sailfish",
+        100,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 769
+    },
+    {
+      "args": [
+        "Sailfish",
+        100
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Hammerhead",
+        80,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 393
+    },
+    {
+      "args": [
+        "Hammerhead",
+        80,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 538
+    },
+    {
+      "args": [
+        "Hammerhead",
+        80
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Hammerhead",
+        165,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 495
+    },
+    {
+      "args": [
+        "Hammerhead",
+        165,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 678
+    },
+    {
+      "args": [
+        "Hammerhead",
+        165
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Hammerhead",
+        250,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 597
+    },
+    {
+      "args": [
+        "Hammerhead",
+        250,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 817
+    },
+    {
+      "args": [
+        "Hammerhead",
+        250
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "ThornShark",
+        60,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 381
+    },
+    {
+      "args": [
+        "ThornShark",
+        60,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 523
+    },
+    {
+      "args": [
+        "ThornShark",
+        60
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "ThornShark",
+        140,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 495
+    },
+    {
+      "args": [
+        "ThornShark",
+        140,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 678
+    },
+    {
+      "args": [
+        "ThornShark",
+        140
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "ThornShark",
+        220,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 608
+    },
+    {
+      "args": [
+        "ThornShark",
+        220,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 833
+    },
+    {
+      "args": [
+        "ThornShark",
+        220
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "GreatWhite",
+        300,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 925
+    },
+    {
+      "args": [
+        "GreatWhite",
+        300,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 1268
+    },
+    {
+      "args": [
+        "GreatWhite",
+        300
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "GreatWhite",
+        700,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 1200
+    },
+    {
+      "args": [
+        "GreatWhite",
+        700,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 1644
+    },
+    {
+      "args": [
+        "GreatWhite",
+        700
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "GreatWhite",
+        1100,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 1474
+    },
+    {
+      "args": [
+        "GreatWhite",
+        1100,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 2019
+    },
+    {
+      "args": [
+        "GreatWhite",
+        1100
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "GiantSquid",
+        150,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 1004
+    },
+    {
+      "args": [
+        "GiantSquid",
+        150,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 1375
+    },
+    {
+      "args": [
+        "GiantSquid",
+        150
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "GiantSquid",
+        325,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 1280
+    },
+    {
+      "args": [
+        "GiantSquid",
+        325,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 1753
+    },
+    {
+      "args": [
+        "GiantSquid",
+        325
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "GiantSquid",
+        500,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 1555
+    },
+    {
+      "args": [
+        "GiantSquid",
+        500,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 2131
+    },
+    {
+      "args": [
+        "GiantSquid",
+        500
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "EmberCarp",
+        200,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 995
+    },
+    {
+      "args": [
+        "EmberCarp",
+        200,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 1363
+    },
+    {
+      "args": [
+        "EmberCarp",
+        200
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "EmberCarp",
+        450,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 1280
+    },
+    {
+      "args": [
+        "EmberCarp",
+        450,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 1753
+    },
+    {
+      "args": [
+        "EmberCarp",
+        450
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "EmberCarp",
+        700,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 1564
+    },
+    {
+      "args": [
+        "EmberCarp",
+        700,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 2143
+    },
+    {
+      "args": [
+        "EmberCarp",
+        700
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "InkLantern",
+        250,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 928
+    },
+    {
+      "args": [
+        "InkLantern",
+        250,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 1272
+    },
+    {
+      "args": [
+        "InkLantern",
+        250
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "InkLantern",
+        575,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 1200
+    },
+    {
+      "args": [
+        "InkLantern",
+        575,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 1644
+    },
+    {
+      "args": [
+        "InkLantern",
+        575
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "InkLantern",
+        900,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 1471
+    },
+    {
+      "args": [
+        "InkLantern",
+        900,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 2015
+    },
+    {
+      "args": [
+        "InkLantern",
+        900
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "SeaSerpent",
+        400,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 2336
+    },
+    {
+      "args": [
+        "SeaSerpent",
+        400,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 3200
+    },
+    {
+      "args": [
+        "SeaSerpent",
+        400
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "SeaSerpent",
+        950,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 3040
+    },
+    {
+      "args": [
+        "SeaSerpent",
+        950,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 4164
+    },
+    {
+      "args": [
+        "SeaSerpent",
+        950
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "SeaSerpent",
+        1500,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 3744
+    },
+    {
+      "args": [
+        "SeaSerpent",
+        1500,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 5129
+    },
+    {
+      "args": [
+        "SeaSerpent",
+        1500
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "MoonFish",
+        200,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 2407
+    },
+    {
+      "args": [
+        "MoonFish",
+        200,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 3298
+    },
+    {
+      "args": [
+        "MoonFish",
+        200
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "MoonFish",
+        550,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 3230
+    },
+    {
+      "args": [
+        "MoonFish",
+        550,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 4425
+    },
+    {
+      "args": [
+        "MoonFish",
+        550
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "MoonFish",
+        900,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 4052
+    },
+    {
+      "args": [
+        "MoonFish",
+        900,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 5551
+    },
+    {
+      "args": [
+        "MoonFish",
+        900
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "CrimsonBlade",
+        300,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 2454
+    },
+    {
+      "args": [
+        "CrimsonBlade",
+        300,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 3363
+    },
+    {
+      "args": [
+        "CrimsonBlade",
+        300
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "CrimsonBlade",
+        750,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 3230
+    },
+    {
+      "args": [
+        "CrimsonBlade",
+        750,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 4425
+    },
+    {
+      "args": [
+        "CrimsonBlade",
+        750
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "CrimsonBlade",
+        1200,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 4005
+    },
+    {
+      "args": [
+        "CrimsonBlade",
+        1200,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 5487
+    },
+    {
+      "args": [
+        "CrimsonBlade",
+        1200
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Coelacanth",
+        50,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 5943
+    },
+    {
+      "args": [
+        "Coelacanth",
+        50,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 8142
+    },
+    {
+      "args": [
+        "Coelacanth",
+        50
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Coelacanth",
+        125,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 7820
+    },
+    {
+      "args": [
+        "Coelacanth",
+        125,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 10713
+    },
+    {
+      "args": [
+        "Coelacanth",
+        125
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Coelacanth",
+        200,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 9696
+    },
+    {
+      "args": [
+        "Coelacanth",
+        200,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 13284
+    },
+    {
+      "args": [
+        "Coelacanth",
+        200
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Megalodon",
+        3000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 6624
+    },
+    {
+      "args": [
+        "Megalodon",
+        3000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 9074
+    },
+    {
+      "args": [
+        "Megalodon",
+        3000
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "Megalodon",
+        6000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 8280
+    },
+    {
+      "args": [
+        "Megalodon",
+        6000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 11343
+    },
+    {
+      "args": [
+        "Megalodon",
+        6000
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "Megalodon",
+        9000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 9936
+    },
+    {
+      "args": [
+        "Megalodon",
+        9000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 13612
+    },
+    {
+      "args": [
+        "Megalodon",
+        9000
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "BoneBeak",
+        1500,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 6292
+    },
+    {
+      "args": [
+        "BoneBeak",
+        1500,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 8621
+    },
+    {
+      "args": [
+        "BoneBeak",
+        1500
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "BoneBeak",
+        3750,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 8280
+    },
+    {
+      "args": [
+        "BoneBeak",
+        3750,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 11343
+    },
+    {
+      "args": [
+        "BoneBeak",
+        3750
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "BoneBeak",
+        6000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 10267
+    },
+    {
+      "args": [
+        "BoneBeak",
+        6000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 14066
+    },
+    {
+      "args": [
+        "BoneBeak",
+        6000
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "DragonCarp",
+        100,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 14142
+    },
+    {
+      "args": [
+        "DragonCarp",
+        100,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 19375
+    },
+    {
+      "args": [
+        "DragonCarp",
+        100
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "DragonCarp",
+        350,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 19800
+    },
+    {
+      "args": [
+        "DragonCarp",
+        350,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 27126
+    },
+    {
+      "args": [
+        "DragonCarp",
+        350
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "DragonCarp",
+        600,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 25457
+    },
+    {
+      "args": [
+        "DragonCarp",
+        600,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 34876
+    },
+    {
+      "args": [
+        "DragonCarp",
+        600
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "WhaleGod",
+        5000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 16720
+    },
+    {
+      "args": [
+        "WhaleGod",
+        5000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 22906
+    },
+    {
+      "args": [
+        "WhaleGod",
+        5000
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "WhaleGod",
+        10000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 20900
+    },
+    {
+      "args": [
+        "WhaleGod",
+        10000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 28633
+    },
+    {
+      "args": [
+        "WhaleGod",
+        10000
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "WhaleGod",
+        15000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 25080
+    },
+    {
+      "args": [
+        "WhaleGod",
+        15000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 34359
+    },
+    {
+      "args": [
+        "WhaleGod",
+        15000
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "StoneMaw",
+        2000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 15580
+    },
+    {
+      "args": [
+        "StoneMaw",
+        2000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 21344
+    },
+    {
+      "args": [
+        "StoneMaw",
+        2000
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "StoneMaw",
+        5500,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 20900
+    },
+    {
+      "args": [
+        "StoneMaw",
+        5500,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 28633
+    },
+    {
+      "args": [
+        "StoneMaw",
+        5500
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "StoneMaw",
+        9000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 26220
+    },
+    {
+      "args": [
+        "StoneMaw",
+        9000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 35921
+    },
+    {
+      "args": [
+        "StoneMaw",
+        9000
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "SeaDragonKing",
+        2000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 40280
+    },
+    {
+      "args": [
+        "SeaDragonKing",
+        2000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 55183
+    },
+    {
+      "args": [
+        "SeaDragonKing",
+        2000
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "SeaDragonKing",
+        5000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 53000
+    },
+    {
+      "args": [
+        "SeaDragonKing",
+        5000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 72610
+    },
+    {
+      "args": [
+        "SeaDragonKing",
+        5000
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "SeaDragonKing",
+        8000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 65720
+    },
+    {
+      "args": [
+        "SeaDragonKing",
+        8000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 90036
+    },
+    {
+      "args": [
+        "SeaDragonKing",
+        8000
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "StarWhale",
+        10000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 42400
+    },
+    {
+      "args": [
+        "StarWhale",
+        10000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 58088
+    },
+    {
+      "args": [
+        "StarWhale",
+        10000
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "StarWhale",
+        20000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 53000
+    },
+    {
+      "args": [
+        "StarWhale",
+        20000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 72610
+    },
+    {
+      "args": [
+        "StarWhale",
+        20000
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "StarWhale",
+        30000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 63600
+    },
+    {
+      "args": [
+        "StarWhale",
+        30000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 87132
+    },
+    {
+      "args": [
+        "StarWhale",
+        30000
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "SilverPrimal",
+        5000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 40280
+    },
+    {
+      "args": [
+        "SilverPrimal",
+        5000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 55183
+    },
+    {
+      "args": [
+        "SilverPrimal",
+        5000
+      ],
+      "fn": "gutYield",
+      "out": 1
+    },
+    {
+      "args": [
+        "SilverPrimal",
+        12500,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 53000
+    },
+    {
+      "args": [
+        "SilverPrimal",
+        12500,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 72610
+    },
+    {
+      "args": [
+        "SilverPrimal",
+        12500
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        "SilverPrimal",
+        20000,
+        1
+      ],
+      "fn": "fishPrice",
+      "out": 65720
+    },
+    {
+      "args": [
+        "SilverPrimal",
+        20000,
+        1.37
+      ],
+      "fn": "fishPrice",
+      "out": 90036
+    },
+    {
+      "args": [
+        "SilverPrimal",
+        20000
+      ],
+      "fn": "gutYield",
+      "out": 2
+    },
+    {
+      "args": [
+        0
+      ],
+      "fn": "craftQualityChances",
+      "out": [
+        0.1,
+        0.02
+      ]
+    },
+    {
+      "args": [
+        0,
+        0.01
+      ],
+      "fn": "rollCraftQuality",
+      "out": 3
+    },
+    {
+      "args": [
+        0,
+        0.05
+      ],
+      "fn": "rollCraftQuality",
+      "out": 2
+    },
+    {
+      "args": [
+        0,
+        0.2
+      ],
+      "fn": "rollCraftQuality",
+      "out": 1
+    },
+    {
+      "args": [
+        0,
+        0.5
+      ],
+      "fn": "rollCraftQuality",
+      "out": 1
+    },
+    {
+      "args": [
+        15
+      ],
+      "fn": "craftQualityChances",
+      "out": [
+        0.11626506024096386,
+        0.02609756097560976
+      ]
+    },
+    {
+      "args": [
+        15,
+        0.01
+      ],
+      "fn": "rollCraftQuality",
+      "out": 3
+    },
+    {
+      "args": [
+        15,
+        0.05
+      ],
+      "fn": "rollCraftQuality",
+      "out": 2
+    },
+    {
+      "args": [
+        15,
+        0.2
+      ],
+      "fn": "rollCraftQuality",
+      "out": 1
+    },
+    {
+      "args": [
+        15,
+        0.5
+      ],
+      "fn": "rollCraftQuality",
+      "out": 1
+    },
+    {
+      "args": [
+        100
+      ],
+      "fn": "craftQualityChances",
+      "out": [
+        0.19,
+        0.055714285714285716
+      ]
+    },
+    {
+      "args": [
+        100,
+        0.01
+      ],
+      "fn": "rollCraftQuality",
+      "out": 3
+    },
+    {
+      "args": [
+        100,
+        0.05
+      ],
+      "fn": "rollCraftQuality",
+      "out": 3
+    },
+    {
+      "args": [
+        100,
+        0.2
+      ],
+      "fn": "rollCraftQuality",
+      "out": 2
+    },
+    {
+      "args": [
+        100,
+        0.5
+      ],
+      "fn": "rollCraftQuality",
+      "out": 1
+    },
+    {
+      "args": [
+        500
+      ],
+      "fn": "craftQualityChances",
+      "out": [
+        0.35,
+        0.13363636363636364
+      ]
+    },
+    {
+      "args": [
+        500,
+        0.01
+      ],
+      "fn": "rollCraftQuality",
+      "out": 3
+    },
+    {
+      "args": [
+        500,
+        0.05
+      ],
+      "fn": "rollCraftQuality",
+      "out": 3
+    },
+    {
+      "args": [
+        500,
+        0.2
+      ],
+      "fn": "rollCraftQuality",
+      "out": 2
+    },
+    {
+      "args": [
+        500,
+        0.5
+      ],
+      "fn": "rollCraftQuality",
+      "out": 1
+    },
+    {
+      "args": [
+        1,
+        1
+      ],
+      "fn": "reelDifficulty",
+      "out": 1
+    },
+    {
+      "args": [
+        1,
+        4
+      ],
+      "fn": "reelDifficulty",
+      "out": 1
+    },
+    {
+      "args": [
+        1,
+        10
+      ],
+      "fn": "reelDifficulty",
+      "out": 1
+    },
+    {
+      "args": [
+        2,
+        1
+      ],
+      "fn": "reelDifficulty",
+      "out": 2.5
+    },
+    {
+      "args": [
+        2,
+        4
+      ],
+      "fn": "reelDifficulty",
+      "out": 2
+    },
+    {
+      "args": [
+        2,
+        10
+      ],
+      "fn": "reelDifficulty",
+      "out": 2
+    },
+    {
+      "args": [
+        3,
+        1
+      ],
+      "fn": "reelDifficulty",
+      "out": 4
+    },
+    {
+      "args": [
+        3,
+        4
+      ],
+      "fn": "reelDifficulty",
+      "out": 3
+    },
+    {
+      "args": [
+        3,
+        10
+      ],
+      "fn": "reelDifficulty",
+      "out": 3
+    },
+    {
+      "args": [
+        4,
+        1
+      ],
+      "fn": "reelDifficulty",
+      "out": 5.5
+    },
+    {
+      "args": [
+        4,
+        4
+      ],
+      "fn": "reelDifficulty",
+      "out": 4
+    },
+    {
+      "args": [
+        4,
+        10
+      ],
+      "fn": "reelDifficulty",
+      "out": 4
+    },
+    {
+      "args": [
+        5,
+        1
+      ],
+      "fn": "reelDifficulty",
+      "out": 7
+    },
+    {
+      "args": [
+        5,
+        4
+      ],
+      "fn": "reelDifficulty",
+      "out": 5.5
+    },
+    {
+      "args": [
+        5,
+        10
+      ],
+      "fn": "reelDifficulty",
+      "out": 5
+    },
+    {
+      "args": [
+        6,
+        1
+      ],
+      "fn": "reelDifficulty",
+      "out": 8.5
+    },
+    {
+      "args": [
+        6,
+        4
+      ],
+      "fn": "reelDifficulty",
+      "out": 7
+    },
+    {
+      "args": [
+        6,
+        10
+      ],
+      "fn": "reelDifficulty",
+      "out": 6
+    },
+    {
+      "args": [
+        7,
+        1
+      ],
+      "fn": "reelDifficulty",
+      "out": 10
+    },
+    {
+      "args": [
+        7,
+        4
+      ],
+      "fn": "reelDifficulty",
+      "out": 8.5
+    },
+    {
+      "args": [
+        7,
+        10
+      ],
+      "fn": "reelDifficulty",
+      "out": 7
+    },
+    {
+      "args": [
+        8,
+        1
+      ],
+      "fn": "reelDifficulty",
+      "out": 11.5
+    },
+    {
+      "args": [
+        8,
+        4
+      ],
+      "fn": "reelDifficulty",
+      "out": 10
+    },
+    {
+      "args": [
+        8,
+        10
+      ],
+      "fn": "reelDifficulty",
+      "out": 8
+    },
+    {
+      "args": [
+        9,
+        1
+      ],
+      "fn": "reelDifficulty",
+      "out": 13
+    },
+    {
+      "args": [
+        9,
+        4
+      ],
+      "fn": "reelDifficulty",
+      "out": 11.5
+    },
+    {
+      "args": [
+        9,
+        10
+      ],
+      "fn": "reelDifficulty",
+      "out": 9
+    },
+    {
+      "args": [
+        10,
+        1
+      ],
+      "fn": "reelDifficulty",
+      "out": 14.5
+    },
+    {
+      "args": [
+        10,
+        4
+      ],
+      "fn": "reelDifficulty",
+      "out": 13
+    },
+    {
+      "args": [
+        10,
+        10
+      ],
+      "fn": "reelDifficulty",
+      "out": 10
+    },
+    {
+      "args": [
+        0,
+        0
+      ],
+      "fn": "biteTime",
+      "out": 4
+    },
+    {
+      "args": [
+        0,
+        0.5
+      ],
+      "fn": "biteTime",
+      "out": 7.5
+    },
+    {
+      "args": [
+        0,
+        0.99
+      ],
+      "fn": "biteTime",
+      "out": 10.93
+    },
+    {
+      "args": [
+        0.3,
+        0
+      ],
+      "fn": "biteTime",
+      "out": 2.8
+    },
+    {
+      "args": [
+        0.3,
+        0.5
+      ],
+      "fn": "biteTime",
+      "out": 5.25
+    },
+    {
+      "args": [
+        0.3,
+        0.99
+      ],
+      "fn": "biteTime",
+      "out": 7.650999999999999
+    },
+    {
+      "args": [
+        0.7,
+        0
+      ],
+      "fn": "biteTime",
+      "out": 1.2000000000000002
+    },
+    {
+      "args": [
+        0.7,
+        0.5
+      ],
+      "fn": "biteTime",
+      "out": 2.2500000000000004
+    },
+    {
+      "args": [
+        0.7,
+        0.99
+      ],
+      "fn": "biteTime",
+      "out": 3.2790000000000004
+    },
+    {
+      "args": [
+        1,
+        0
+      ],
+      "fn": "biteTime",
+      "out": 1.2000000000000002
+    },
+    {
+      "args": [
+        1,
+        0.5
+      ],
+      "fn": "biteTime",
+      "out": 2.2500000000000004
+    },
+    {
+      "args": [
+        1,
+        0.99
+      ],
+      "fn": "biteTime",
+      "out": 3.2790000000000004
+    },
+    {
+      "args": [
+        0
+      ],
+      "fn": "trainingCost",
+      "out": 300
+    },
+    {
+      "args": [
+        1
+      ],
+      "fn": "trainingCost",
+      "out": 300
+    },
+    {
+      "args": [
+        2
+      ],
+      "fn": "trainingCost",
+      "out": 1119
+    },
+    {
+      "args": [
+        10
+      ],
+      "fn": "trainingCost",
+      "out": 23829
+    },
+    {
+      "args": [
+        50
+      ],
+      "fn": "trainingCost",
+      "out": 507182
+    },
+    {
+      "args": [
+        100
+      ],
+      "fn": "trainingCost",
+      "out": 1892872
+    },
+    {
+      "args": [
+        0
+      ],
+      "fn": "dayIndex",
+      "out": 0
+    },
+    {
+      "args": [
+        0
+      ],
+      "fn": "secondsUntilReset",
+      "out": 61200
+    },
+    {
+      "args": [
+        1700000000
+      ],
+      "fn": "dayIndex",
+      "out": 19676
+    },
+    {
+      "args": [
+        1700000000
+      ],
+      "fn": "secondsUntilReset",
+      "out": 67600
+    },
+    {
+      "args": [
+        1765432100
+      ],
+      "fn": "dayIndex",
+      "out": 20433
+    },
+    {
+      "args": [
+        1765432100
+      ],
+      "fn": "secondsUntilReset",
+      "out": 40300
+    },
+    {
+      "args": [
+        1765497599
+      ],
+      "fn": "dayIndex",
+      "out": 20434
+    },
+    {
+      "args": [
+        1765497599
+      ],
+      "fn": "secondsUntilReset",
+      "out": 61201
+    },
+    {
+      "args": [
+        1765497600
+      ],
+      "fn": "dayIndex",
+      "out": 20434
+    },
+    {
+      "args": [
+        1765497600
+      ],
+      "fn": "secondsUntilReset",
+      "out": 61200
+    },
+    {
+      "args": [
+        false
+      ],
+      "fn": "trainingDailyLimit",
+      "out": 1
+    },
+    {
+      "args": [
+        true
+      ],
+      "fn": "trainingDailyLimit",
+      "out": 2
+    },
+    {
+      "args": [
+        0
+      ],
+      "fn": "essenceCost",
+      "out": 20
+    },
+    {
+      "args": [
+        1
+      ],
+      "fn": "essenceCost",
+      "out": 23
+    },
+    {
+      "args": [
+        10
+      ],
+      "fn": "essenceCost",
+      "out": 50
+    },
+    {
+      "args": [
+        39
+      ],
+      "fn": "essenceCost",
+      "out": 137
+    },
+    {
+      "args": [
+        "RodStrike",
+        1
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 100
+    },
+    {
+      "args": [
+        "RodStrike",
+        1
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "RodStrike",
+        2
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 984
+    },
+    {
+      "args": [
+        "RodStrike",
+        2
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "RodStrike",
+        9
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 140928
+    },
+    {
+      "args": [
+        "RodStrike",
+        9
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "RodStrike",
+        10
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 199526
+    },
+    {
+      "args": [
+        "RodStrike",
+        10
+      ],
+      "fn": "formFor",
+      "out": 2
+    },
+    {
+      "args": [
+        "RodStrike",
+        19
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 1659154
+    },
+    {
+      "args": [
+        "RodStrike",
+        19
+      ],
+      "fn": "formFor",
+      "out": 2
+    },
+    {
+      "args": [
+        "RodStrike",
+        20
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 1965164
+    },
+    {
+      "args": [
+        "RodStrike",
+        20
+      ],
+      "fn": "formFor",
+      "out": 3
+    },
+    {
+      "args": [
+        "RodStrike",
+        7,
+        1,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 47.36
+    },
+    {
+      "args": [
+        "RodStrike",
+        7,
+        1,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 71.03999999999999
+    },
+    {
+      "args": [
+        137.5,
+        1
+      ],
+      "fn": "damageTaken",
+      "out": 135
+    },
+    {
+      "args": [
+        "RodStrike",
+        7,
+        2,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 207.2
+    },
+    {
+      "args": [
+        "RodStrike",
+        7,
+        2,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 310.79999999999995
+    },
+    {
+      "args": [
+        137.5,
+        2
+      ],
+      "fn": "damageTaken",
+      "out": 125
+    },
+    {
+      "args": [
+        "RodStrike",
+        7,
+        3,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 1687.2
+    },
+    {
+      "args": [
+        "RodStrike",
+        7,
+        3,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 2530.8
+    },
+    {
+      "args": [
+        137.5,
+        3
+      ],
+      "fn": "damageTaken",
+      "out": 75
+    },
+    {
+      "args": [
+        "RodStrike",
+        7,
+        4,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 1425.24
+    },
+    {
+      "args": [
+        "RodStrike",
+        7,
+        4,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 2137.86
+    },
+    {
+      "args": [
+        137.5,
+        4
+      ],
+      "fn": "damageTaken",
+      "out": 137
+    },
+    {
+      "args": [
+        "Harpoon",
+        1
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 300
+    },
+    {
+      "args": [
+        "Harpoon",
+        1
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "Harpoon",
+        2
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 2954
+    },
+    {
+      "args": [
+        "Harpoon",
+        2
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "Harpoon",
+        9
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 422786
+    },
+    {
+      "args": [
+        "Harpoon",
+        9
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "Harpoon",
+        10
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 598578
+    },
+    {
+      "args": [
+        "Harpoon",
+        10
+      ],
+      "fn": "formFor",
+      "out": 2
+    },
+    {
+      "args": [
+        "Harpoon",
+        19
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 4977464
+    },
+    {
+      "args": [
+        "Harpoon",
+        19
+      ],
+      "fn": "formFor",
+      "out": 2
+    },
+    {
+      "args": [
+        "Harpoon",
+        20
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 5895494
+    },
+    {
+      "args": [
+        "Harpoon",
+        20
+      ],
+      "fn": "formFor",
+      "out": 3
+    },
+    {
+      "args": [
+        "Harpoon",
+        7,
+        1,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 113.664
+    },
+    {
+      "args": [
+        "Harpoon",
+        7,
+        1,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 170.496
+    },
+    {
+      "args": [
+        137.5,
+        1
+      ],
+      "fn": "damageTaken",
+      "out": 135
+    },
+    {
+      "args": [
+        "Harpoon",
+        7,
+        2,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 497.28
+    },
+    {
+      "args": [
+        "Harpoon",
+        7,
+        2,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 745.92
+    },
+    {
+      "args": [
+        137.5,
+        2
+      ],
+      "fn": "damageTaken",
+      "out": 125
+    },
+    {
+      "args": [
+        "Harpoon",
+        7,
+        3,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 4049.2799999999997
+    },
+    {
+      "args": [
+        "Harpoon",
+        7,
+        3,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 6073.92
+    },
+    {
+      "args": [
+        137.5,
+        3
+      ],
+      "fn": "damageTaken",
+      "out": 75
+    },
+    {
+      "args": [
+        "Harpoon",
+        7,
+        4,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 3420.5759999999996
+    },
+    {
+      "args": [
+        "Harpoon",
+        7,
+        4,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 5130.864
+    },
+    {
+      "args": [
+        137.5,
+        4
+      ],
+      "fn": "damageTaken",
+      "out": 137
+    },
+    {
+      "args": [
+        "ShockNet",
+        1
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 500
+    },
+    {
+      "args": [
+        "ShockNet",
+        1
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "ShockNet",
+        2
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 4924
+    },
+    {
+      "args": [
+        "ShockNet",
+        2
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "ShockNet",
+        9
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 704644
+    },
+    {
+      "args": [
+        "ShockNet",
+        9
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "ShockNet",
+        10
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 997631
+    },
+    {
+      "args": [
+        "ShockNet",
+        10
+      ],
+      "fn": "formFor",
+      "out": 2
+    },
+    {
+      "args": [
+        "ShockNet",
+        19
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 8295773
+    },
+    {
+      "args": [
+        "ShockNet",
+        19
+      ],
+      "fn": "formFor",
+      "out": 2
+    },
+    {
+      "args": [
+        "ShockNet",
+        20
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 9825824
+    },
+    {
+      "args": [
+        "ShockNet",
+        20
+      ],
+      "fn": "formFor",
+      "out": 3
+    },
+    {
+      "args": [
+        "ShockNet",
+        7,
+        1,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 61.568
+    },
+    {
+      "args": [
+        "ShockNet",
+        7,
+        1,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 92.352
+    },
+    {
+      "args": [
+        137.5,
+        1
+      ],
+      "fn": "damageTaken",
+      "out": 135
+    },
+    {
+      "args": [
+        "ShockNet",
+        7,
+        2,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 269.36
+    },
+    {
+      "args": [
+        "ShockNet",
+        7,
+        2,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 404.04
+    },
+    {
+      "args": [
+        137.5,
+        2
+      ],
+      "fn": "damageTaken",
+      "out": 125
+    },
+    {
+      "args": [
+        "ShockNet",
+        7,
+        3,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 2193.36
+    },
+    {
+      "args": [
+        "ShockNet",
+        7,
+        3,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 3290.04
+    },
+    {
+      "args": [
+        137.5,
+        3
+      ],
+      "fn": "damageTaken",
+      "out": 75
+    },
+    {
+      "args": [
+        "ShockNet",
+        7,
+        4,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 1852.8120000000001
+    },
+    {
+      "args": [
+        "ShockNet",
+        7,
+        4,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 2779.2180000000003
+    },
+    {
+      "args": [
+        137.5,
+        4
+      ],
+      "fn": "damageTaken",
+      "out": 137
+    },
+    {
+      "args": [
+        "SecondWind",
+        1
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 700
+    },
+    {
+      "args": [
+        "SecondWind",
+        1
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "SecondWind",
+        2
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 6894
+    },
+    {
+      "args": [
+        "SecondWind",
+        2
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "SecondWind",
+        9
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 986502
+    },
+    {
+      "args": [
+        "SecondWind",
+        9
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "SecondWind",
+        10
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 1396683
+    },
+    {
+      "args": [
+        "SecondWind",
+        10
+      ],
+      "fn": "formFor",
+      "out": 2
+    },
+    {
+      "args": [
+        "SecondWind",
+        19
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 11614082
+    },
+    {
+      "args": [
+        "SecondWind",
+        19
+      ],
+      "fn": "formFor",
+      "out": 2
+    },
+    {
+      "args": [
+        "SecondWind",
+        20
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 13756153
+    },
+    {
+      "args": [
+        "SecondWind",
+        20
+      ],
+      "fn": "formFor",
+      "out": 3
+    },
+    {
+      "args": [
+        "SecondWind",
+        7,
+        1,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 47.36
+    },
+    {
+      "args": [
+        "SecondWind",
+        7,
+        1,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 71.03999999999999
+    },
+    {
+      "args": [
+        137.5,
+        1
+      ],
+      "fn": "damageTaken",
+      "out": 135
+    },
+    {
+      "args": [
+        "SecondWind",
+        7,
+        2,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 207.2
+    },
+    {
+      "args": [
+        "SecondWind",
+        7,
+        2,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 310.79999999999995
+    },
+    {
+      "args": [
+        137.5,
+        2
+      ],
+      "fn": "damageTaken",
+      "out": 125
+    },
+    {
+      "args": [
+        "SecondWind",
+        7,
+        3,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 1687.2
+    },
+    {
+      "args": [
+        "SecondWind",
+        7,
+        3,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 2530.8
+    },
+    {
+      "args": [
+        137.5,
+        3
+      ],
+      "fn": "damageTaken",
+      "out": 75
+    },
+    {
+      "args": [
+        "SecondWind",
+        7,
+        4,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 1425.24
+    },
+    {
+      "args": [
+        "SecondWind",
+        7,
+        4,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 2137.86
+    },
+    {
+      "args": [
+        137.5,
+        4
+      ],
+      "fn": "damageTaken",
+      "out": 137
+    },
+    {
+      "args": [
+        "SeaFury",
+        1
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 1000
+    },
+    {
+      "args": [
+        "SeaFury",
+        1
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "SeaFury",
+        2
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 9849
+    },
+    {
+      "args": [
+        "SeaFury",
+        2
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "SeaFury",
+        9
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 1409289
+    },
+    {
+      "args": [
+        "SeaFury",
+        9
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "SeaFury",
+        10
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 1995262
+    },
+    {
+      "args": [
+        "SeaFury",
+        10
+      ],
+      "fn": "formFor",
+      "out": 2
+    },
+    {
+      "args": [
+        "SeaFury",
+        19
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 16591547
+    },
+    {
+      "args": [
+        "SeaFury",
+        19
+      ],
+      "fn": "formFor",
+      "out": 2
+    },
+    {
+      "args": [
+        "SeaFury",
+        20
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 19651648
+    },
+    {
+      "args": [
+        "SeaFury",
+        20
+      ],
+      "fn": "formFor",
+      "out": 3
+    },
+    {
+      "args": [
+        "SeaFury",
+        7,
+        1,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 47.36
+    },
+    {
+      "args": [
+        "SeaFury",
+        7,
+        1,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 71.03999999999999
+    },
+    {
+      "args": [
+        137.5,
+        1
+      ],
+      "fn": "damageTaken",
+      "out": 135
+    },
+    {
+      "args": [
+        "SeaFury",
+        7,
+        2,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 207.2
+    },
+    {
+      "args": [
+        "SeaFury",
+        7,
+        2,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 310.79999999999995
+    },
+    {
+      "args": [
+        137.5,
+        2
+      ],
+      "fn": "damageTaken",
+      "out": 125
+    },
+    {
+      "args": [
+        "SeaFury",
+        7,
+        3,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 1687.2
+    },
+    {
+      "args": [
+        "SeaFury",
+        7,
+        3,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 2530.8
+    },
+    {
+      "args": [
+        137.5,
+        3
+      ],
+      "fn": "damageTaken",
+      "out": 75
+    },
+    {
+      "args": [
+        "SeaFury",
+        7,
+        4,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 1425.24
+    },
+    {
+      "args": [
+        "SeaFury",
+        7,
+        4,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 2137.86
+    },
+    {
+      "args": [
+        137.5,
+        4
+      ],
+      "fn": "damageTaken",
+      "out": 137
+    },
+    {
+      "args": [
+        "Whirlpool",
+        1
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 1500
+    },
+    {
+      "args": [
+        "Whirlpool",
+        1
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "Whirlpool",
+        2
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 14773
+    },
+    {
+      "args": [
+        "Whirlpool",
+        2
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "Whirlpool",
+        9
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 2113934
+    },
+    {
+      "args": [
+        "Whirlpool",
+        9
+      ],
+      "fn": "formFor",
+      "out": 1
+    },
+    {
+      "args": [
+        "Whirlpool",
+        10
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 2992893
+    },
+    {
+      "args": [
+        "Whirlpool",
+        10
+      ],
+      "fn": "formFor",
+      "out": 2
+    },
+    {
+      "args": [
+        "Whirlpool",
+        19
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 24887320
+    },
+    {
+      "args": [
+        "Whirlpool",
+        19
+      ],
+      "fn": "formFor",
+      "out": 2
+    },
+    {
+      "args": [
+        "Whirlpool",
+        20
+      ],
+      "fn": "skillUpgradeCost",
+      "out": 29477472
+    },
+    {
+      "args": [
+        "Whirlpool",
+        20
+      ],
+      "fn": "formFor",
+      "out": 3
+    },
+    {
+      "args": [
+        "Whirlpool",
+        7,
+        1,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 284.15999999999997
+    },
+    {
+      "args": [
+        "Whirlpool",
+        7,
+        1,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 426.23999999999995
+    },
+    {
+      "args": [
+        137.5,
+        1
+      ],
+      "fn": "damageTaken",
+      "out": 135
+    },
+    {
+      "args": [
+        "Whirlpool",
+        7,
+        2,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 1243.2
+    },
+    {
+      "args": [
+        "Whirlpool",
+        7,
+        2,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 1864.8000000000002
+    },
+    {
+      "args": [
+        137.5,
+        2
+      ],
+      "fn": "damageTaken",
+      "out": 125
+    },
+    {
+      "args": [
+        "Whirlpool",
+        7,
+        3,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 10123.2
+    },
+    {
+      "args": [
+        "Whirlpool",
+        7,
+        3,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 15184.800000000001
+    },
+    {
+      "args": [
+        137.5,
+        3
+      ],
+      "fn": "damageTaken",
+      "out": 75
+    },
+    {
+      "args": [
+        "Whirlpool",
+        7,
+        4,
+        false
+      ],
+      "fn": "skillDamage",
+      "out": 8551.44
+    },
+    {
+      "args": [
+        "Whirlpool",
+        7,
+        4,
+        true
+      ],
+      "fn": "skillDamage",
+      "out": 12827.16
+    },
+    {
+      "args": [
+        137.5,
+        4
+      ],
+      "fn": "damageTaken",
+      "out": 137
+    },
+    {
+      "args": [
+        0
+      ],
+      "fn": "skillLevelMultiplier",
+      "out": 1
+    },
+    {
+      "args": [
+        1
+      ],
+      "fn": "skillLevelMultiplier",
+      "out": 1
+    },
+    {
+      "args": [
+        5
+      ],
+      "fn": "skillLevelMultiplier",
+      "out": 1.32
+    },
+    {
+      "args": [
+        20
+      ],
+      "fn": "skillLevelMultiplier",
+      "out": 2.52
+    },
+    {
+      "args": [
+        1,
+        0
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        1,
+        0.3
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        1,
+        0.6
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        1,
+        0.95
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        2,
+        0
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        2,
+        0.3
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        2,
+        0.6
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        2,
+        0.95
+      ],
+      "fn": "pickAttack",
+      "out": "BubbleBomb"
+    },
+    {
+      "args": [
+        3,
+        0
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        3,
+        0.3
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        3,
+        0.6
+      ],
+      "fn": "pickAttack",
+      "out": "BubbleBomb"
+    },
+    {
+      "args": [
+        3,
+        0.95
+      ],
+      "fn": "pickAttack",
+      "out": "Tsunami"
+    },
+    {
+      "args": [
+        4,
+        0
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        4,
+        0.3
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        4,
+        0.6
+      ],
+      "fn": "pickAttack",
+      "out": "BubbleBomb"
+    },
+    {
+      "args": [
+        4,
+        0.95
+      ],
+      "fn": "pickAttack",
+      "out": "Tsunami"
+    },
+    {
+      "args": [
+        5,
+        0
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        5,
+        0.3
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        5,
+        0.6
+      ],
+      "fn": "pickAttack",
+      "out": "BubbleBomb"
+    },
+    {
+      "args": [
+        5,
+        0.95
+      ],
+      "fn": "pickAttack",
+      "out": "Tsunami"
+    },
+    {
+      "args": [
+        6,
+        0
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        6,
+        0.3
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        6,
+        0.6
+      ],
+      "fn": "pickAttack",
+      "out": "VenomSpike"
+    },
+    {
+      "args": [
+        6,
+        0.95
+      ],
+      "fn": "pickAttack",
+      "out": "Tsunami"
+    },
+    {
+      "args": [
+        7,
+        0
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        7,
+        0.3
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        7,
+        0.6
+      ],
+      "fn": "pickAttack",
+      "out": "VenomSpike"
+    },
+    {
+      "args": [
+        7,
+        0.95
+      ],
+      "fn": "pickAttack",
+      "out": "AbyssRoar"
+    },
+    {
+      "args": [
+        8,
+        0
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        8,
+        0.3
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        8,
+        0.6
+      ],
+      "fn": "pickAttack",
+      "out": "VenomSpike"
+    },
+    {
+      "args": [
+        8,
+        0.95
+      ],
+      "fn": "pickAttack",
+      "out": "AbyssRoar"
+    },
+    {
+      "args": [
+        9,
+        0
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        9,
+        0.3
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        9,
+        0.6
+      ],
+      "fn": "pickAttack",
+      "out": "VenomSpike"
+    },
+    {
+      "args": [
+        9,
+        0.95
+      ],
+      "fn": "pickAttack",
+      "out": "AbyssRoar"
+    },
+    {
+      "args": [
+        10,
+        0
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        10,
+        0.3
+      ],
+      "fn": "pickAttack",
+      "out": "WaterJet"
+    },
+    {
+      "args": [
+        10,
+        0.6
+      ],
+      "fn": "pickAttack",
+      "out": "VenomSpike"
+    },
+    {
+      "args": [
+        10,
+        0.95
+      ],
+      "fn": "pickAttack",
+      "out": "AbyssRoar"
+    },
+    {
+      "args": [
+        1
+      ],
+      "fn": "makeBounty",
+      "out": {
+        "Chapter": "Bounty",
+        "Desc": "Hạ gục 3 con cá từ cấp 6 trở lên.",
+        "DescEn": "Defeat 3 fish of level 6 or higher.",
+        "Id": "Bounty",
+        "Objective": {
+          "Count": 3,
+          "MinLevel": 6,
+          "Type": "DefeatFish"
+        },
+        "Reward": {
+          "Coins": 50
+        },
+        "Title": "Truy Nã Cá Dữ",
+        "TitleEn": "Wanted: Fierce Fish"
+      }
+    },
+    {
+      "args": [
+        9
+      ],
+      "fn": "makeBounty",
+      "out": {
+        "Chapter": "Bounty",
+        "Desc": "Hạ gục 3 con cá từ cấp 6 trở lên.",
+        "DescEn": "Defeat 3 fish of level 6 or higher.",
+        "Id": "Bounty",
+        "Objective": {
+          "Count": 3,
+          "MinLevel": 6,
+          "Type": "DefeatFish"
+        },
+        "Reward": {
+          "Coins": 2609
+        },
+        "Title": "Truy Nã Cá Dữ",
+        "TitleEn": "Wanted: Fierce Fish"
+      }
+    },
+    {
+      "args": [
+        10
+      ],
+      "fn": "makeBounty",
+      "out": {
+        "Chapter": "Bounty",
+        "Desc": "Hạ gục 3 con cá từ cấp 7 trở lên.",
+        "DescEn": "Defeat 3 fish of level 7 or higher.",
+        "Id": "Bounty",
+        "Objective": {
+          "Count": 3,
+          "MinLevel": 7,
+          "Type": "DefeatFish"
+        },
+        "Reward": {
+          "Coins": 3154
+        },
+        "Title": "Truy Nã Cá Dữ",
+        "TitleEn": "Wanted: Fierce Fish"
+      }
+    },
+    {
+      "args": [
+        30
+      ],
+      "fn": "makeBounty",
+      "out": {
+        "Chapter": "Bounty",
+        "Desc": "Hạ gục 3 con cá từ cấp 27 trở lên.",
+        "DescEn": "Defeat 3 fish of level 27 or higher.",
+        "Id": "Bounty",
+        "Objective": {
+          "Count": 3,
+          "MinLevel": 27,
+          "Type": "DefeatFish"
+        },
+        "Reward": {
+          "Coins": 22792
+        },
+        "Title": "Truy Nã Cá Dữ",
+        "TitleEn": "Wanted: Fierce Fish"
+      }
+    },
+    {
+      "args": [
+        100
+      ],
+      "fn": "makeBounty",
+      "out": {
+        "Chapter": "Bounty",
+        "Desc": "Hạ gục 3 con cá từ cấp 97 trở lên.",
+        "DescEn": "Defeat 3 fish of level 97 or higher.",
+        "Id": "Bounty",
+        "Objective": {
+          "Count": 3,
+          "MinLevel": 97,
+          "Type": "DefeatFish"
+        },
+        "Reward": {
+          "Coins": 199053
+        },
+        "Title": "Truy Nã Cá Dữ",
+        "TitleEn": "Wanted: Fierce Fish"
+      }
+    },
+    {
+      "args": [
+        0
+      ],
+      "fn": "formatNumber",
+      "out": "0"
+    },
+    {
+      "args": [
+        7
+      ],
+      "fn": "formatNumber",
+      "out": "7"
+    },
+    {
+      "args": [
+        999
+      ],
+      "fn": "formatNumber",
+      "out": "999"
+    },
+    {
+      "args": [
+        1000
+      ],
+      "fn": "formatNumber",
+      "out": "1.000"
+    },
+    {
+      "args": [
+        1234567
+      ],
+      "fn": "formatNumber",
+      "out": "1,23Tr"
+    },
+    {
+      "args": [
+        12345678901
+      ],
+      "fn": "formatNumber",
+      "out": "12,35T"
+    },
+    {
+      "args": [
+        -4500
+      ],
+      "fn": "formatNumber",
+      "out": "-4.500"
+    },
+    {
+      "args": [
+        0.05,
+        "vi"
+      ],
+      "fn": "formatWeight",
+      "out": "50 g"
+    },
+    {
+      "args": [
+        0.05,
+        "en"
+      ],
+      "fn": "formatWeight",
+      "out": "50 g"
+    },
+    {
+      "args": [
+        0.4,
+        "vi"
+      ],
+      "fn": "formatWeight",
+      "out": "400 g"
+    },
+    {
+      "args": [
+        0.4,
+        "en"
+      ],
+      "fn": "formatWeight",
+      "out": "400 g"
+    },
+    {
+      "args": [
+        1,
+        "vi"
+      ],
+      "fn": "formatWeight",
+      "out": "1.00 kg"
+    },
+    {
+      "args": [
+        1,
+        "en"
+      ],
+      "fn": "formatWeight",
+      "out": "1.00 kg"
+    },
+    {
+      "args": [
+        12.345,
+        "vi"
+      ],
+      "fn": "formatWeight",
+      "out": "12.35 kg"
+    },
+    {
+      "args": [
+        12.345,
+        "en"
+      ],
+      "fn": "formatWeight",
+      "out": "12.35 kg"
+    },
+    {
+      "args": [
+        1500,
+        "vi"
+      ],
+      "fn": "formatWeight",
+      "out": "1.50 tấn"
+    },
+    {
+      "args": [
+        1500,
+        "en"
+      ],
+      "fn": "formatWeight",
+      "out": "1.50 t"
+    },
+    {
+      "args": [
+        {
+          "Count": 2,
+          "MinTier": 3,
+          "Type": "CatchFish"
+        },
+        0,
+        "FishCaught",
+        {
+          "Level": 10,
+          "Tier": 3
+        },
+        false
+      ],
+      "fn": "objectiveApply",
+      "out": 1
+    },
+    {
+      "args": [
+        {
+          "Count": 2,
+          "MinTier": 3,
+          "Type": "CatchFish"
+        },
+        1,
+        "FishCaught",
+        {
+          "Level": 10,
+          "Tier": 2
+        },
+        false
+      ],
+      "fn": "objectiveApply",
+      "out": false
+    },
+    {
+      "args": [
+        {
+          "Count": 5,
+          "MinLevel": 15,
+          "Type": "DefeatFish"
+        },
+        2,
+        "FishCaught",
+        {
+          "Level": 15,
+          "Tier": 3
+        },
+        true
+      ],
+      "fn": "objectiveApply",
+      "out": 3
+    },
+    {
+      "args": [
+        {
+          "Count": 5,
+          "MinLevel": 15,
+          "Type": "DefeatFish"
+        },
+        2,
+        "FishCaught",
+        {
+          "Level": 15,
+          "Tier": 3
+        },
+        false
+      ],
+      "fn": "objectiveApply",
+      "out": false
+    },
+    {
+      "args": [
+        {
+          "Level": 5,
+          "Type": "ReachLevel"
+        },
+        2,
+        "LevelChanged",
+        7
+      ],
+      "fn": "objectiveApply",
+      "out": 5
+    },
+    {
+      "args": [
+        {
+          "Count": 3000,
+          "Type": "EarnCoins"
+        },
+        2900,
+        "CoinsEarnedFromSales",
+        500
+      ],
+      "fn": "objectiveApply",
+      "out": 3000
+    },
+    {
+      "args": [
+        {
+          "Count": 1,
+          "ItemId": "Rod_2",
+          "Type": "Buy"
+        },
+        0,
+        "ItemBought",
+        "Rod_2",
+        1
+      ],
+      "fn": "objectiveApply",
+      "out": 1
+    },
+    {
+      "args": [
+        {
+          "Count": 1,
+          "ItemId": "Rod_2",
+          "Type": "Buy"
+        },
+        0,
+        "ItemBought",
+        "Hook_2",
+        1
+      ],
+      "fn": "objectiveApply",
+      "out": false
+    },
+    {
+      "args": [
+        {
+          "Count": 1,
+          "ItemId": "GroundBait_2",
+          "Type": "Craft"
+        },
+        0,
+        "ItemCrafted",
+        "GroundBait_2",
+        1
+      ],
+      "fn": "objectiveApply",
+      "out": 1
+    },
+    {
+      "args": [
+        {
+          "Count": 2,
+          "ItemId": "Waste",
+          "Type": "Gather"
+        },
+        0,
+        "ItemGathered",
+        "Waste",
+        3
+      ],
+      "fn": "objectiveApply",
+      "out": 2
+    },
+    {
+      "args": [
+        {
+          "Interaction": "Quest",
+          "Type": "Interact"
+        },
+        0,
+        "Interacted",
+        "Quest"
+      ],
+      "fn": "objectiveApply",
+      "out": 1
+    },
+    {
+      "args": [
+        {
+          "Count": 1,
+          "Type": "AllocateStat"
+        },
+        0,
+        "StatAllocated",
+        "STR",
+        3
+      ],
+      "fn": "objectiveApply",
+      "out": 1
+    },
+    {
+      "args": [
+        1,
+        1,
+        0.1,
+        75
+      ],
+      "fn": "makeParams",
+      "out": {
+        "MaxSeconds": 35,
+        "MaxSteps": 1050,
+        "ReelRate": 0.17,
+        "SlipRate": 0.046,
+        "StaminaDrain": 7.6,
+        "StaminaMax": 75,
+        "StaminaRegen": 10,
+        "StaminaThrashMult": 1.8,
+        "StartProgress": 0.2,
+        "TensionFall": 0.6,
+        "TensionRise": 0.378,
+        "ThrashDuration": 0.55,
+        "ThrashMax": 2.77,
+        "ThrashMin": 1.5999999999999999,
+        "ThrashRise": 0.927
+      }
+    },
+    {
+      "args": [
+        1,
+        1.4,
+        0.1,
+        75
+      ],
+      "fn": "makeParams",
+      "out": {
+        "MaxSeconds": 35,
+        "MaxSteps": 1050,
+        "ReelRate": 0.238,
+        "SlipRate": 0.046,
+        "StaminaDrain": 7.6,
+        "StaminaMax": 75,
+        "StaminaRegen": 10,
+        "StaminaThrashMult": 1.8,
+        "StartProgress": 0.2,
+        "TensionFall": 0.6,
+        "TensionRise": 0.378,
+        "ThrashDuration": 0.55,
+        "ThrashMax": 2.77,
+        "ThrashMin": 1.5999999999999999,
+        "ThrashRise": 0.927
+      }
+    },
+    {
+      "args": [
+        3,
+        1,
+        0.1,
+        75
+      ],
+      "fn": "makeParams",
+      "out": {
+        "MaxSeconds": 35,
+        "MaxSteps": 1050,
+        "ReelRate": 0.17,
+        "SlipRate": 0.058,
+        "StaminaDrain": 10.8,
+        "StaminaMax": 75,
+        "StaminaRegen": 10,
+        "StaminaThrashMult": 1.8,
+        "StartProgress": 0.2,
+        "TensionFall": 0.6,
+        "TensionRise": 0.378,
+        "ThrashDuration": 0.55,
+        "ThrashMax": 2.51,
+        "ThrashMin": 1.4,
+        "ThrashRise": 1.161
+      }
+    },
+    {
+      "args": [
+        3,
+        1.4,
+        0.1,
+        75
+      ],
+      "fn": "makeParams",
+      "out": {
+        "MaxSeconds": 35,
+        "MaxSteps": 1050,
+        "ReelRate": 0.238,
+        "SlipRate": 0.058,
+        "StaminaDrain": 10.8,
+        "StaminaMax": 75,
+        "StaminaRegen": 10,
+        "StaminaThrashMult": 1.8,
+        "StartProgress": 0.2,
+        "TensionFall": 0.6,
+        "TensionRise": 0.378,
+        "ThrashDuration": 0.55,
+        "ThrashMax": 2.51,
+        "ThrashMin": 1.4,
+        "ThrashRise": 1.161
+      }
+    },
+    {
+      "args": [
+        5.5,
+        1,
+        0.1,
+        75
+      ],
+      "fn": "makeParams",
+      "out": {
+        "MaxSeconds": 35,
+        "MaxSteps": 1050,
+        "ReelRate": 0.17,
+        "SlipRate": 0.07300000000000001,
+        "StaminaDrain": 14.8,
+        "StaminaMax": 75,
+        "StaminaRegen": 10,
+        "StaminaThrashMult": 1.8,
+        "StartProgress": 0.2,
+        "TensionFall": 0.6,
+        "TensionRise": 0.378,
+        "ThrashDuration": 0.55,
+        "ThrashMax": 2.1849999999999996,
+        "ThrashMin": 1.15,
+        "ThrashRise": 1.4535000000000002
+      }
+    },
+    {
+      "args": [
+        5.5,
+        1.4,
+        0.1,
+        75
+      ],
+      "fn": "makeParams",
+      "out": {
+        "MaxSeconds": 35,
+        "MaxSteps": 1050,
+        "ReelRate": 0.238,
+        "SlipRate": 0.07300000000000001,
+        "StaminaDrain": 14.8,
+        "StaminaMax": 75,
+        "StaminaRegen": 10,
+        "StaminaThrashMult": 1.8,
+        "StartProgress": 0.2,
+        "TensionFall": 0.6,
+        "TensionRise": 0.378,
+        "ThrashDuration": 0.55,
+        "ThrashMax": 2.1849999999999996,
+        "ThrashMin": 1.15,
+        "ThrashRise": 1.4535000000000002
+      }
+    },
+    {
+      "args": [
+        8,
+        1,
+        0.1,
+        75
+      ],
+      "fn": "makeParams",
+      "out": {
+        "MaxSeconds": 35,
+        "MaxSteps": 1050,
+        "ReelRate": 0.17,
+        "SlipRate": 0.088,
+        "StaminaDrain": 18.8,
+        "StaminaMax": 75,
+        "StaminaRegen": 10,
+        "StaminaThrashMult": 1.8,
+        "StartProgress": 0.2,
+        "TensionFall": 0.6,
+        "TensionRise": 0.378,
+        "ThrashDuration": 0.55,
+        "ThrashMax": 1.8599999999999999,
+        "ThrashMin": 0.8999999999999999,
+        "ThrashRise": 1.746
+      }
+    },
+    {
+      "args": [
+        8,
+        1.4,
+        0.1,
+        75
+      ],
+      "fn": "makeParams",
+      "out": {
+        "MaxSeconds": 35,
+        "MaxSteps": 1050,
+        "ReelRate": 0.238,
+        "SlipRate": 0.088,
+        "StaminaDrain": 18.8,
+        "StaminaMax": 75,
+        "StaminaRegen": 10,
+        "StaminaThrashMult": 1.8,
+        "StartProgress": 0.2,
+        "TensionFall": 0.6,
+        "TensionRise": 0.378,
+        "ThrashDuration": 0.55,
+        "ThrashMax": 1.8599999999999999,
+        "ThrashMin": 0.8999999999999999,
+        "ThrashRise": 1.746
+      }
+    },
+    {
+      "args": [
+        12,
+        1,
+        0.1,
+        75
+      ],
+      "fn": "makeParams",
+      "out": {
+        "MaxSeconds": 35,
+        "MaxSteps": 1050,
+        "ReelRate": 0.17,
+        "SlipRate": 0.11200000000000002,
+        "StaminaDrain": 25.200000000000003,
+        "StaminaMax": 75,
+        "StaminaRegen": 10,
+        "StaminaThrashMult": 1.8,
+        "StartProgress": 0.2,
+        "TensionFall": 0.6,
+        "TensionRise": 0.378,
+        "ThrashDuration": 0.55,
+        "ThrashMax": 1.3399999999999999,
+        "ThrashMin": 0.5,
+        "ThrashRise": 2.214
+      }
+    },
+    {
+      "args": [
+        12,
+        1.4,
+        0.1,
+        75
+      ],
+      "fn": "makeParams",
+      "out": {
+        "MaxSeconds": 35,
+        "MaxSteps": 1050,
+        "ReelRate": 0.238,
+        "SlipRate": 0.11200000000000002,
+        "StaminaDrain": 25.200000000000003,
+        "StaminaMax": 75,
+        "StaminaRegen": 10,
+        "StaminaThrashMult": 1.8,
+        "StartProgress": 0.2,
+        "TensionFall": 0.6,
+        "TensionRise": 0.378,
+        "ThrashDuration": 0.55,
+        "ThrashMax": 1.3399999999999999,
+        "ThrashMin": 0.5,
+        "ThrashRise": 2.214
+      }
+    }
+  ],
+  "note": "TỰ ĐỘNG TẠO bởi web/tools/export.luau. Kết quả tham chiếu từ Formulas.luau / ReelSim.luau.",
+  "players": [
+    {
+      "Equipped": {
+        "Armor": "Armor_1",
+        "Hook": "Hook_1",
+        "Rod": "Rod_1"
+      },
+      "Level": 1,
+      "Stats": {
+        "CHA": 5,
+        "END": 5,
+        "INT": 5,
+        "LUK": 5,
+        "STR": 5,
+        "VIT": 5
+      }
+    },
+    {
+      "Equipped": {
+        "Armor": "Armor_2",
+        "Charm": "Charm_1",
+        "Hook": "Hook_2",
+        "Rod": "Rod_3"
+      },
+      "Essence": {
+        "CHA": 0,
+        "END": 0,
+        "INT": 0,
+        "LUK": 10,
+        "STR": 5,
+        "VIT": 0
+      },
+      "Level": 12,
+      "Stats": {
+        "CHA": 12,
+        "END": 14,
+        "INT": 9,
+        "LUK": 7,
+        "STR": 20,
+        "VIT": 10
+      },
+      "Trained": {
+        "CHA": 7,
+        "END": 1,
+        "INT": 0,
+        "LUK": 2,
+        "STR": 3,
+        "VIT": 0
+      }
+    },
+    {
+      "Equipped": {
+        "Armor": "Armor_4",
+        "Charm": "Charm_4",
+        "Hook": "Hook_10",
+        "Rod": "Rod_9"
+      },
+      "Essence": {
+        "CHA": 5,
+        "END": 0,
+        "INT": 15,
+        "LUK": 100,
+        "STR": 50,
+        "VIT": 20
+      },
+      "Level": 55,
+      "Stats": {
+        "CHA": 30,
+        "END": 40,
+        "INT": 50,
+        "LUK": 45,
+        "STR": 80,
+        "VIT": 60
+      },
+      "Trained": {
+        "CHA": 50,
+        "END": 11,
+        "INT": 9,
+        "LUK": 33,
+        "STR": 50,
+        "VIT": 20
+      }
+    },
+    {
+      "Equipped": [],
+      "Level": 100,
+      "Stats": {
+        "CHA": 5,
+        "END": 5,
+        "INT": 5,
+        "LUK": 5,
+        "STR": 302,
+        "VIT": 5
+      }
+    }
+  ],
+  "reel": {
+    "cases": [
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 114,
+        "tier": 1
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 114,
+        "tier": 1
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 114,
+        "tier": 1
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 58,
+        "tier": 1
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 64,
+        "tier": 1
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 80,
+        "tier": 1
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 209,
+        "tier": 1
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 212,
+        "tier": 1
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 107,
+        "tier": 1
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 735,
+        "tier": 1
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 750,
+        "tier": 1
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 756,
+        "tier": 1
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 114,
+        "tier": 1
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 114,
+        "tier": 1
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 114,
+        "tier": 1
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 58,
+        "tier": 1
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 64,
+        "tier": 1
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 80,
+        "tier": 1
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Caught",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 193,
+        "tier": 1
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Caught",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 196,
+        "tier": 1
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 107,
+        "tier": 1
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Caught",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 279,
+        "tier": 1
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Caught",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 285,
+        "tier": 1
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Caught",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 259,
+        "tier": 1
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 87,
+        "tier": 3
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 87,
+        "tier": 3
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 90,
+        "tier": 3
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 52,
+        "tier": 3
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 58,
+        "tier": 3
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 77,
+        "tier": 3
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 114,
+        "tier": 3
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Caught",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 307,
+        "tier": 3
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 97,
+        "tier": 3
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 285,
+        "tier": 3
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 619,
+        "tier": 3
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 318,
+        "tier": 3
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 87,
+        "tier": 3
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 87,
+        "tier": 3
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 90,
+        "tier": 3
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 52,
+        "tier": 3
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 58,
+        "tier": 3
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 77,
+        "tier": 3
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 114,
+        "tier": 3
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Caught",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 197,
+        "tier": 3
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 97,
+        "tier": 3
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 285,
+        "tier": 3
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Caught",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 288,
+        "tier": 3
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Caught",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 288,
+        "tier": 3
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 66,
+        "tier": 5.5
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 66,
+        "tier": 5.5
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 74,
+        "tier": 5.5
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 44,
+        "tier": 5.5
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 51,
+        "tier": 5.5
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 68,
+        "tier": 5.5
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 97,
+        "tier": 5.5
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 199,
+        "tier": 5.5
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 99,
+        "tier": 5.5
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 101,
+        "tier": 5.5
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 199,
+        "tier": 5.5
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 164,
+        "tier": 5.5
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 66,
+        "tier": 5.5
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 66,
+        "tier": 5.5
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 74,
+        "tier": 5.5
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 44,
+        "tier": 5.5
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 51,
+        "tier": 5.5
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 68,
+        "tier": 5.5
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 97,
+        "tier": 5.5
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 199,
+        "tier": 5.5
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 99,
+        "tier": 5.5
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 101,
+        "tier": 5.5
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 199,
+        "tier": 5.5
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 164,
+        "tier": 5.5
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 52,
+        "tier": 8
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 52,
+        "tier": 8
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 62,
+        "tier": 8
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 37,
+        "tier": 8
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 43,
+        "tier": 8
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 60,
+        "tier": 8
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 37,
+        "tier": 8
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 104,
+        "tier": 8
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 189,
+        "tier": 8
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 109,
+        "tier": 8
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 49,
+        "tier": 8
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 137,
+        "tier": 8
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 52,
+        "tier": 8
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 52,
+        "tier": 8
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 62,
+        "tier": 8
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 37,
+        "tier": 8
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 43,
+        "tier": 8
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 60,
+        "tier": 8
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 37,
+        "tier": 8
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 104,
+        "tier": 8
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 189,
+        "tier": 8
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 109,
+        "tier": 8
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 49,
+        "tier": 8
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 137,
+        "tier": 8
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 37,
+        "tier": 12
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 38,
+        "tier": 12
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 47,
+        "tier": 12
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 25,
+        "tier": 12
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 30,
+        "tier": 12
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 46,
+        "tier": 12
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 25,
+        "tier": 12
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 30,
+        "tier": 12
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 103,
+        "tier": 12
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 103,
+        "tier": 12
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 128,
+        "tier": 12
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 102,
+        "tier": 12
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 37,
+        "tier": 12
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 38,
+        "tier": 12
+      },
+      {
+        "pattern": 1,
+        "resist": 0.1,
+        "result": "Escaped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 47,
+        "tier": 12
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 25,
+        "tier": 12
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 30,
+        "tier": 12
+      },
+      {
+        "pattern": 2,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 46,
+        "tier": 12
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 25,
+        "tier": 12
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 30,
+        "tier": 12
+      },
+      {
+        "pattern": 3,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 103,
+        "tier": 12
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 1,
+        "stamina": 75,
+        "steps": 103,
+        "tier": 12
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 12345,
+        "stamina": 75,
+        "steps": 128,
+        "tier": 12
+      },
+      {
+        "pattern": 4,
+        "resist": 0.1,
+        "result": "Snapped",
+        "rod": 1.4,
+        "seed": 2147483646,
+        "stamina": 75,
+        "steps": 102,
+        "tier": 12
+      }
+    ],
+    "patterns": [
+      [],
+      [
+        1
+      ],
+      [
+        1,
+        40,
+        70,
+        120,
+        160,
+        220,
+        260,
+        330
+      ],
+      [
+        1,
+        20,
+        35,
+        50,
+        65,
+        80,
+        95,
+        110,
+        125,
+        140,
+        155,
+        170,
+        185,
+        200,
+        215,
+        230,
+        245,
+        260,
+        275,
+        290,
+        305,
+        320
+      ]
+    ]
+  }
+}

@@ -16,3 +16,7 @@ sourcemap.json
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# Bản web đã build (web/tools/build.js) — không đưa vào git
+web-dist/
+node_modules/
