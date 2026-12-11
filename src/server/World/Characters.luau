@@ -136,6 +136,35 @@ LOOKS.BaNam = {
 	Face = { Brow = "Worried", BrowColor = hex("#8a8a90"), Eyes = "Small", Mouth = "Smile", Wrinkles = true },
 	Props = { "Broom" },
 }
+-- Huấn luyện viên ở 3 nơi tập
+LOOKS.CoachGym = {
+	Skin = hex("#c68642"),
+	Hair = { Style = "Buzz", Color = hex("#141216") },
+	Shirt = { Style = "Tank", Color = hex("#d83a32") },
+	Pants = { Style = "Shorts", Color = hex("#1c1c22") },
+	Shoes = { Style = "Shoe", Color = hex("#f2f2f2") },
+	Face = { Brow = "Thick", Eyes = "Normal", Mouth = "Grin" },
+	Props = { "Cap", "Chain" },
+}
+LOOKS.CoachDojo = {
+	Skin = hex("#e0ac7e"),
+	Hair = { Style = "Short", Color = hex("#3a3a40") },
+	Shirt = { Style = "Robe", Color = hex("#f4f2ec"), Accent = hex("#151515") },
+	Pants = { Style = "Robe", Color = hex("#f4f2ec") },
+	Shoes = { Style = "Sandal", Color = hex("#2a2a2a") },
+	Face = { Brow = "Angry", Eyes = "Small", Mouth = "Flat", Mustache = true },
+	Props = {},
+}
+LOOKS.CoachMeditation = {
+	Skin = hex("#e8b98f"),
+	Hair = { Style = "None", Color = hex("#e8b98f") },
+	Shirt = { Style = "Robe", Color = hex("#e8892a"), Accent = hex("#b5531c") },
+	Pants = { Style = "Robe", Color = hex("#e8892a") },
+	Shoes = { Style = "Sandal", Color = hex("#5a3a2a") },
+	Face = { Brow = "Raised", Eyes = "Closed", Mouth = "Smile" },
+	Props = {},
+}
+
 -- Quần chúng: cần thủ trên ghế nhựa (nón lá, mũ tai bèo...)
 LOOKS.Npc1 = {
 	Skin = hex("#c68642"),
@@ -507,6 +536,8 @@ local POSES = {
 	Shout = { RArm = { 80, 0, 100, 25 }, LArm = { 10, -10 }, Lean = -4, Head = -5 },
 	Announce = { LArm = { 60, 0, 100, -25 }, RArm = { 25, 15, 25, 0 }, Head = -4 },
 	Selfie = { RArm = { 120, 10, 10, 0 }, LArm = { 15, -20, 30, 0 }, Head = -8 },
+	Pray = { RArm = { 55, 0, 75, 32 }, LArm = { 55, 0, 75, -32 } },
+	SitPray = { Sit = true, RArm = { 55, 0, 75, 32 }, LArm = { 55, 0, 75, -32 } },
 }
 Characters.POSES = POSES
 
@@ -547,6 +578,9 @@ local function buildHair(model, headCF, hair)
 			Material = Enum.Material.SmoothPlastic,
 			Parent = model,
 		})
+	end
+	if style == "None" then
+		return
 	end
 	if style == "Bald" then
 		block("HairSide", Vector3.new(0.16, 0.5, 1.2), Vector3.new(-HEAD.X / 2 - 0.05, 0.1, 0.2))
@@ -1356,6 +1390,9 @@ function Characters.build(parent, spec)
 	humanoid.RequiresNeck = false
 	humanoid.BreakJointsOnDeath = false
 	humanoid.EvaluateStateMachine = false
+	if spec.NameKey then
+		humanoid:SetAttribute("LocKey", spec.NameKey)
+	end
 	humanoid.Parent = model
 	model.PrimaryPart = root
 
@@ -1377,6 +1414,9 @@ function Characters.build(parent, spec)
 		label.TextColor3 = spec.CardColor or Color3.fromRGB(255, 214, 120)
 		label.TextStrokeTransparency = 0.3
 		label.Text = spec.Card
+		if spec.CardKey then
+			label:SetAttribute("LocKey", spec.CardKey)
+		end
 		label.Parent = card
 	end
 	if spec.Tag then

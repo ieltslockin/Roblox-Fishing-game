@@ -2,40 +2,27 @@
 
 Phiên đồ họa không sửa file của phiên hệ thống. Dưới đây là những thay đổi nhỏ giúp phần hình ảnh chạy đúng hoặc đẹp hơn. Mọi mục đều **không bắt buộc**: phần hình ảnh đã có cách dự phòng.
 
-## 1. Truyền cấp cần câu cho `FishingVisuals.createVisuals`
+## 1. Truyền cấp cần câu cho `FishingVisuals.createVisuals` — ĐÃ LÀM (main 8023c84)
 
-`FishingService` đang gọi `FishingVisuals.createVisuals(character, bobberPosition)`. Đề nghị truyền thêm tham số thứ 3 là id cần đang trang bị:
+`FishingService` truyền `rodId` làm tham số thứ 3. Các cách dự phòng cũ trong `FishingVisuals` vẫn còn.
 
-```lua
-Visuals = FishingVisuals.createVisuals(character, bobberPosition, data.Equipped.Rod),
-```
+## 2. Truyền `Tier` vào info của cutscene — ĐÃ LÀM (main 8023c84)
 
-Cách khác: đặt `player:SetAttribute("EquippedRod", data.Equipped.Rod)` mỗi khi đổi trang bị.
+`CombatController.cutsceneInfo` truyền `Tier = fight.Tier`. Cutscene `FishIntro` ưu tiên dùng giá trị này.
 
-Hiện tại `FishingVisuals` dò lần lượt: tham số thứ 3, attribute `EquippedRod`, rồi tự `require` PlayerService để đọc `GetData(player).Equipped.Rod` (chỉ đọc). Nếu không đọc được thì dùng cần cấp 1.
+## 3. Song ngữ chữ trên map — ĐÃ LÀM
 
-## 2. Truyền `Tier` vào info của cutscene
+Phiên đồ họa đã làm xong phần này (`shared/Lang/World.luau` do phiên đồ họa sở hữu):
 
-Trong `CombatController.cutsceneInfo`, đề nghị thêm `Tier = fight.Tier`. Cutscene `FishIntro` đổi hiệu ứng theo độ hiếm.
+- Biển hiệu, cổng vùng, bảng hướng dẫn và các billboard đều có `LocKey`, tổng 131 chữ.
+- Tên NPC có `LocKey` trên Humanoid.
+- Nhãn tên cá giao tranh dùng khóa `World.Fish_<Id>` và `World.Rarity_<n>`.
+- Nhãn bọt nước dùng `World.ChumLabel`.
+- Chữ trong cutscene dùng `World.Cutscene*`.
 
-Hiện tại cutscene suy ra độ hiếm từ `RarityName` (khớp `Name` hoặc `NameEn`) hoặc từ `Color`. Cách này vẫn chạy, nhưng truyền thẳng `Tier` thì chắc chắn hơn.
+Khi thêm loài cá mới, cần thêm khóa `Fish_<Id>` vào `World.luau`. Nếu thiếu khóa, nhãn sẽ giữ tên tiếng Việt.
 
-## 3. Khóa song ngữ cho chữ trên map (`shared/Lang/World.luau`)
-
-Biển hiệu, bảng tên trên map do server dựng nên chỉ có một thứ tiếng. Biển cổng vùng đã ghi cả tên Việt và tên Anh.
-
-Nếu muốn mọi biển tự đổi theo ngôn ngữ người chơi, phiên hệ thống thêm các khóa dưới đây vào `shared/Lang/World.luau`. Sau đó phiên đồ họa sẽ gắn attribute `LocKey` lên các TextLabel tương ứng; LanguageController sẽ tự dịch.
-
-Lưu ý: chưa thêm khóa thì phiên đồ họa **không** gắn `LocKey`, vì khóa thiếu sẽ hiện nguyên chuỗi khóa ra màn hình.
-
-| Khóa | vi | en (gợi ý) |
-| --- | --- | --- |
-| `World.Outhouse` | 🚽 NHÀ XÍ (thu phân thải) | 🚽 OUTHOUSE (collect waste) |
-| `World.WheatField` | 🌾 RUỘNG LÚA MÌ | 🌾 WHEAT FIELD |
-| `World.CraftSign` | BÀN CHẾ TẠO & THỚT MỔ CÁ | CRAFTING BENCH & GUTTING BOARD |
-| `World.QuestBoard` | 📜 BẢNG NHIỆM VỤ | 📜 QUEST BOARD |
-| `World.GuideBoard` | (nội dung bảng hướng dẫn cạnh chỗ hồi sinh) | (bản tiếng Anh) |
-| `World.ServicePond` | HỒ CÂU DỊCH VỤ ANH PHÁT | ANH PHAT'S FISHING POND |
+Khóa `World.Outhouse` và `World.ServicePond` do phiên hệ thống tạo trước vẫn được giữ để tương thích.
 
 ## 4. (Tùy chọn) Chuyển chuyển động cá sang client
 

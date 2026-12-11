@@ -23,6 +23,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Locale = require(Shared.Locale)
 local Rarities = require(Shared.Rarities)
 
 local FishBuilder = require(script.Parent:WaitForChild("FishBuilder"))
@@ -93,6 +94,12 @@ local function buildHealthGui(adornee, species, tier, level, barHeight)
 	nameLabel.TextColor3 = Color3.fromRGB(245, 245, 250)
 	nameLabel.TextStrokeTransparency = 0.4
 	nameLabel.Text = string.format("%s  Lv.%d", species.Name, level)
+	-- Song ngữ: client tự dịch theo khóa World.Fish_<Id> (nếu đã có trong shared/Lang/World.luau)
+	local nameKey = "World.Fish_" .. species.Id
+	if Locale.has(nameKey) then
+		nameLabel:SetAttribute("LocKey", nameKey)
+		nameLabel:SetAttribute("LocArg1", level)
+	end
 	nameLabel.Parent = panel
 
 	local rarityLabel = Instance.new("TextLabel")
@@ -104,7 +111,13 @@ local function buildHealthGui(adornee, species, tier, level, barHeight)
 	rarityLabel.TextScaled = true
 	rarityLabel.TextColor3 = rarity.Color
 	rarityLabel.TextStrokeTransparency = 0.5
-	rarityLabel.Text = string.rep("★", math.min(tier, 5)) .. "  " .. string.upper(rarity.Name)
+	local stars = string.rep("★", math.min(tier, 5))
+	rarityLabel.Text = stars .. "  " .. rarity.Name
+	local rarityKey = "World.Rarity_" .. tier
+	if Locale.has(rarityKey) then
+		rarityLabel:SetAttribute("LocKey", rarityKey)
+		rarityLabel:SetAttribute("LocArg1", stars)
+	end
 	rarityLabel.Parent = panel
 
 	local back = Instance.new("Frame")

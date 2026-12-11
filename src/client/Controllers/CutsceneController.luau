@@ -49,31 +49,39 @@ local rad = math.rad
 local ORDINALS = { "NHẤT", "HAI", "BA", "TƯ", "NĂM", "SÁU", "BẢY", "TÁM", "CHÍN", "MƯỜI" }
 local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }
 
--- Chữ riêng của cutscene (song ngữ theo Locale.Current; tên cá / kỹ năng / độ hiếm lấy từ dữ liệu)
-local TEXT = {
-	vi = {
-		Move = "THỨC THỨ %s",
-		FishAppears = "⚠ CÁ %s XUẤT HIỆN",
-		WorldBoss = "⚠ PHÁT HIỆN BOSS THẾ GIỚI",
-		LevelRarity = "Cấp độ: %d  •  Độ hiếm: %s",
-		CannotMeasure = "CẢNH BÁO: KHÔNG THỂ ĐO LƯỜNG THỰC LỰC",
-		Scale = "HỆ THỐNG ĐO TRỌNG LƯỢNG",
-		RarityLevel = "Độ hiếm: %s  •  Lv.%d",
-	},
-	en = {
-		Move = "TECHNIQUE %s",
-		FishAppears = "⚠ A %s FISH APPEARS",
-		WorldBoss = "⚠ WORLD BOSS DETECTED",
-		LevelRarity = "Level: %d  •  Rarity: %s",
-		CannotMeasure = "WARNING: POWER CANNOT BE MEASURED",
-		Scale = "WEIGHT MEASUREMENT SYSTEM",
-		RarityLevel = "Rarity: %s  •  Lv.%d",
-	},
-}
-local function T(key, ...)
-	local pack = TEXT[Locale.Current] or TEXT.vi
-	return string.format(pack[key] or TEXT.vi[key], ...)
+-- Viết hoa có dấu tiếng Việt (string.upper của Luau chỉ đổi chữ ASCII)
+local VI_LOWER =
+	"àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ"
+local VI_UPPER =
+	"ÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ"
+local UPPER_MAP = {}
+do
+	local lows, ups = {}, {}
+	for _, code in utf8.codes(VI_LOWER) do
+		table.insert(lows, code)
+	end
+	for _, code in utf8.codes(VI_UPPER) do
+		table.insert(ups, code)
+	end
+	for index, code in lows do
+		UPPER_MAP[code] = ups[index]
+	end
 end
+local function upper(text)
+	local out = {}
+	for _, code in utf8.codes(text) do
+		local mapped = UPPER_MAP[code]
+		if mapped then
+			table.insert(out, utf8.char(mapped))
+		elseif code < 128 then
+			table.insert(out, string.upper(utf8.char(code)))
+		else
+			table.insert(out, utf8.char(code))
+		end
+	end
+	return table.concat(out)
+end
+-- Chữ riêng của cutscene nằm trong shared/Lang/World.luau (khóa "World.Cutscene...")
 
 local function folder()
 	if not fxFolder or not fxFolder.Parent then
@@ -798,8 +806,8 @@ function SEQUENCES.FishIntro(info, h)
 		speedLines(true, color)
 		local subtitle = string.format("%s  •  Lv.%d", info.FishName or "?", info.Level or 1)
 		moveCard(
-			T("FishAppears", string.upper(info.RarityName or "")),
-			string.upper(info.FishName or ""),
+			Locale.T("World.CutsceneFishAppears", upper(info.RarityName or "")),
+			upper(info.FishName or ""),
 			color
 		)
 		gui.CardSmall.TextColor3 = color:Lerp(WHITE, 0.5)
@@ -813,16 +821,16 @@ function SEQUENCES.FishIntro(info, h)
 		if tier >= 10 then
 			skyCrack(h, surface - toPlayer * 60 + UP * 20, toPlayer, 120)
 			systemWindow({
-				T("WorldBoss"),
-				string.upper(info.FishName or "???"),
-				T("LevelRarity", info.Level or 0, info.RarityName or ""),
-				T("CannotMeasure"),
+				Locale.T("World.CutsceneWorldBoss"),
+				upper(info.FishName or "???"),
+				Locale.T("World.CutsceneLevelRarity", info.Level or 0, info.RarityName or ""),
+				Locale.T("World.CutsceneCannotMeasure"),
 			}, true)
 		elseif tier >= 8 then
 			systemWindow({
-				T("Scale"),
-				string.upper(info.FishName or "???"),
-				T("RarityLevel", info.RarityName or "", info.Level or 0),
+				Locale.T("World.CutsceneScale"),
+				upper(info.FishName or "???"),
+				Locale.T("World.CutsceneRarityLevel", info.RarityName or "", info.Level or 0),
 			}, false)
 		end
 		if tier >= 9 then
@@ -872,7 +880,7 @@ local function skillCard(id)
 	local order = skill and skill.Order or 1
 	local ordinal = if Locale.Current == "en" then ROMAN[order] else ORDINALS[order]
 	local name = if skill then Locale.N(skill) else id
-	return T("Move", ordinal or tostring(order)), string.upper(name or id)
+	return Locale.T("World.CutsceneMove", ordinal or tostring(order)), upper(name or id)
 end
 
 function SEQUENCES.ShockNet(info, h)
@@ -1289,6 +1297,245 @@ function SEQUENCES.Whirlpool(info, h)
 		h.shake(1.2, 4)
 		h.fovPunch(16)
 		h.tween(CFrame.lookAt(playerPos + toPlayer * 8 + UP * 6, surface), D * 0.13, Enum.EasingStyle.Sine)
+	end)
+end
+
+-- Cutscene đi cầu (nhà xí hết phân): cửa đóng, nhà xí rung lắc, ruồi bay, cá dưới hồ nhảy tưng bừng,
+-- "phù" bung cửa, nhân vật bước ra thở phào. info = { Duration = 7, Outhouse = Model, Position = Vector3 }
+function SEQUENCES.Poop(info, h)
+	local D = info.Duration
+	local outhouse = info.Outhouse
+	local character, root = getCharacter()
+	local pivot = if outhouse and outhouse.Parent
+		then outhouse:GetPivot()
+		else CFrame.new(info.Position or (root and root.Position) or Vector3.zero)
+	local center = pivot.Position
+	-- Hướng mặt tiền (phía cửa) = LookVector của pivot nhà xí (map mẫu: sàn nhà xí quay về phía cầu ván)
+	local look = pivot.LookVector
+	local front = Vector3.new(look.X, 0, look.Z)
+	if front.Magnitude < 0.1 and root then
+		front = Vector3.new(root.Position.X - center.X, 0, root.Position.Z - center.Z)
+	end
+	front = if front.Magnitude > 0.1 then front.Unit else Vector3.new(0, 0, 1)
+	local side = front:Cross(UP).Unit
+	local door = outhouse and outhouse:FindFirstChild("Door", true)
+	local doorOpen = door and door.CFrame
+	local doorClosed = nil
+	if door then
+		-- Bản lề ở mép trái cánh cửa: xoay cánh cửa về phẳng với mặt tiền
+		local hinge = door.CFrame * CFrame.new(-door.Size.X / 2, 0, 0)
+		doorClosed = CFrame.lookAt(hinge.Position, hinge.Position + front) * CFrame.new(door.Size.X / 2, 0, 0)
+		table.insert(h.cleanup, function()
+			if door.Parent then
+				door.CFrame = doorOpen
+			end
+		end)
+	end
+	-- Ẩn nhân vật (chỉ phía mình) trong lúc "ở bên trong"
+	local hidden = {}
+	local function setHidden(on)
+		if not character then
+			return
+		end
+		for _, descendant in character:GetDescendants() do
+			if descendant:IsA("BasePart") or descendant:IsA("Decal") then
+				descendant.LocalTransparencyModifier = if on then 1 else 0
+				hidden[descendant] = true
+			end
+		end
+	end
+	table.insert(h.cleanup, function()
+		for instance in hidden do
+			if instance.Parent then
+				instance.LocalTransparencyModifier = 0
+			end
+		end
+	end)
+	-- Rung lắc cả nhà xí (chỉ phía client, trả lại vị trí cũ khi xong)
+	local shaking = false
+	if outhouse and outhouse.Parent then
+		table.insert(h.cleanup, function()
+			if outhouse.Parent then
+				outhouse:PivotTo(pivot)
+			end
+		end)
+		h.every(function()
+			if shaking and outhouse.Parent then
+				local t = os.clock() * 22
+				outhouse:PivotTo(
+					pivot * CFrame.Angles(math.noise(t, 0.5) * 0.06, 0, math.noise(t, 2.5) * 0.08)
+				)
+			end
+		end)
+	end
+
+	-- 0 -> 0.9: cảnh rộng nhà xí, nhân vật bước vào, cửa đóng sập
+	h.set(CFrame.lookAt(center + front * 22 + side * 6 + UP * 7, center + UP * 4))
+	h.tween(
+		CFrame.lookAt(center + front * 15 + side * 4 + UP * 5, center + UP * 4),
+		D * 0.25,
+		Enum.EasingStyle.Sine
+	)
+	showTitle(Locale.T("World.PoopTitle"), Color3.fromRGB(255, 215, 120))
+	h.at(0.45, function()
+		setHidden(true)
+		if door and doorClosed then
+			tween(door, 0.25, { CFrame = doorClosed }, Enum.EasingStyle.Back)
+		end
+	end)
+	h.at(0.75, function()
+		h.shake(0.35, 3)
+		CutsceneController.splash(center + front * 3 - UP * 0.4, Color3.fromRGB(200, 230, 255), 6)
+	end)
+
+	-- 1.0 -> 5.0: rung lắc, ruồi, mùi bốc lên, cá nhảy, biểu tượng 💩 bật ra
+	h.at(1, function()
+		shaking = true
+		local flies =
+			vfxPart(h.cleanup, { Size = Vector3.new(6, 6, 6), Position = center + UP * 5, Transparency = 1 })
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Color = ColorSequence.new(Color3.fromRGB(25, 25, 25))
+		emitter.Size = NumberSequence.new(0.18)
+		emitter.Lifetime = NumberRange.new(1.5, 2.5)
+		emitter.Speed = NumberRange.new(2, 4)
+		emitter.RotSpeed = NumberRange.new(-300, 300)
+		emitter.SpreadAngle = Vector2.new(180, 180)
+		emitter.Rate = 18
+		emitter.Parent = flies
+		-- Vệt mùi xanh lượn sóng bốc lên từ mái
+		local wisps = {}
+		for i = 1, 3 do
+			wisps[i] = vfxPart(h.cleanup, {
+				Size = Vector3.new(0.25, 0.25, 2.2),
+				Color = Color3.fromRGB(140, 210, 80),
+				Transparency = 0.25,
+			})
+		end
+		local born = os.clock()
+		h.every(function()
+			local t = os.clock() - born
+			for i, wisp in wisps do
+				local phase = (t * 0.6 + i / 3) % 1
+				local position = center
+					+ UP * (9 + phase * 6)
+					+ side * ((i - 2) * 1.6 + math.sin(t * 5 + i) * 0.6)
+				wisp.CFrame = CFrame.new(position) * CFrame.Angles(math.sin(t * 4 + i) * 0.6, 0, rad(90))
+				wisp.Transparency = 0.25 + phase * 0.75
+			end
+		end)
+	end)
+	h.at(1.6, function()
+		local bubble = vfxPart(
+			h.cleanup,
+			{ Size = Vector3.one * 0.2, Position = center + UP * 12 + side * 2, Transparency = 1 }
+		)
+		local gui0 = Instance.new("BillboardGui")
+		gui0.Size = UDim2.fromOffset(120, 120)
+		gui0.LightInfluence = 0
+		gui0.AlwaysOnTop = true
+		gui0.Parent = bubble
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.TextScaled = true
+		label.Text = "💩"
+		label.Parent = gui0
+		local scale = Instance.new("UIScale")
+		scale.Scale = 0.2
+		scale.Parent = label
+		tween(scale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+		h.fovPunch(6)
+	end)
+	h.at(2, function()
+		-- Cá dưới hồ nhảy lên tưng bừng (nhại "cá ăn tại chỗ")
+		for i = 1, 6 do
+			task.delay(i * 0.35, function()
+				if not h.alive() then
+					return
+				end
+				local angle = math.random() * math.pi * 2
+				local from = center
+					+ Vector3.new(math.cos(angle), 0, math.sin(angle)) * (5 + math.random() * 3)
+					- UP * 0.6
+				local fish = vfxPart(nil, {
+					Shape = Enum.PartType.Ball,
+					Size = Vector3.new(0.6, 0.5, 1.4),
+					Position = from,
+					Color = Color3.fromRGB(70, 75, 85),
+					Material = Enum.Material.SmoothPlastic,
+				})
+				launchShard(fish, Vector3.new(math.random() * 4 - 2, 16, math.random() * 4 - 2), 1.1, 30)
+				CutsceneController.splash(from + UP * 0.5, Color3.fromRGB(210, 235, 255), 5)
+			end)
+		end
+		h.tween(
+			CFrame.lookAt(center + front * 10 - side * 5 + UP * 3, center + UP * 6),
+			D * 0.35,
+			Enum.EasingStyle.Sine
+		)
+		h.shake(0.5, 1)
+	end)
+
+	-- ~5.0: "PHÙ!" — mây trắng bung, cửa bật mở
+	h.at(D * 0.72, function()
+		shaking = false
+		if outhouse and outhouse.Parent then
+			outhouse:PivotTo(pivot)
+		end
+		if door and doorOpen then
+			tween(door, 0.2, { CFrame = doorOpen }, Enum.EasingStyle.Back)
+		end
+		flash(WHITE, 0.6, 0.3)
+		h.shake(0.8, 4)
+		for _ = 1, 10 do
+			local puff = vfxPart(h.cleanup, {
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * (1.2 + math.random() * 1.2),
+				Position = center + front * 3 + UP * 3,
+				Color = Color3.fromRGB(245, 245, 240),
+				Material = Enum.Material.SmoothPlastic,
+				Transparency = 0.1,
+			})
+			local direction = (front + side * (math.random() - 0.5) * 1.6 + UP * (math.random() * 0.8)).Unit
+			tween(puff, 0.9, {
+				Position = puff.Position + direction * (5 + math.random() * 4),
+				Size = puff.Size * 2.2,
+				Transparency = 1,
+			})
+		end
+		setHidden(false)
+		h.tween(
+			CFrame.lookAt(center + front * 12 + side * 3 + UP * 4, center + front * 2 + UP * 3),
+			D * 0.2,
+			Enum.EasingStyle.Sine
+		)
+	end)
+	-- 5.6 -> 7: bước ra, vươn vai thở phào, lấp lánh
+	h.at(D * 0.8, function()
+		gui.Title.Text = ""
+		showTitle("", WHITE, Locale.T("World.PoopRelief"))
+		local ok, CharacterFX = pcall(function()
+			return require(script.Parent.Parent:WaitForChild("Visuals"):WaitForChild("CharacterFX"))
+		end)
+		if ok and CharacterFX.onRelief then
+			CharacterFX.onRelief()
+		end
+		if root then
+			local sparkle = vfxPart(
+				h.cleanup,
+				{ Size = Vector3.new(3, 5, 3), Position = root.Position, Transparency = 1 }
+			)
+			local emitter = Instance.new("ParticleEmitter")
+			emitter.Color = ColorSequence.new(Color3.fromRGB(255, 240, 160), WHITE)
+			emitter.LightEmission = 1
+			emitter.Size =
+				NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 0) })
+			emitter.Lifetime = NumberRange.new(0.6, 1)
+			emitter.Speed = NumberRange.new(2, 4)
+			emitter.SpreadAngle = Vector2.new(180, 180)
+			emitter.Rate = 25
+			emitter.Parent = sparkle
+		end
 	end)
 end
 
