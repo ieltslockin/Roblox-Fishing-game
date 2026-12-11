@@ -254,18 +254,51 @@ end
 
 QuestData.MaxBountyTier = #Rarities
 
--- 10 lựa chọn truy nã (bậc 1 -> 10) để người chơi chọn ở bảng của Bà Năm
+-- Bậc cá cao nhất câu được ở các vùng biển đã mở với cấp này (truy nã bậc cao hơn bị khóa)
+function QuestData.reachableTier(playerLevel)
+	local best = 1
+	for _, zone in ZoneData do
+		if type(zone) == "table" and zone.MaxTier and (playerLevel or 1) >= zone.RequiredLevel then
+			best = math.max(best, zone.MaxTier)
+		end
+	end
+	return best
+end
+
+-- Cấp cần để mở vùng biển có bậc cá này
+function QuestData.tierRequiredLevel(tier)
+	local best
+	for _, zone in ZoneData do
+		if type(zone) == "table" and zone.MaxTier and zone.MaxTier >= tier then
+			best = math.min(best or math.huge, zone.RequiredLevel)
+		end
+	end
+	return best or 1
+end
+
+-- 10 lựa chọn truy nã (bậc 1 -> 10) để người chơi chọn ở bảng của Bà Năm.
+-- Bậc chưa câu được ở vùng biển đã mở: Locked = true, RequiredLevel = cấp mở vùng đó (server từ chối nhận).
 function QuestData.bountyOptions(playerLevel)
 	local options = {}
+	local reachable = QuestData.reachableTier(playerLevel)
 	for tier = 1, #Rarities do
-		options[tier] = QuestData.makeBounty(playerLevel, tier)
+		local option = QuestData.makeBounty(playerLevel, tier)
+		option.Locked = tier > reachable
+		option.RequiredLevel = QuestData.tierRequiredLevel(tier)
+		options[tier] = option
 	end
 	return options
 end
 
--- Đã xong chuỗi nhiệm vụ chính (truy nã mở)
+-- Truy nã đã mở chưa: xong nhiệm vụ Config.Bounty.UnlockAfterQuest của chuỗi (hoặc xong cả chuỗi)
 function QuestData.bountyUnlocked(quests)
-	return quests ~= nil and QuestData.Chain[quests.ChainIndex] == nil
+	if quests == nil then
+		return false
+	end
+	local chainIndex = tonumber(quests.ChainIndex) or 1
+	local unlockQuest = QuestData.ById[Config.Bounty.UnlockAfterQuest]
+	local unlockIndex = if unlockQuest then unlockQuest.Index else #QuestData.Chain
+	return chainIndex > unlockIndex or QuestData.Chain[chainIndex] == nil
 end
 
 -- Số lượng cần đạt của một mục tiêu
@@ -284,10 +317,14 @@ function QuestData.getActiveDefinition(quests)
 end
 
 -- Nhiệm vụ NPC đang mời nhận (nil nếu đang làm dở một nhiệm vụ).
--- tier (tùy chọn): bậc truy nã người chơi chọn; bỏ trống = bậc mặc định.
+-- tier (tùy chọn): bậc truy nã người chơi chọn. Có tier và truy nã đã mở -> truy nã bậc đó;
+-- không có tier -> nhiệm vụ chuỗi kế tiếp, hết chuỗi thì truy nã bậc mặc định.
 function QuestData.getOffer(quests, playerLevel, tier)
 	if quests.Active then
 		return nil
+	end
+	if tier ~= nil and QuestData.bountyUnlocked(quests) then
+		return QuestData.makeBounty(playerLevel, tier, quests)
 	end
 	return QuestData.Chain[quests.ChainIndex] or QuestData.makeBounty(playerLevel, tier, quests)
 end

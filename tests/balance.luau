@@ -19,6 +19,7 @@ local ItemData = Loader.shared("ItemData")
 local SkillData = Loader.shared("SkillData")
 local FishData = Loader.shared("FishData")
 local Rarities = Loader.shared("Rarities")
+local CraftData = Loader.shared("CraftData")
 local ZoneData = Loader.shared("ZoneData")
 local FishAttackData = Loader.shared("FishAttackData")
 local QuestData = Loader.shared("QuestData")
@@ -348,13 +349,24 @@ local function evaluate(d, points, zone, g)
 			end
 		end
 	end
-	-- Mồi câu (chế từ nguyên liệu g-1: 1 nguyên liệu -> 3 mồi) và mồi nền (2 nguyên liệu g-1 + lúa mì)
+	-- Mồi câu và mồi nền chế từ nguyên liệu g-1 (công thức trong CraftData): giá trị nguyên liệu = giá bán
+	-- con cá đã mổ để lấy nó (mổ được trung bình 1.5 nguyên liệu, cộng cơ hội +1 nhờ Sức Hút)
 	local materialValue = if g >= 2
 		then averageFishPrice(g - 1) * d.SellMultiplier / (1.5 + d.GutBonusChance)
 		else 0
-	result.Coins -= materialValue / 3
+	local function recipeCost(itemId)
+		local recipe = CraftData.ById[itemId]
+		local materials = 0
+		for _, input in recipe.Inputs do
+			if string.find(input.ItemId, "^Material_") then
+				materials += input.Count
+			end
+		end
+		return materials * materialValue / recipe.Output.Count
+	end
+	result.Coins -= recipeCost("Bait_" .. g)
 	local groundBaitShare = result.Time / groundBait.Duration
-	result.Coins -= groundBaitShare * 2 * materialValue
+	result.Coins -= groundBaitShare * recipeCost("GroundBait_" .. g)
 	result.Time += groundBaitShare * ASSUME.GroundBaitOverhead
 	result.BountyCoins = 0
 	result.BountyPearls = 0
@@ -366,12 +378,21 @@ end
 -- Giả định người chơi chọn bậc có lợi nhất (xu/giờ) mà họ câu được ở vùng hiện tại.
 --   * Bậc có trong cách câu chính (xác suất >= BOUNTY_MAIN_SHARE): câu như thường, truy nã xong "tiện tay".
 --   * Bậc khác: đi đường vòng — đổi sang mồi nền g trong [bậc, bậc+3] nhanh nhất để câu đủ, rồi quay lại.
--- GIẢ ĐỊNH (giữ như mô phỏng cũ để so sánh được): truy nã có từ đầu game. Game thật chỉ mở truy nã sau khi
--- xong chuỗi nhiệm vụ, nên đầu / giữa game thật sẽ ít xu hơn.
 -- Gộp thành một "đơn vị" kết quả trung bình (thời gian, XP, xu) để vòng lặp chính dùng như một lần câu.
+-- "--debug-level 20": in XP/h và xu/h của từng cấp mồi nền khi tới cấp đó
+DEBUG_LEVELS = {}
+for index, arg in process.args do
+	if arg == "--debug-level" then
+		DEBUG_LEVELS[tonumber(process.args[index + 1])] = true
+	end
+end
+
 local BOUNTY_MAIN_SHARE = 0.03
+-- Mặc định như game thật: truy nã mở sau nhiệm vụ Config.Bounty.UnlockAfterQuest của chuỗi.
+-- "--early-bounty": giả định cũ (truy nã có từ đầu game) để so sánh với số liệu trước đây.
+local earlyBounty = table.find(process.args, "--early-bounty") ~= nil
 local function bountyActive(_zone)
-	return true
+	return earlyBounty or QuestData.bountyUnlocked({ ChainIndex = state.ChainIndex })
 end
 
 local function bountyCycle(main, byGroundBait, zone, tier)
@@ -409,11 +430,13 @@ local function bountyCycle(main, byGroundBait, zone, tier)
 end
 
 -- Điểm của một cách chơi: chưa max cấp -> ưu tiên kinh nghiệm/giờ (không lỗ xu); max cấp -> xu/giờ
-local function setupScore(r)
+-- coinWeight: một xu đáng bao nhiêu kinh nghiệm khi chọn bậc truy nã (người chơi nhận truy nã để kiếm xu)
+local BOUNTY_COIN_WEIGHT = 1
+local function setupScore(r, coinWeight)
 	local perHour = 3600 / r.Time
 	local coins = (r.Coins + r.BountyCoins) * perHour
 	if state.Level < Config.MaxLevel then
-		return r.XP * perHour + coins * 1e-6 - (if coins < 0 then 1e12 else 0)
+		return r.XP * perHour + coins * (coinWeight or 1e-6) - (if coins < 0 then 1e12 else 0)
 	end
 	return (r.Pearls + r.BountyPearls) * perHour * 1e6 + coins
 end
@@ -424,7 +447,7 @@ local function withBounty(main, byGroundBait, zone)
 	for tier = 1, math.min(zone.MaxTier, QuestData.MaxBountyTier) do
 		local r = bountyCycle(main, byGroundBait, zone, tier)
 		if r then
-			local score = setupScore(r)
+			local score = setupScore(r, BOUNTY_COIN_WEIGHT)
 			if not best or score > bestScore then
 				best, bestScore = r, score
 			end
@@ -444,6 +467,21 @@ local function chooseSetup()
 		byGroundBait[g] = evaluate(d, points, zone, g)
 	end
 	local bounty = bountyActive(zone)
+	if DEBUG_LEVELS[state.Level] then
+		DEBUG_LEVELS[state.Level] = nil
+		for g = 1, zone.MaxTier do
+			local r = byGroundBait[g]
+			print(
+				string.format(
+					"  [cấp %d] mồi nền %d: XP/h %.0f  xu/h %.0f",
+					state.Level,
+					g,
+					r.XP * 3600 / r.Time,
+					r.Coins * 3600 / r.Time
+				)
+			)
+		end
+	end
 	for g = 1, zone.MaxTier do
 		local r = byGroundBait[g]
 		if bounty then
