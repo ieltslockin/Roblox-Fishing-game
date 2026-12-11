@@ -421,6 +421,9 @@ local function describeFish(fish)
 end
 
 local function onFishingEvent(eventName, payload)
+	-- Tắt đồng hồ "đang chuẩn bị" với mọi sự kiện trừ GroundBait (tự câu vẫn đang chạy tiếp).
+	-- "AutoStopped" { Reason = Busy | NoCharacter | CastProblem | Interrupted }: server dừng tự câu giữa chừng.
+	-- Dự phòng: HudController:SetBusy tự tắt sau 8 giây.
 	if eventName ~= "GroundBait" then
 		hud():SetBusy(false)
 	end
