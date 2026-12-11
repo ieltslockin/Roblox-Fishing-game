@@ -62,4 +62,11 @@ return {
 	Missing = { vi = "Thiếu nguyên liệu: %s", en = "Missing materials: %s" },
 	MissingItem = { vi = "%s (%d/%d)", en = "%s (%d/%d)" },
 	CraftDone = { vi = "Chế tạo thành công: %s", en = "Crafted: %s" },
+
+	-- Giao diện thẻ (ít chữ)
+	TitleShort = { vi = "Bàn Chế Tạo", en = "Crafting Bench" },
+	MakesBubbles = { vi = "Tạo bọt nước", en = "Makes bubbles" },
+	GutShort = { vi = "Mổ", en = "Gut" },
+	GutAllShort = { vi = "Mổ hết", en = "Gut all" },
+	TapPin = { vi = "Bấm 📍 để tới nơi lấy", en = "Tap 📍 to go get it" },
 }

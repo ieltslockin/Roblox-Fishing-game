@@ -104,4 +104,19 @@ return {
 		en = "+%d days of Premium (buy more to stack)",
 	},
 	VipDesc = { vi = "Premium vĩnh viễn (Game Pass)", en = "Permanent Premium (Game Pass)" },
+
+	-- Giao diện thẻ (ít chữ)
+	WindowTitle = { vi = "Tiệm Ông Tư", en = "Old Tu's Store" },
+	Broken = { vi = "Gãy", en = "Broken" },
+	Free = { vi = "Miễn phí", en = "Free" },
+	CraftOnly = { vi = "Tự chế", en = "Craft" },
+	BasketShort = { vi = "Giỏ %d/%d", en = "Basket %d/%d" },
+	LevelOf = { vi = "Cấp %d/%d", en = "Lv %d/%d" },
+	BuyShort = { vi = "Mua", en = "Buy" },
+	PearlPacks = { vi = "Gói ngọc", en = "Pearl packs" },
+	Soon = { vi = "Sắp có", en = "Soon" },
+	PerDay = { vi = "%d/ngày", en = "%d/day" },
+	DaysLeft = { vi = "%d ngày", en = "%dd" },
+	DaysPlus = { vi = "+%d ngày", en = "+%d days" },
+	Premium = { vi = "Premium", en = "Premium" },
 }

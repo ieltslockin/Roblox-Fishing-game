@@ -85,4 +85,8 @@ return {
 		vi = "Buổi tập ở %s chưa xong khi qua ngày mới (%d%%) — tiến độ đã bị hủy, chỉ số không tăng",
 		en = "Your session at the %s wasn't finished before the daily reset (%d%%) — progress lost, no stat gain",
 	},
+
+	-- Giao diện thẻ (ít chữ)
+	Near = { vi = "Đang tập", en = "Training" },
+	GoShort = { vi = "Tới đó", en = "Go" },
 }
