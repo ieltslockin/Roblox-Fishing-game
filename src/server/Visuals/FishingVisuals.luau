@@ -835,6 +835,10 @@ function FishingVisuals.createBubbles(position, item, ownerName)
 	text.TextColor3 = rarityColor:Lerp(Color3.new(1, 1, 1), 0.3)
 	text.TextStrokeTransparency = 0.35
 	text.Text = string.format("🫧 %s • %s", ownerName, rarity.Name)
+	-- Song ngữ: client dịch theo khóa World.ChumLabel (tham số: tên người rải, cấp mồi nền)
+	text:SetAttribute("LocKey", "World.ChumLabel")
+	text:SetAttribute("LocArg1", ownerName)
+	text:SetAttribute("LocArg2", tier)
 	text.Parent = label
 
 	foam.Parent = workspace

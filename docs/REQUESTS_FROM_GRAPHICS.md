@@ -20,22 +20,17 @@ Trong `CombatController.cutsceneInfo`, đề nghị thêm `Tier = fight.Tier`. C
 
 Hiện tại cutscene suy ra độ hiếm từ `RarityName` (khớp `Name` hoặc `NameEn`) hoặc từ `Color`. Cách này vẫn chạy, nhưng truyền thẳng `Tier` thì chắc chắn hơn.
 
-## 3. Khóa song ngữ cho chữ trên map (`shared/Lang/World.luau`)
+## 3. Song ngữ chữ trên map — ĐÃ LÀM
 
-Biển hiệu, bảng tên trên map do server dựng nên chỉ có một thứ tiếng. Biển cổng vùng đã ghi cả tên Việt và tên Anh.
+Phiên đồ họa đã làm xong phần này (`shared/Lang/World.luau` do phiên đồ họa sở hữu):
 
-Nếu muốn mọi biển tự đổi theo ngôn ngữ người chơi, phiên hệ thống thêm các khóa dưới đây vào `shared/Lang/World.luau`. Sau đó phiên đồ họa sẽ gắn attribute `LocKey` lên các TextLabel tương ứng; LanguageController sẽ tự dịch.
+- Biển hiệu, cổng vùng, bảng hướng dẫn và các billboard đều có `LocKey`, tổng 131 chữ.
+- Tên NPC có `LocKey` trên Humanoid.
+- Nhãn tên cá giao tranh dùng khóa `World.Fish_<Id>` và `World.Rarity_<n>`.
+- Nhãn bọt nước dùng `World.ChumLabel`.
+- Chữ trong cutscene dùng `World.Cutscene*`.
 
-Lưu ý: chưa thêm khóa thì phiên đồ họa **không** gắn `LocKey`, vì khóa thiếu sẽ hiện nguyên chuỗi khóa ra màn hình.
-
-| Khóa | vi | en (gợi ý) |
-| --- | --- | --- |
-| `World.Outhouse` | 🚽 NHÀ XÍ (thu phân thải) | 🚽 OUTHOUSE (collect waste) |
-| `World.WheatField` | 🌾 RUỘNG LÚA MÌ | 🌾 WHEAT FIELD |
-| `World.CraftSign` | BÀN CHẾ TẠO & THỚT MỔ CÁ | CRAFTING BENCH & GUTTING BOARD |
-| `World.QuestBoard` | 📜 BẢNG NHIỆM VỤ | 📜 QUEST BOARD |
-| `World.GuideBoard` | (nội dung bảng hướng dẫn cạnh chỗ hồi sinh) | (bản tiếng Anh) |
-| `World.ServicePond` | HỒ CÂU DỊCH VỤ ANH PHÁT | ANH PHAT'S FISHING POND |
+Khi thêm loài cá mới, cần thêm khóa `Fish_<Id>` vào `World.luau`. Nếu thiếu khóa, nhãn sẽ giữ tên tiếng Việt.
 
 ## 4. (Tùy chọn) Chuyển chuyển động cá sang client
 

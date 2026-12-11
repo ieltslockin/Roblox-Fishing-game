@@ -34,6 +34,98 @@ Kit.Colors = {
 	Sand = Color3.fromRGB(226, 205, 160),
 }
 
+-- Viết hoa có dấu tiếng Việt (string.upper của Luau chỉ đổi chữ ASCII)
+local VI_LOWER =
+	"àáảãạăắằẳẵặâấầẩẫậđèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵ"
+local VI_UPPER =
+	"ÀÁẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬĐÈÉẺẼẸÊẾỀỂỄỆÌÍỈĨỊÒÓỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢÙÚỦŨỤƯỨỪỬỮỰỲÝỶỸỴ"
+local UPPER_MAP = {}
+do
+	local lows, ups = {}, {}
+	for _, code in utf8.codes(VI_LOWER) do
+		table.insert(lows, code)
+	end
+	for _, code in utf8.codes(VI_UPPER) do
+		table.insert(ups, code)
+	end
+	for index, code in lows do
+		UPPER_MAP[code] = ups[index]
+	end
+end
+local function upper(text)
+	local out = {}
+	for _, code in utf8.codes(text) do
+		local mapped = UPPER_MAP[code]
+		if mapped then
+			table.insert(out, utf8.char(mapped))
+		elseif code < 128 then
+			table.insert(out, string.upper(utf8.char(code)))
+		else
+			table.insert(out, utf8.char(code))
+		end
+	end
+	return table.concat(out)
+end
+Kit.upper = upper
+
+-- Song ngữ: chữ tiếng Việt cố định -> khóa trong shared/Lang/World.luau. Kit.surfaceText / Kit.billboard tự gắn
+-- attribute LocKey để LanguageController phía client dịch theo ngôn ngữ người chơi.
+Kit.TextKeys = {
+	["LÀNG CHÀI VẠN CÂN"] = "World.TownGate",
+	["TIỆM TẠP HÓA ÔNG TƯ"] = "World.ShopSign",
+	["MUA BÁN • SỬA CẦN • ĐỦ THỨ TRÊN ĐỜI"] = "World.ShopSubSign",
+	["NHÀ BÀ NĂM"] = "World.QuestHouseSign",
+	["📜 BẢNG NHIỆM VỤ"] = "World.QuestBoard",
+	["BÀN CHẾ TẠO & THỚT MỔ CÁ"] = "World.CraftSign",
+	["HỒ CÂU DỊCH VỤ ANH PHÁT"] = "World.PondSign",
+	["WC • CÁ ĂN TẠI CHỖ"] = "World.WCSign",
+	["🚽 NHÀ XÍ (thu phân thải)"] = "World.OuthouseLabel",
+	["🌾 RUỘNG LÚA MÌ"] = "World.WheatField",
+	["🏋 Phòng Gym"] = "World.FacilityGym",
+	["🥋 Võ Đường Quyền Pháp"] = "World.FacilityDojo",
+	["🧘 Chỗ Ngồi Thiền"] = "World.FacilityMeditation",
+	["PHÒNG GYM CƠ BẮP BIỂN"] = "World.GymSign",
+	["VÕ ĐƯỜNG QUYỀN PHÁP"] = "World.DojoSign",
+	["CHỖ NGỒI THIỀN"] = "World.MeditationSign",
+	["HỆ THỐNG ĐO TRỌNG LƯỢNG\nKỶ LỤC THỊ TRẤN: ??? CÂN"] = "World.LedBoard",
+	["NƯỚC MÍA SIÊU SẠCH"] = "World.CartSugarcane",
+	["DỪA TƯƠI"] = "World.CartCoconut",
+	["CÂU CÁ VẠN CÂN"] = "World.BannerTitle",
+	["LÀNG CHÀI"] = "World.BannerVillage",
+	["TÀU CÁ 07"] = "World.BannerBoat",
+	["CÀ PHÊ VỢT"] = "World.SignCafe",
+	["PHỞ BÒ GIA TRUYỀN"] = "World.SignPho",
+	["SỬA XE MÁY"] = "World.SignMoto",
+	["CẦN CÂU • MỒI CÂU"] = "World.SignTackle",
+	["BÁNH MÌ NÓNG GIÒN"] = "World.SignBanhMi",
+	["HẢI SẢN TƯƠI SỐNG"] = "World.SignSeafood",
+	["TIỆM VÀNG KIM CÂN"] = "World.SignGold",
+	["NHÀ NGHỈ BIỂN XANH"] = "World.SignInn",
+	["KARAOKE CÁ VOI"] = "World.SignKaraoke",
+	["TẠP HÓA CÔ BA"] = "World.SignGrocery",
+	["NƯỚC ĐÁ • BIA HƠI"] = "World.SignIce",
+	["CƠM TẤM SƯỜN"] = "World.SignComTam",
+}
+
+-- text: chuỗi (tự tra Kit.TextKeys) hoặc bảng { Text = "chữ mặc định", Key = "World.X", Args = { ... } }
+function Kit.localize(label, text)
+	if type(text) == "table" then
+		label.Text = text.Text
+		if text.Key then
+			label:SetAttribute("LocKey", text.Key)
+			for index, arg in text.Args or {} do
+				label:SetAttribute("LocArg" .. index, arg)
+			end
+		end
+	else
+		label.Text = text
+		local key = Kit.TextKeys[text]
+		if key then
+			label:SetAttribute("LocKey", key)
+		end
+	end
+end
+
 local function apply(p, props, skip)
 	for key, value in props do
 		if not skip[key] then
@@ -151,7 +243,7 @@ function Kit.surfaceText(target, face, text, textColor, background, font)
 	label.TextColor3 = textColor or Color3.new(1, 1, 1)
 	label.TextScaled = true
 	label.Font = font or Enum.Font.GothamBlack
-	label.Text = text
+	Kit.localize(label, text)
 	label.Parent = gui
 	local padding = Instance.new("UIPadding")
 	padding.PaddingLeft = UDim.new(0.05, 0)
@@ -173,11 +265,11 @@ function Kit.sign(parent, cframe, size, text, textColor, background, twoSided)
 		Solid = true,
 		Parent = parent,
 	})
-	Kit.surfaceText(board, Enum.NormalId.Front, text, textColor, background)
+	local _, label = Kit.surfaceText(board, Enum.NormalId.Front, text, textColor, background)
 	if twoSided then
 		Kit.surfaceText(board, Enum.NormalId.Back, text, textColor, background)
 	end
-	return board
+	return board, label
 end
 
 function Kit.billboard(adornee, text, color, offsetY, width)
@@ -196,7 +288,7 @@ function Kit.billboard(adornee, text, color, offsetY, width)
 	label.TextStrokeTransparency = 0.25
 	label.TextScaled = true
 	label.Font = Enum.Font.GothamBlack
-	label.Text = text
+	Kit.localize(label, text)
 	label.Parent = gui
 	return gui
 end
