@@ -16,6 +16,7 @@ local FakeServer = require("./fakeserver")
 local Bot = require("./bot")
 
 local Vector3 = roblox.Vector3
+local CFrame = roblox.CFrame
 
 local ONLY = process.args[1]
 
@@ -2008,6 +2009,136 @@ scenario("hai người chơi câu cùng vùng, một người rời đi", functi
 	end, 3600)
 	return server, a
 end)
+
+-- 1765000000 = 12:46:40 giờ VN; lùi về 12:20 giờ VN (trước khung 12:45, chưa cảnh báo)
+local BOSS_DAY_1220 = 1765000000 - (26 * 60 + 40)
+
+scenario(
+	"boss thế giới: đếm ngược, cá hoảng sợ, hai người đánh chung, đòn cuối, quà, boss bỏ đi",
+	function()
+		local server = newServer({ WorldBoss = true, TimeBase = BOSS_DAY_1220 })
+		local config = server:require("src/shared/Config").WorldBoss
+		config.BaseHP = 3000 -- trận ngắn cho bot
+		config.HpPlayerMult = 0.2
+		local spawnPoint = server:newInstance("Part", { Name = "BossSpawn", CFrame = CFrame.new(60, 0, 90) })
+		spawnPoint.Parent = server.Map
+		spawnPoint:AddTag("WorldBossSpawn")
+		local a = Bot.new(server, { Name = "A" })
+		local b = Bot.new(server, { Name = "B" })
+		local services = server.Services
+		local bossService = services.WorldBossService
+		local stateFolder = server.Game:GetService("ReplicatedStorage"):FindFirstChild("WorldBossState")
+		local nearBoss = Vector3.new(60, 0, 90)
+		server:run(function()
+			prepareFighter(a, 60)
+			prepareFighter(b, 8)
+			a:go("Fishing_Harbor")
+			b:go("Fishing_Harbor")
+			check(stateFolder:GetAttribute("Phase") == "Idle", "12:20: chưa có boss")
+			-- 1. trước giờ boss: câu bình thường, rồi đếm ngược
+			local outcome = a:fishOnce()
+			check(not string.find(outcome, "CastProblem"), "chưa có boss vẫn câu được: " .. outcome)
+			check(
+				server:waitFor(function()
+					return stateFolder:GetAttribute("Phase") == "Warning"
+				end, 20 * 60),
+				"không đếm ngược trước giờ boss"
+			)
+			check(
+				server:lastMessage(b.Player, "WorldBoss", "Warning") ~= nil,
+				"mọi người nhận cảnh báo"
+			)
+			check(
+				server:waitFor(function()
+					return bossService:IsAlive()
+				end, 15 * 60),
+				"12:45 boss không xuất hiện"
+			)
+			check(
+				server:lastMessage(a.Player, "WorldBoss", "Spawn") ~= nil,
+				"mọi người nhận tin boss xuất hiện"
+			)
+			-- 2. cá thường hoảng sợ: thả câu xa boss không được
+			local since = server.Now
+			outcome = b:fishOnce()
+			check(
+				string.find(outcome, "CastProblem") ~= nil,
+				"xa boss vẫn câu được cá thường: " .. outcome
+			)
+			check(
+				server:lastMessage(b.Player, "Fishing", "Bite", since) == nil,
+				"cá thường cắn câu khi có boss"
+			)
+			-- 3. quăng gần boss: cả hai vào trận chung
+			local coinsA, coinsB = a:data().Coins, b:data().Coins
+			since = server.Now
+			a:fire("AutoFish", nearBoss)
+			b:fire("AutoFish", nearBoss)
+			check(
+				server:waitFor(function()
+					return a.InFight and b.InFight
+				end, 10),
+				"quăng gần boss không vào trận"
+			)
+			local fight = bossService:GetFight()
+			check(fight.MaxHP > config.BaseHP, "máu boss tăng theo người tham gia")
+			check(
+				server:waitFor(function()
+					return not bossService:IsAlive()
+				end, 25 * 60),
+				"hai người không hạ được boss"
+			)
+			local defeated = server:lastMessage(a.Player, "WorldBoss", "Defeated", since)
+			check(defeated ~= nil, "không có tin boss bị hạ")
+			server:advance(1)
+			check(not a.InFight and not b.InFight, "boss chết mà vẫn còn trong trận")
+			local winner = if defeated.Payload.LastHitter == "A" then a else b
+			local hasBoss = false
+			for _, fish in winner:data().FishBag do
+				hasBoss = hasBoss or fish.Species == "WorldBoss"
+			end
+			check(
+				hasBoss,
+				"người ra đòn cuối (" .. defeated.Payload.LastHitter .. ") không nhận cá boss"
+			)
+			check(a:data().Coins > coinsA, "A có gây sát thương mà không có quà")
+			if fight.Damage[b.Player.UserId] then
+				check(b:data().Coins > coinsB, "B có gây sát thương mà không có quà")
+			end
+			check(a:data().Pearls == 0 and b:data().Pearls == 0, "quà boss không được có ngọc trai")
+			-- 4. boss chết: câu cá thường lại được
+			outcome = b:fishOnce()
+			check(
+				not string.find(outcome, "CastProblem"),
+				"boss chết rồi vẫn không câu được: " .. outcome
+			)
+			checkReleased(server, a, "sau boss")
+			checkReleased(server, b, "sau boss")
+			-- 5. gọi boss bằng lệnh thử, không ai hạ: hết giờ thì bỏ đi, người có đánh vẫn có quà
+			config.BaseHP = 1e9
+			check(bossService:DevSummon(), "lệnh thử không gọi được boss")
+			coinsA = a:data().Coins
+			since = server.Now
+			a:fire("AutoFish", nearBoss)
+			check(
+				server:waitFor(function()
+					return a.InFight
+				end, 10),
+				"không vào trận boss lần hai"
+			)
+			check(
+				server:waitFor(function()
+					return server:lastMessage(a.Player, "WorldBoss", "Left", since) ~= nil
+				end, config.Duration + 60),
+				"boss không bỏ đi sau 30 phút"
+			)
+			server:advance(1)
+			check(a:data().Coins > coinsA, "boss bỏ đi vẫn phải có quà")
+			checkReleased(server, a, "sau boss bỏ đi")
+		end, 3 * 3600)
+		return server, a
+	end
+)
 
 scenario("giỏ cá đầy: không thả câu được, AutoFish vẫn trả lời", function()
 	local server = newServer()
