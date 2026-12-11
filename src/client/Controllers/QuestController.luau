@@ -23,6 +23,7 @@ local QuestController = {}
 local ctx
 local window
 local el = {}
+local view = nil -- "Chain" | "Bounty": khi có cả nhiệm vụ chuỗi và truy nã để chọn
 
 local function rewardText(reward)
 	local parts = {}
@@ -43,9 +44,15 @@ end
 local function bountyOptions(data)
 	local current = ctx.StateController.State
 	local options = (current and current.BountyOptions) or data.Quests.BountyOptions
-	if type(options) ~= "table" then
+	if type(options) ~= "table" and current and current.BountyOptions == nil then
+		-- Dự phòng khi state chưa có BountyOptions: tự tính nếu đã mở truy nã và không đang làm gì
 		local builder = rawget(QuestData, "bountyOptions")
-		if type(builder) == "function" then
+		local unlocked = rawget(QuestData, "bountyUnlocked")
+		if
+			type(builder) == "function"
+			and not data.Quests.Active
+			and (type(unlocked) ~= "function" or unlocked(data.Quests))
+		then
 			local ok, result = pcall(builder, data.Level)
 			options = if ok then result else nil
 		end
@@ -69,9 +76,28 @@ local function bountyCard(order, option)
 		LayoutOrder = order,
 		Parent = el.BountyGrid,
 	}, function()
-		Net.fireServer("AcceptQuest", tier)
+		if not locked then
+			Net.fireServer("AcceptQuest", tier)
+		end
 	end)
 	card:SetAttribute("Disabled", locked)
+	if locked then
+		local need = UIKit.label({
+			Text = Locale.T("Quest.NeedLevel", option.RequiredLevel or 0),
+			Font = Theme.FontBlack,
+			TextSize = 15,
+			TextColor3 = Theme.Bad,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			BackgroundTransparency = 0.2,
+			BackgroundColor3 = Theme.Outline,
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 40),
+			Size = UDim2.new(1, -16, 0, 24),
+			ZIndex = 3,
+			Parent = card,
+		})
+		UIKit.corner(need, 8)
+	end
 	UIKit.stroke(card, rarity.Color, 3, 0)
 	Icons.badge(if locked then "Lock" else "Fish", {
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -141,15 +167,38 @@ local function render()
 	if not shown then
 		return
 	end
-	-- Chọn bậc truy nã
-	local options = not definition and offer.Id == "Bounty" and bountyOptions(data)
-	el.Main.Visible = not options
-	el.BountyPanel.Visible = options ~= nil and options ~= false
-	if options then
+	-- Không đang làm gì + có truy nã: chọn giữa nhiệm vụ chuỗi (nếu còn) và lưới truy nã
+	local options = if definition then nil else bountyOptions(data)
+	local chainOffer = if definition then nil else QuestData.Chain[quests.ChainIndex]
+	if options and chainOffer then
+		el.ViewTabs.Visible = true
+		view = view or "Chain"
+	else
+		el.ViewTabs.Visible = false
+		view = if options then "Bounty" else "Chain"
+	end
+	for id, tabButton in el.ViewButtons do
+		tabButton.BackgroundColor3 = if id == view then Theme.Accent else Theme.PanelLight
+		tabButton.TextColor3 = if id == view then Theme.Dark else Theme.Text
+	end
+	local showBounty = options ~= nil and view == "Bounty"
+	el.Main.Visible = not showBounty
+	el.BountyPanel.Visible = showBounty
+	if showBounty then
 		renderBounties(options)
 		return
 	end
+	if not definition and chainOffer then
+		shown = chainOffer
+	end
 	el.Title.Text = Locale.F(shown, "Title")
+	el.Title.TextColor3 = Theme.Accent
+	-- Truy nã đang làm: hiện bậc (màu độ hiếm)
+	local bountyTier = shown.Tier or (shown.Objective and shown.Objective.Tier)
+	if shown.Id == "Bounty" and bountyTier and Rarities[bountyTier] then
+		el.Title.Text ..= "  •  " .. Locale.N(Rarities[bountyTier])
+		el.Title.TextColor3 = Rarities[bountyTier].Color
+	end
 	el.Desc.Text = Locale.D(shown)
 	el.Reward.Text = rewardText(shown.Reward)
 
@@ -184,10 +233,36 @@ end
 
 function QuestController:Init(context)
 	ctx = context
-	window = UIKit.window(ctx.Gui, "Quest.Title", 860, 560, { Icon = "Quest" })
+	window = UIKit.window(ctx.Gui, "Quest.Title", 860, 600, { Icon = "Quest" })
+	el.ViewTabs = UIKit.create("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 48),
+		Visible = false,
+		Parent = window.Content,
+	})
+	UIKit.list(el.ViewTabs, Enum.FillDirection.Horizontal, 10, Enum.HorizontalAlignment.Center)
+	el.ViewButtons = {}
+	for index, entry in
+		{ { Id = "Chain", Key = "Quest.TabChain" }, { Id = "Bounty", Key = "Quest.TabBounty" } }
+	do
+		el.ViewButtons[entry.Id] = UIKit.button({
+			TextKey = entry.Key,
+			Font = Theme.FontBlack,
+			TextSize = 19,
+			Size = UDim2.fromOffset(220, 46),
+			BackgroundColor3 = Theme.PanelLight,
+			LayoutOrder = index,
+			Parent = el.ViewTabs,
+		}, function()
+			view = entry.Id
+			render()
+			window:Stagger(if entry.Id == "Bounty" then el.BountyGrid else el.Main)
+		end)
+	end
 	el.BountyPanel = UIKit.create("Frame", {
 		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(0, 56),
+		Size = UDim2.new(1, 0, 1, -56),
 		Visible = false,
 		Parent = window.Content,
 	})
@@ -214,7 +289,8 @@ function QuestController:Init(context)
 	})
 	local content = UIKit.create("Frame", {
 		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(0, 56),
+		Size = UDim2.new(1, 0, 1, -56),
 		Parent = window.Content,
 	})
 	el.Main = content
