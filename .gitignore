@@ -20,3 +20,4 @@ Thumbs.db
 # Bản web đã build (web/tools/build.js) — không đưa vào git
 web-dist/
 node_modules/
+web/tests/screenshots/
