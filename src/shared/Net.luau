@@ -52,6 +52,7 @@ Net.ClientToServer = {
 	ClaimDaily = 2, -- nhận quà điểm danh hôm nay
 	SetSetting = 10, -- (khóa, giá trị) đổi một cài đặt (kéo thanh âm lượng gửi khá dày)
 	DevCommand = 5, -- bảng thử của chủ game (server kiểm quyền ở mọi lệnh)
+	NpcHit = 5, -- ("Punch" | "Kick") đánh Ông Tám Mỏ Hỗn đứng gần (NpcFunService)
 	-- Chợ người chơi (MarketService)
 	MarketBrowse = 3, -- (loại, bậc, giá từ, giá đến, trang, cách xếp)
 	MarketPost = 1, -- (itemId, số lượng, giá ngọc)

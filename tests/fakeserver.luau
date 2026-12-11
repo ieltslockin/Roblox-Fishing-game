@@ -1553,6 +1553,10 @@ function FakeServer.new(options)
 		Verbose = options.Verbose,
 	}, FakeServer)
 	self.Workspace = self:newInstance("Workspace", { Name = "Workspace" })
+	local server = self
+	rawset(self.Workspace, "GetServerTimeNow", function()
+		return server.TimeBase + server.Now -- giờ server (giây, có phần lẻ) theo thời gian ảo
+	end)
 	self:_buildServices()
 	self:_buildWorld()
 

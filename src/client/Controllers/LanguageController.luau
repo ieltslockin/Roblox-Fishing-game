@@ -26,8 +26,6 @@ local PROMPT_KEYS = {
 	Outhouse = { Action = "Common.PromptOuthouseAction", Object = "Common.PromptOuthouseObject" },
 	Wheat = { Action = "Common.PromptWheatAction", Object = "Common.PromptWheatObject" },
 	Training = { Action = "Common.PromptTrainingAction", Object = "Common.PromptTrainingObject" },
-	NpcPunch = { Action = "World.TamPunch" },
-	NpcKick = { Action = "World.TamKick" },
 	Market = { Action = "Market.PromptAction", Object = "Market.PromptObject" },
 }
 

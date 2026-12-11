@@ -851,7 +851,7 @@ local function populate(parent)
 		CFrame = facingOut(42.5, 1),
 	})
 	-- Ông Tám Mỏ Hỗn: đứng mép cầu tàu đối diện nhà Bin, quay lưng ra hồ, chửi người câu cá.
-	-- Người chơi đấm (E) / đá (R) được (Services/NpcFunService + client Visuals/NpcFun).
+	-- Bấm / chạm vào ông = đấm, giữ = đấm rồi đá xuống hồ (Services/NpcFunService + client Visuals/NpcFun).
 	do
 		local position = Vector3.new(40, deck, -(half - 1.3))
 		local tam = Characters.build(npcs, {
@@ -869,26 +869,6 @@ local function populate(parent)
 		tam:SetAttribute("Home", tam.PrimaryPart.CFrame)
 		tam:SetAttribute("WaterY", Harbor.WaterY)
 		tam:SetAttribute("SkinColor", Characters.LOOKS.OngTam.Skin)
-		local torso = tam:FindFirstChild("Torso")
-		for index, action in
-			{
-				{ "NpcPunch", "Đấm", Enum.KeyCode.E, Enum.KeyCode.ButtonX },
-				{ "NpcKick", "Đá", Enum.KeyCode.R, Enum.KeyCode.ButtonY },
-			}
-		do
-			local prompt = Instance.new("ProximityPrompt")
-			prompt.Name = action[1]
-			prompt:SetAttribute("Interaction", action[1])
-			prompt.ActionText = action[2]
-			prompt.ObjectText = "Ông Tám Mỏ Hỗn"
-			prompt.KeyboardKeyCode = action[3]
-			prompt.GamepadKeyCode = action[4]
-			prompt.HoldDuration = 0
-			prompt.MaxActivationDistance = 9
-			prompt.RequiresLineOfSight = false
-			prompt.UIOffset = Vector2.new(0, (index - 1) * 72)
-			prompt.Parent = torso
-		end
 	end
 	umbrella(
 		npcs,

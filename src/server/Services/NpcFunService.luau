@@ -1,15 +1,16 @@
 -- NpcFunService: Ông Tám Mỏ Hỗn (NPC gắn tag NpcFunRules.Tag, dựng trong World/Harbor).
---   * Người chơi bấm prompt Đấm (E) / Đá (R) -> tăng Bruise, bị đá thì đặt KickAt (bay ra hồ rồi bò về).
+--   * Người chơi bấm / chạm vào ông (client Visuals/NpcFun gửi remote "NpcHit" kèm "Punch" | "Kick") -> tăng Bruise,
+--     bị đá thì đặt KickAt (bay ra hồ rồi bò về). Server tự tìm Ông Tám gần người chơi nhất và kiểm khoảng cách.
 --   * Người chơi gần đó câu hụt (cá thoát / đứt dây) -> JeerSerial tăng, mọi client hiện câu chửi.
 --   * Server KHÔNG di chuyển model: client tự vẽ đường bay / bơi / bò theo KickAt (mượt, ít băng thông).
 -- Attribute trên model: Bruise (0..1), State ("Idle" | "Kicked"), KickAt (giờ server), HitSerial, HitKind, HitBy,
---   JeerSerial, JeerBy. Không cần remote mới (ProximityPromptService chạy sẵn trên server).
+--   JeerSerial, JeerBy.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Net = require(Shared.Net)
 local Rules = require(Shared.NpcFunRules)
 
 local NpcFunService = {}
@@ -25,14 +26,6 @@ local function rootOf(model)
 	return model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
 end
 
-local function setPromptsEnabled(model, enabled)
-	for _, descendant in model:GetDescendants() do
-		if descendant:IsA("ProximityPrompt") then
-			descendant.Enabled = enabled
-		end
-	end
-end
-
 local function register(model)
 	if npcs[model] or not model:IsA("Model") then
 		return
@@ -44,12 +37,22 @@ local function register(model)
 	model:SetAttribute("JeerSerial", 0)
 end
 
-local function npcOfPrompt(prompt)
-	local model = prompt:FindFirstAncestorWhichIsA("Model")
-	while model and not npcs[model] do
-		model = model.Parent and model.Parent:FindFirstAncestorWhichIsA("Model")
+-- Ông Tám gần người chơi nhất trong tầm đánh (nil nếu không có)
+local function npcInReach(player)
+	local character = player.Character
+	local playerRoot = character and character:FindFirstChild("HumanoidRootPart")
+	if not playerRoot then
+		return nil
 	end
-	return model
+	local best, bestDistance = nil, Rules.HitRange + 2 -- +2: bù trễ mạng khi người chơi đang bước
+	for model in npcs do
+		local root = rootOf(model)
+		local distance = root and (root.Position - playerRoot.Position).Magnitude
+		if distance and distance <= bestDistance then
+			best, bestDistance = model, distance
+		end
+	end
+	return best
 end
 
 function NpcFunService:Hit(player, model, kind)
@@ -73,11 +76,9 @@ function NpcFunService:Hit(player, model, kind)
 	if kind == "Kick" then
 		model:SetAttribute("KickAt", serverNow())
 		model:SetAttribute("State", "Kicked")
-		setPromptsEnabled(model, false)
 		task.delay(Rules.kickDuration(), function()
 			if model.Parent then
 				model:SetAttribute("State", "Idle")
-				setPromptsEnabled(model, true)
 			end
 		end)
 	end
@@ -118,14 +119,13 @@ function NpcFunService:Start()
 		npcs[model] = nil
 	end)
 
-	ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
-		local interaction = prompt:GetAttribute("Interaction")
-		if interaction ~= "NpcPunch" and interaction ~= "NpcKick" then
+	Net.onServerEvent("NpcHit", function(player, kind)
+		if kind ~= "Punch" and kind ~= "Kick" then
 			return
 		end
-		local model = npcOfPrompt(prompt)
+		local model = npcInReach(player)
 		if model then
-			NpcFunService:Hit(player, model, if interaction == "NpcKick" then "Kick" else "Punch")
+			NpcFunService:Hit(player, model, kind)
 		end
 	end)
 

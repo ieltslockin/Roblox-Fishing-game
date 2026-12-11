@@ -2149,6 +2149,10 @@ test("Ông Tám: đấm / đá / hồi bầm / pha bị đá", function()
 		"đá bầm ít hơn đấm"
 	)
 	check(Rules.recover(0.5, 1, 1) == 0.5, "vừa bị đánh thì chưa hồi")
+	check(
+		Rules.HoldToKick >= Rules.Cooldown + 0.15,
+		"giữ để đá phải lâu hơn hồi chiêu (cú đá sau cú đấm không bị chặn)"
+	)
 	local value, waited = 1, 0
 	while value > 0 and waited < 120 do
 		value = Rules.recover(value, Rules.RecoverDelay + waited, 0.5)

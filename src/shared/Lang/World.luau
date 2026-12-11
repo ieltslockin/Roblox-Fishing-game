@@ -199,8 +199,11 @@ return {
 		vi = "Ông đây câu vạn cân từ hồi mày chưa đẻ!",
 		en = "I landed tons before you were born!",
 	},
-	TamPunch = { vi = "Đấm", en = "Punch" },
-	TamKick = { vi = "Đá", en = "Kick" },
+	TamHint = {
+		vi = "Bấm: Đấm  •  Giữ: Đá xuống hồ",
+		en = "Click: Punch  •  Hold: Kick into the lake",
+	},
+	TamFar = { vi = "Giỏi thì lại đây!", en = "Come closer if you dare!" },
 	TamPow = { vi = "BỐP!", en = "POW!" },
 	TamKickFx = { vi = "BỤP!", en = "WHAM!" },
 	TamOuch1 = { vi = "Á á! Đau!", en = "Ow ow! That hurts!" },

@@ -2,6 +2,8 @@
 --   * Ông Tám (model gắn tag NpcFunRules.Tag, server: Services/NpcFunService):
 --       - chửi vu vơ khi người chơi này đứng gần (NpcScorn10–16), chửi "câu cá vạn kid" khi ai đó gần ông câu hụt
 --         (attribute JeerSerial — mọi người cùng thấy);
+--       - BẤM / CHẠM vào ông = đấm (remote NpcHit "Punch"); GIỮ Rules.HoldToKick giây = đá xuống hồ ("Kick").
+--         Đứng gần thì hiện gợi ý + thanh giữ; chuột trỏ vào ông thì viền vàng + con trỏ bàn tay;
 --       - bị đấm (HitSerial): chữ "BỐP!", sao quay quanh đầu, kêu đau, người đánh vung nắm đấm;
 --       - bị đá: bay vòng ra hồ, té nước, ngụp lặn, bơi vào, bò lên cầu tàu, đứng dậy (tính theo KickAt của server);
 --       - Bruise (0..1): da tím dần, mắt gấu trúc, cục u trên đầu; tự hồi khi server giảm Bruise.
@@ -14,9 +16,11 @@ local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Locale = require(Shared.Locale)
+local Net = require(Shared.Net)
 local Rules = require(Shared.NpcFunRules)
 
 local FXKit = require(script.Parent:WaitForChild("FXKit"))
@@ -528,6 +532,60 @@ local function stepEntry(entry, dt)
 	end
 end
 
+-- Gợi ý dưới chân ông khi đứng gần: "Bấm: Đấm • Giữ: Đá xuống hồ" + thanh giữ để đá
+local function buildHint(entry)
+	local torso = entry.Model:FindFirstChild("Torso")
+	if not torso or not torso:IsA("BasePart") then
+		return
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "HitHint"
+	gui.Size = UDim2.fromOffset(250, 40)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, -2.7, 0)
+	gui.MaxDistance = Rules.HitRange + 8
+	gui.LightInfluence = 0
+	gui.AlwaysOnTop = true
+	gui.Enabled = false
+	gui.Adornee = torso
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, 0, 24)
+	label.BackgroundColor3 = INK
+	label.BackgroundTransparency = 0.25
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Text = Locale.T("World.TamHint")
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = label
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 8)
+	padding.PaddingRight = UDim.new(0, 8)
+	padding.PaddingTop = UDim.new(0, 3)
+	padding.PaddingBottom = UDim.new(0, 3)
+	padding.Parent = label
+	label.Parent = gui
+	local track = Instance.new("Frame")
+	track.Position = UDim2.new(0.15, 0, 0, 29)
+	track.Size = UDim2.new(0.7, 0, 0, 9)
+	track.BackgroundColor3 = INK
+	track.BackgroundTransparency = 0.3
+	track.Visible = false
+	local trackCorner = Instance.new("UICorner")
+	trackCorner.CornerRadius = UDim.new(0.5, 0)
+	trackCorner.Parent = track
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(0, 1)
+	fill.BackgroundColor3 = Color3.fromRGB(255, 96, 70)
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(0.5, 0)
+	fillCorner.Parent = fill
+	fill.Parent = track
+	track.Parent = gui
+	gui.Parent = torso
+	entry.Hint = { Gui = gui, Label = label, Track = track, Fill = fill }
+end
+
 local function setup(model)
 	if entries[model] or not model:IsA("Model") then
 		return
@@ -564,6 +622,7 @@ local function setup(model)
 		end
 	end
 	buildBruise(entry)
+	buildHint(entry)
 	entries[model] = entry
 end
 
@@ -698,6 +757,208 @@ function NpcFun.fishTaunt(bobber)
 	end)
 end
 
+-- ===== Bấm / chạm vào ông: đấm; giữ: đấm rồi đá xuống hồ =====
+local POINTER = "rbxasset://SystemCursors/PointingHand"
+local DRAG_TOLERANCE = 24 -- px: kéo xa hơn = đang xoay camera, không tính giữ để đá
+local HOVER_RANGE = 30
+local press = nil -- { Entry, Input, Start, From, Moved }
+local hoverEntry = nil
+local savedIcon = nil
+local farUntil = 0
+
+-- Ông Tám dưới điểm màn hình. viewport = true: toạ độ có tính thanh trên cùng (GetMouseLocation)
+local function entryAt(position, viewport)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return nil
+	end
+	local ray = if viewport
+		then camera:ViewportPointToRay(position.X, position.Y)
+		else camera:ScreenPointToRay(position.X, position.Y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local exclude = { camera, FXKit.folder() }
+	local character = Players.LocalPlayer.Character
+	if character then
+		table.insert(exclude, character)
+	end
+	params.FilterDescendantsInstances = exclude
+	local result = workspace:Raycast(ray.Origin, ray.Direction * 300, params)
+	local model = result and result.Instance:FindFirstAncestorWhichIsA("Model")
+	while model and not entries[model] do
+		model = model:FindFirstAncestorWhichIsA("Model")
+	end
+	return model and entries[model]
+end
+
+local function distanceTo(entry)
+	local root = localRoot()
+	local npcRoot = entry.Model.PrimaryPart
+	if not root or not npcRoot then
+		return math.huge
+	end
+	return (root.Position - npcRoot.Position).Magnitude
+end
+
+local function isIdle(entry)
+	return entry.Model:GetAttribute("State") == "Idle"
+end
+
+local function strike(entry, kind)
+	if distanceTo(entry) > Rules.HitRange then
+		if os.clock() >= farUntil then
+			farUntil = os.clock() + 3
+			bubble(
+				entry.Head,
+				Locale.T("World.TamFar"),
+				{ Duration = 2.2, Color = Color3.fromRGB(255, 240, 196) }
+			)
+			laugh(entry)
+		end
+		return false
+	end
+	Net.fireServer("NpcHit", kind)
+	return true
+end
+
+local function onInputBegan(input, processed)
+	local kind = input.UserInputType
+	if
+		processed
+		or press
+		or (kind ~= Enum.UserInputType.MouseButton1 and kind ~= Enum.UserInputType.Touch)
+	then
+		return
+	end
+	local entry = entryAt(Vector2.new(input.Position.X, input.Position.Y), false)
+	if not entry or not isIdle(entry) then
+		return
+	end
+	-- Vừa bấm là đấm luôn; còn giữ tiếp thì stepPress đá
+	if strike(entry, "Punch") then
+		press = {
+			Entry = entry,
+			Input = input,
+			Start = os.clock(),
+			From = if kind == Enum.UserInputType.Touch
+				then Vector2.new(input.Position.X, input.Position.Y)
+				else UserInputService:GetMouseLocation(),
+			Moved = false,
+		}
+	end
+end
+
+local function onInputChanged(input)
+	if press and input == press.Input and input.UserInputType == Enum.UserInputType.Touch then
+		local now = Vector2.new(input.Position.X, input.Position.Y)
+		if (now - press.From).Magnitude > DRAG_TOLERANCE then
+			press.Moved = true
+		end
+	end
+end
+
+local function onInputEnded(input)
+	if not press then
+		return
+	end
+	local kind = input.UserInputType
+	if
+		input == press.Input
+		or (kind == Enum.UserInputType.MouseButton1 and press.Input.UserInputType == kind)
+	then
+		press = nil
+	end
+end
+
+local function stepPress()
+	if not press then
+		return
+	end
+	local entry = press.Entry
+	if not entry.Model.Parent or not isIdle(entry) then
+		press = nil
+		return
+	end
+	if press.Input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if (UserInputService:GetMouseLocation() - press.From).Magnitude > DRAG_TOLERANCE then
+			press.Moved = true
+		end
+	end
+	if not press.Moved and os.clock() - press.Start >= Rules.HoldToKick then
+		strike(entry, "Kick")
+		press = nil
+	end
+end
+
+local function setHover(entry)
+	if entry == hoverEntry then
+		return
+	end
+	if hoverEntry and hoverEntry.Highlight then
+		hoverEntry.Highlight.Enabled = false
+	end
+	hoverEntry = entry
+	if entry then
+		if not entry.Highlight then
+			local highlight = Instance.new("Highlight")
+			highlight.Name = "HoverOutline"
+			highlight.FillTransparency = 1
+			highlight.OutlineColor = Color3.fromRGB(255, 214, 70)
+			highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+			highlight.Adornee = entry.Model
+			highlight.Parent = entry.Model
+			entry.Highlight = highlight
+		end
+		entry.Highlight.Enabled = true
+		if savedIcon == nil then
+			savedIcon = UserInputService.MouseIcon
+		end
+		UserInputService.MouseIcon = POINTER
+	elseif savedIcon ~= nil then
+		if UserInputService.MouseIcon == POINTER then
+			UserInputService.MouseIcon = savedIcon
+		end
+		savedIcon = nil
+	end
+end
+
+-- Gợi ý + thanh giữ + viền khi trỏ chuột
+local function stepInput()
+	stepPress()
+	local hovered = nil
+	for model, entry in entries do
+		local idle = isIdle(entry)
+		local distance = distanceTo(entry)
+		local hint = entry.Hint
+		if hint then
+			local show = idle and distance <= Rules.HitRange + 4
+			if show ~= hint.Gui.Enabled then
+				hint.Gui.Enabled = show
+				if show then
+					hint.Label.Text = Locale.T("World.TamHint")
+				end
+			end
+			local charging = press ~= nil and press.Entry == entry and not press.Moved
+			hint.Track.Visible = charging
+			if charging then
+				hint.Fill.Size =
+					UDim2.fromScale(math.clamp((os.clock() - press.Start) / Rules.HoldToKick, 0, 1), 1)
+			end
+		end
+		if
+			not hovered
+			and idle
+			and model.Parent
+			and UserInputService.MouseEnabled
+			and distance <= HOVER_RANGE
+			and entryAt(UserInputService:GetMouseLocation(), true) == entry
+		then
+			hovered = entry
+		end
+	end
+	setHover(hovered)
+end
+
 function NpcFun.start()
 	for _, model in CollectionService:GetTagged(Rules.Tag) do
 		task.spawn(setup, model)
@@ -715,7 +976,15 @@ function NpcFun.start()
 				entry.Pose = nil
 			end
 		end
+		local ok, err = pcall(stepInput)
+		if not ok then
+			warn("[NpcFun] " .. tostring(err))
+			press = nil
+		end
 	end)
+	UserInputService.InputBegan:Connect(onInputBegan)
+	UserInputService.InputChanged:Connect(onInputChanged)
+	UserInputService.InputEnded:Connect(onInputEnded)
 end
 
 return NpcFun

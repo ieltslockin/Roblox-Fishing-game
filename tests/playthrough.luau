@@ -2214,6 +2214,68 @@ scenario("DataStore hỏng: không tải được thì kick, không lưu đè", 
 	return server, bot
 end)
 
+scenario(
+	"Ông Tám Mỏ Hỗn: bấm đấm, giữ đá xuống hồ, đứng xa không đánh được",
+	function()
+		local server = newServer()
+		local bot = Bot.new(server)
+		local Rules = server:require("src/shared/NpcFunRules")
+		server:run(function()
+			bot:fire("TutorialSkip")
+			bot:wait(0.5)
+			-- Dựng một Ông Tám giả ngay cạnh người chơi (map thật không dựng trong server giả)
+			local here = bot.Player.Character.PrimaryPart.Position
+			local tam = server:newInstance("Model", { Name = "OngTam" })
+			local root = server:newInstance("Part", { Name = "HumanoidRootPart" })
+			root.CFrame = CFrame.new(here + Vector3.new(3, 0, 0))
+			root.Parent = tam
+			tam.PrimaryPart = root
+			tam.Parent = server.Workspace
+			tam:AddTag(Rules.Tag)
+			bot:wait(0.1)
+			check(
+				tam:GetAttribute("State") == "Idle" and tam:GetAttribute("Bruise") == 0,
+				"chưa nhận Ông Tám"
+			)
+
+			bot:fire("NpcHit", "Punch")
+			check(tam:GetAttribute("Bruise") == Rules.PunchBruise, "bấm vào ông phải đấm")
+			check(
+				tam:GetAttribute("HitKind") == "Punch" and tam:GetAttribute("HitSerial") == 1,
+				"thiếu sự kiện đấm"
+			)
+			bot:fire("NpcHit", "Punch")
+			check(tam:GetAttribute("HitSerial") == 1, "đấm liên tục quá nhanh phải bị chặn")
+			-- Giữ chuột: đấm lúc bấm, HoldToKick giây sau thì đá
+			bot:wait(Rules.HoldToKick)
+			bot:fire("NpcHit", "Kick")
+			check(
+				tam:GetAttribute("State") == "Kicked",
+				"giữ chuột phải đá được ông xuống hồ"
+			)
+			check(typeof(tam:GetAttribute("KickAt")) == "number", "thiếu KickAt")
+			bot:wait(1)
+			bot:fire("NpcHit", "Punch")
+			check(tam:GetAttribute("HitSerial") == 2, "ông đang dưới hồ thì không đánh được")
+			bot:wait(Rules.kickDuration())
+			check(tam:GetAttribute("State") == "Idle", "bò lên xong phải về trạng thái đứng")
+
+			-- Hồi bầm, tham số rác, đứng xa
+			local bruise = tam:GetAttribute("Bruise")
+			bot:wait(Rules.RecoverDelay + 5)
+			check(tam:GetAttribute("Bruise") < bruise, "bầm tím phải tự hồi")
+			bot:fire("NpcHit", "Explode")
+			bot:fire("NpcHit", 123)
+			check(tam:GetAttribute("HitSerial") == 2, "tham số lạ không được tính là đánh")
+			root.CFrame = CFrame.new(here + Vector3.new(Rules.HitRange + 8, 0, 0))
+			bot:wait(1)
+			bot:fire("NpcHit", "Punch")
+			check(tam:GetAttribute("HitSerial") == 2, "đứng xa không được đánh")
+		end, 600)
+		return server, bot
+	end
+)
+
 scenario("nạp Robux: sản phẩm chưa khai báo không cộng ngọc", function()
 	local server = newServer()
 	local bot = Bot.new(server)
