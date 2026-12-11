@@ -23,6 +23,7 @@ local FirstPerson = require(script.Parent:WaitForChild("FirstPerson"))
 local BaitModels = require(script.Parent:WaitForChild("BaitModels"))
 local Activities = require(script.Parent:WaitForChild("CharacterActivities"))
 local SkillFX = require(script.Parent:WaitForChild("SkillFX"))
+local MovementFX = require(script.Parent:WaitForChild("MovementFX"))
 
 local CharacterFX = {}
 
@@ -455,6 +456,8 @@ local function feetFront(distance)
 end
 
 function CharacterFX.onThrowGroundBait(waterPosition)
+	-- Chạm nước để câu: xoay người mượt về phía điểm chạm trước khi múc mồi
+	MovementFX.faceToward(waterPosition, 0.22)
 	local D = actionTime("GroundBaitActionTime", 1.5)
 	local tScoop, tWind, tThrow = D * 0.3, D * 0.45, D * 0.52
 	local alive = true
@@ -803,13 +806,28 @@ function CharacterFX.onAttachBait(baitId)
 end
 
 function CharacterFX.onCast(bobberPosition, inBubbles)
-	-- Đang ở góc thứ nhất (gắn mồi xong) thì về góc thứ ba mượt
+	-- Đang ở góc thứ nhất (gắn mồi xong) thì về góc thứ ba mượt; xoay người mượt về phía phao
 	FirstPerson.release(0)
+	MovementFX.faceToward(bobberPosition, 0.18)
 	lastBobber = bobberPosition
 	goIdleHold()
 	playAction("Cast", {
 		Duration = 0.8,
 		Keys = {
+			-- Lấy đà: khuỵu gối, hạ cần một nhịp ngắn trước khi vung lên
+			{
+				t = 0.1,
+				pose = {
+					rArmFwd = 40,
+					rElbow = 60,
+					lArmFwd = 30,
+					torsoBend = 12,
+					rKnee = 25,
+					lKnee = 25,
+					rootDrop = 0.3,
+				},
+				ease = "out",
+			},
 			{
 				t = 0.28,
 				pose = {
@@ -907,6 +925,7 @@ end
 
 function CharacterFX.onBite(tier)
 	FirstPerson.cancel()
+	FXKit.shake(0.22, 0.25) -- cá cắn câu: giật camera ngắn
 	local color = rarityColor(tier)
 	goIdleHold()
 	playAction("Bite", {
@@ -1210,6 +1229,7 @@ function CharacterFX.onReelResult(reason, fish)
 		table.insert(clip.Events, {
 			t = 0.05,
 			fn = function()
+				FXKit.shake(0.45, 0.35) -- đứt dây
 				FXKit.burst(handPosition("Right"), {
 					Color = ColorSequence.new(WHITE, Color3.fromRGB(255, 200, 80)),
 					Count = 14,
@@ -1609,6 +1629,8 @@ function CharacterFX.init(_context)
 		setLoop = setLoop,
 		clearLoop = clearLoop,
 	})
+	-- Cảm giác di chuyển: nghiêng / nhún / nhảy / bụi chân cho mọi nhân vật gần
+	MovementFX.start()
 	-- Chiêu của người chơi khác (attribute SkillCast)
 	SkillFX.start({
 		hasAnimation = function(key)

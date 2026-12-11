@@ -260,22 +260,35 @@ function FXKit.run(seconds, update, alive, onDone)
 	return connection
 end
 
--- ===== Rung camera (qua Humanoid.CameraOffset để không phá camera mặc định) =====
+-- ===== Camera: rung + trễ bám nhẹ (qua Humanoid.CameraOffset để không phá camera mặc định) =====
+-- Rung luôn bị chặn trần (tối đa 0.8 stud, 0.8 giây) và giảm mạnh khi người chơi bật
+-- GuiService.ReducedMotionEnabled. Chỉ tác dụng với camera mặc định (Custom): góc nhìn thứ nhất / cutscene
+-- dùng camera Scriptable nên không bị ảnh hưởng.
+local GuiService = game:GetService("GuiService")
 local shakes = {}
-local shakeConnection = nil
+local follow = Vector3.zero -- độ trễ bám camera (MovementFX đặt), hệ trục HumanoidRootPart
+local cameraConnection = nil
+local MAX_SHAKE = 0.8
+local MAX_SHAKE_TIME = 0.8
+
+function FXKit.reducedMotion()
+	local ok, value = pcall(function()
+		return GuiService.ReducedMotionEnabled
+	end)
+	return ok and value == true
+end
 
 local function localHumanoid()
 	local character = Players.LocalPlayer.Character
 	return character and character:FindFirstChildOfClass("Humanoid")
 end
 
-function FXKit.shake(intensity, seconds)
-	table.insert(shakes, { Intensity = intensity, Start = os.clock(), Duration = seconds })
-	if shakeConnection then
+local function ensureCamera()
+	if cameraConnection then
 		return
 	end
 	local rng = Random.new()
-	shakeConnection = RunService.RenderStepped:Connect(function()
+	cameraConnection = RunService.RenderStepped:Connect(function()
 		local now = os.clock()
 		local amount = 0
 		for i = #shakes, 1, -1 do
@@ -288,22 +301,42 @@ function FXKit.shake(intensity, seconds)
 			end
 		end
 		local humanoid = localHumanoid()
-		if #shakes == 0 then
+		if #shakes == 0 and follow.Magnitude < 1e-3 then
 			if humanoid then
 				humanoid.CameraOffset = Vector3.zero
 			end
-			shakeConnection:Disconnect()
-			shakeConnection = nil
+			cameraConnection:Disconnect()
+			cameraConnection = nil
 			return
 		end
 		if humanoid then
-			humanoid.CameraOffset = Vector3.new(
-				rng:NextNumber(-1, 1) * amount,
-				rng:NextNumber(-1, 1) * amount,
-				rng:NextNumber(-1, 1) * amount * 0.5
-			)
+			humanoid.CameraOffset = follow
+				+ Vector3.new(
+					rng:NextNumber(-1, 1) * amount,
+					rng:NextNumber(-1, 1) * amount,
+					rng:NextNumber(-1, 1) * amount * 0.5
+				)
 		end
 	end)
+end
+
+function FXKit.shake(intensity, seconds)
+	local scale = if FXKit.reducedMotion() then 0.2 else 1
+	intensity = math.min(intensity or 0, MAX_SHAKE) * scale
+	seconds = math.clamp(seconds or 0.3, 0.05, MAX_SHAKE_TIME)
+	if intensity <= 0.005 then
+		return
+	end
+	table.insert(shakes, { Intensity = intensity, Start = os.clock(), Duration = seconds })
+	ensureCamera()
+end
+
+-- Độ lệch bám camera (stud, hệ trục nhân vật) — MovementFX gọi mỗi khung
+function FXKit.setFollowOffset(offset)
+	follow = offset or Vector3.zero
+	if follow.Magnitude >= 1e-3 then
+		ensureCamera()
+	end
 end
 
 -- Chớp sáng viền nhân vật (Highlight) rồi tắt dần

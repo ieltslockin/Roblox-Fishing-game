@@ -257,6 +257,29 @@ function Rig:restore()
 	table.clear(self.Written)
 end
 
+-- Chỉ ghi lớp cộng thêm lên tư thế Animator của khung này
+function Rig:writeOverlay(overlay)
+	local written = self.Written
+	local isR15 = self.IsR15
+	for key, joint in self.Joints do
+		local motor = joint.Motor
+		if motor.Parent then
+			local base = motor.Transform
+			if written[joint] and base == written[joint] then
+				base = CFrame.identity
+			end
+			local final = base * (joint.RotInv * jointCFrame(key, overlay, isR15) * joint.Rot)
+			motor.Transform = final
+			written[joint] = final
+		end
+	end
+end
+
+-- Lớp cộng thêm: fn(dt) -> tư thế (các góc CỘNG vào tư thế hiện tại) hoặc nil. nil = bỏ lớp.
+function Rig:setOverlay(fn)
+	self.Overlay = fn
+end
+
 function Rig:destroy()
 	self:restore()
 	if self.Connection then
@@ -276,7 +299,18 @@ function Rig:step(dt)
 	if not humanoid.Parent or humanoid.Health <= 0 then
 		return
 	end
+	-- Lớp cộng thêm (MovementFX: nghiêng khi chạy / rẽ, nhún bước, co giãn khi nhảy) chồng lên mọi thứ
+	local overlay = self.Overlay and self.Overlay(dt)
+	if overlay then
+		overlay = copyPose(overlay)
+	end
+	self.CurrentOverlay = overlay
 	if not self.Clip and not self.State and not self.Transition and self.Weight == 0 then
+		if overlay then
+			self:writeOverlay(overlay)
+		elseif next(self.Written) then
+			self:restore()
+		end
 		return -- rảnh: không ghi gì, để Animator toàn quyền
 	end
 	local now = os.clock()
@@ -341,7 +375,11 @@ function Rig:step(dt)
 	self.Weight += (targetWeight - self.Weight) * (1 - math.exp(-weightRate * dt))
 	if targetWeight <= 0 and self.Weight < 0.002 then
 		self.Weight = 0
-		self:restore()
+		if overlay then
+			self:writeOverlay(overlay)
+		else
+			self:restore()
+		end
 		return
 	end
 
@@ -359,6 +397,9 @@ function Rig:step(dt)
 				base = CFrame.identity
 			end
 			local final = base:Lerp(goal, weight)
+			if overlay then
+				final *= joint.RotInv * jointCFrame(key, overlay, isR15) * joint.Rot
+			end
 			motor.Transform = final
 			written[joint] = final
 		end
