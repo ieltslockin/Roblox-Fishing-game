@@ -9,6 +9,10 @@ return {
 	TabGroundBait = { vi = "Mồi nền", en = "Ground bait" },
 	TabBait = { vi = "Mồi câu", en = "Bait" },
 	TabGut = { vi = "Mổ cá", en = "Gut fish" },
+	GutEmpty = {
+		vi = "Chưa có cá để mổ. Câu thêm rồi quay lại nhé!",
+		en = "No fish to gut yet. Catch some and come back!",
+	},
 	TabMaterials = { vi = "Nguyên liệu", en = "Materials" },
 
 	GroundBaitIntro = {

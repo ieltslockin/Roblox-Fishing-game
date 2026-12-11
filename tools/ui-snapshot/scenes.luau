@@ -206,6 +206,20 @@ local function newScenes()
 			end,
 		},
 		{
+			Name = "new-bag",
+			Title = "Người chơi mới — giỏ cá rỗng",
+			Open = function(ctx)
+				ctx.Controllers.CharacterController:Toggle("Bag")
+			end,
+		},
+		{
+			Name = "new-gut",
+			Title = "Người chơi mới — mổ cá khi giỏ rỗng",
+			Open = function(ctx)
+				ctx.Controllers.CraftingController:Open("Gut")
+			end,
+		},
+		{
 			Name = "new-tutorial",
 			Title = "Người chơi mới — hướng dẫn bước 2",
 			Wait = 2,

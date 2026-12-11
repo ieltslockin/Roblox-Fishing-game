@@ -8,6 +8,10 @@ return {
 	TabBag = { vi = "Giỏ cá", en = "Fish basket" },
 	TabItems = { vi = "Túi đồ", en = "Items" },
 	TabCodex = { vi = "Bộ sưu tập", en = "Collection" },
+	BagEmpty = {
+		vi = "Giỏ còn trống — ra bến thả câu nào!",
+		en = "Your basket is empty — go cast a line!",
+	},
 
 	-- Tab Chỉ số
 	Header = {

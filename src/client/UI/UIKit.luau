@@ -234,14 +234,19 @@ function UIKit.button(props, onClick)
 		Color = liftGradient(),
 		Parent = button,
 	})
+	local textColor = button.TextColor3
+	local lightText = 0.299 * textColor.R + 0.587 * textColor.G + 0.114 * textColor.B >= 0.5
 	if button.Text ~= "" or props.TextKey then
-		UIKit.create("UIStroke", {
-			Color = Theme.Outline,
-			Thickness = 2,
-			Transparency = 0.15,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
-			Parent = button,
-		})
+		-- Viền chữ đậm cho chữ sáng; chữ tối (trên nút vàng) thì không viền để khỏi nhòe
+		if lightText then
+			UIKit.create("UIStroke", {
+				Color = Theme.Outline,
+				Thickness = 2,
+				Transparency = 0.15,
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+				Parent = button,
+			})
+		end
 		-- Chữ nút không bao giờ tràn: tự thu nhỏ khi chữ dài (vd. "Đang dùng", "Bán tất cả")
 		if props.AutomaticSize == nil and not props.TextScaled then
 			local maxSize = button.TextSize
@@ -408,6 +413,40 @@ function UIKit.clear(container)
 			child:Destroy()
 		end
 	end
+end
+
+-- Trạng thái rỗng: biểu tượng to mờ + một câu ngắn ở giữa vùng (vd. giỏ cá trống).
+-- Trả về khung; controller bật / tắt .Visible. text: khóa chuỗi hoặc chữ.
+function UIKit.emptyState(parent, iconName, text)
+	local frame = UIKit.create("Frame", {
+		Name = "EmptyState",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.45),
+		Size = UDim2.fromOffset(420, 190),
+		Visible = false,
+		Parent = parent,
+	})
+	Icons.badge(iconName, {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromOffset(104, 104),
+		Color = Theme.PanelLight,
+		Parent = frame,
+	})
+	UIKit.label({
+		TextKey = text,
+		Font = Theme.FontBold,
+		TextSize = 20,
+		TextColor3 = Theme.SubText,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.new(1, 0, 0, 56),
+		Parent = frame,
+	})
+	return frame
 end
 
 -- Một dòng trong danh sách

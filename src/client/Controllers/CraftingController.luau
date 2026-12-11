@@ -714,6 +714,8 @@ local function materialCards()
 	end
 end
 
+local gutEmpty -- trạng thái rỗng của tab Mổ cá (tạo khi cần)
+
 local function render()
 	if not window or not window:IsOpen() then
 		return
@@ -724,6 +726,9 @@ local function render()
 	end
 	local scroll = grid.CanvasPosition
 	UIKit.clear(grid)
+	if gutEmpty then
+		gutEmpty.Visible = tabs.Current == "Gut" and #data.FishBag == 0
+	end
 	topBar:ClearAllChildren()
 	local tab = tabs.Current
 	gridLayout.CellSize = if tab == "GroundBait" or tab == "Bait" then RECIPE_CELL else SMALL_CELL
@@ -731,6 +736,10 @@ local function render()
 		recipeCards(tab)
 	elseif tab == "Gut" then
 		gutCards(data)
+		if not gutEmpty then
+			gutEmpty = UIKit.emptyState(grid.Parent, "Knife", "Crafting.GutEmpty")
+		end
+		gutEmpty.Visible = #data.FishBag == 0
 	elseif tab == "Materials" then
 		local strip = chipRow(topBar, UDim2.new(), UDim2.fromScale(1, 1), Enum.HorizontalAlignment.Left)
 		chip(strip, 1, "Pin", Locale.T("Crafting.TapPin"), Theme.Accent)
