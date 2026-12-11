@@ -85,9 +85,8 @@ local function onAccept(player, tier)
 		Progress = 0,
 		Def = if offer.Id == "Bounty" then offer else nil,
 	}
-	if offer.Objective.Type == "ReachLevel" then
-		data.Quests.Active.Progress = math.min(data.Level, offer.Objective.Level)
-	end
+	-- Đạt sẵn (đã đủ cấp, đã có món đồ cần mua / đang đeo món cần trang bị) thì tính luôn
+	data.Quests.Active.Progress = Objectives.initialProgress(offer.Objective, data)
 	playerService:Changed(player)
 	local L = playerService:Lang(player)
 	notify(player, L.t("Server.QuestAccepted", L.field(offer, "Title")), "Quest")
@@ -130,6 +129,14 @@ local function sanitize(player)
 		quests.Active = nil
 	end
 	quests.ChainIndex = math.clamp(math.floor(tonumber(quests.ChainIndex) or 1), 1, #QuestData.Chain + 1)
+	-- Gỡ kẹt cho bản lưu cũ: nhiệm vụ đang làm mà mục tiêu đã đạt sẵn (vd. đã mua đồ từ trước)
+	local definition = QuestData.getActiveDefinition(quests)
+	if definition then
+		local ready = Objectives.initialProgress(definition.Objective, data)
+		if ready > (tonumber(quests.Active.Progress) or 0) then
+			quests.Active.Progress = ready
+		end
+	end
 	-- Seed riêng cho bậc cá truy nã (QuestData.bountyTier), đặt một lần ở server, client đọc qua State
 	if typeof(quests.BountySeed) ~= "number" or quests.BountySeed ~= quests.BountySeed then
 		quests.BountySeed = rng:NextInteger(1, 2147483646)

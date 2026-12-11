@@ -548,6 +548,26 @@ test("mỗi kỹ năng có 3 thức (tên song ngữ, mô tả hình ảnh), for
 	end
 end)
 
+test("nhiệm vụ mua / đeo đồ không kẹt khi đã có món đó từ trước", function()
+	local Objectives = Loader.shared("Objectives")
+	local buyRod = { Type = "Buy", ItemId = "Rod_2", Count = 1 }
+	local fresh = { Level = 3, Inventory = { Rod_1 = 1 }, Equipped = { Rod = "Rod_1" } }
+	local owned = { Level = 3, Inventory = { Rod_1 = 1, Rod_2 = 1 }, Equipped = { Rod = "Rod_1" } }
+	local wearing = { Level = 3, Inventory = { Rod_1 = 1 }, Equipped = { Rod = "Rod_2" } }
+	check(Objectives.initialProgress(buyRod, fresh) == 0, "chưa có Rod_2 thì tiến độ 0")
+	check(Objectives.initialProgress(buyRod, owned) == 1, "đã có Rod_2 thì xong ngay")
+	check(Objectives.initialProgress(buyRod, wearing) == 1, "đang đeo Rod_2 thì xong ngay")
+	check(
+		Objectives.initialProgress({ Type = "Equip", ItemId = "Rod_2" }, wearing) == 1,
+		"đang đeo đúng món thì nhiệm vụ đeo xong ngay"
+	)
+	check(Objectives.initialProgress({ Type = "ReachLevel", Level = 5 }, fresh) == 3, "ReachLevel tính theo cấp")
+	check(
+		Objectives.initialProgress({ Type = "Buy", ItemId = "Bait_1", Count = 10 }, owned) == 0,
+		"đồ tiêu hao vẫn phải mua mới tính"
+	)
+end)
+
 local Locale = Loader.shared("Locale")
 local SkillDataAll = Loader.shared("SkillData")
 local ZoneData = Loader.shared("ZoneData")

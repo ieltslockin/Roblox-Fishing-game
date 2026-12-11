@@ -65,6 +65,34 @@ Objectives.Types = {
 	ReachLevel = true,
 }
 
+-- Tiến độ đã đạt sẵn lúc nhận mục tiêu, tính từ dữ liệu người chơi (data: Level, Inventory, Equipped).
+-- Tránh kẹt nhiệm vụ: ví dụ "mua Cần 2" khi đã mua cần đó từ trước (tiệm không cho mua lại đồ đã có).
+function Objectives.initialProgress(objective, data)
+	local target = objective.Type == "ReachLevel" and objective.Level or (objective.Count or 1)
+	if not data then
+		return 0
+	end
+	if objective.Type == "ReachLevel" then
+		return math.min(tonumber(data.Level) or 1, target)
+	end
+	local itemId = objective.ItemId
+	local item = itemId and ItemData.ById[itemId]
+	if not item or not ItemData.isGear(item) then
+		return 0
+	end
+	local equipped = type(data.Equipped) == "table" and data.Equipped[item.Type] == itemId
+	if objective.Type == "Equip" and equipped then
+		return target
+	end
+	if objective.Type == "Buy" then
+		local owned = type(data.Inventory) == "table" and (tonumber(data.Inventory[itemId]) or 0) > 0
+		if owned or equipped then
+			return target
+		end
+	end
+	return 0
+end
+
 -- Số lượng cần đạt
 function Objectives.targetOf(objective)
 	if objective.Type == "ReachLevel" then

@@ -36,8 +36,8 @@ end
 -- hoặc đã đạt sẵn (ví dụ "lên cấp 2" khi đã ở cấp 2 trở lên)
 local function alreadySatisfied(step, data)
 	local objective = step.Objective
-	if objective.Type == "ReachLevel" then
-		return data.Level >= objective.Level
+	if Objectives.initialProgress(objective, data) >= Objectives.targetOf(objective) then
+		return true -- đã đủ cấp / đã có món đồ cần mua / đang đeo món cần trang bị
 	end
 	return objective.Type == "AllocateStat" and data.StatPoints <= 0 and data.Level > 1
 end
