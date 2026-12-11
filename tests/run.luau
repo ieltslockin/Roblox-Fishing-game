@@ -219,26 +219,35 @@ test("rèn luyện: đổi ngày lúc 0h giờ Việt Nam, giới hạn theo Pre
 	end
 end)
 
-test("rèn luyện: buổi tập dở dang hết ngày thì bị hủy, không cho bắt đầu khi không kịp", function()
-	local offset = Config.Training.ResetUtcOffsetHours * 3600
-	local midnight = 86400 * 20000 - offset
-	local duration = Config.Training.Duration
-	check(Formulas.trainingFitsToday(midnight), "đầu ngày phải tập được")
-	check(Formulas.trainingFitsToday(midnight - duration), "còn đúng Duration giây vẫn kịp")
-	check(not Formulas.trainingFitsToday(midnight - duration + 1), "thiếu 1 giây thì không kịp")
-	check(not Formulas.trainingFitsToday(midnight - 1), "1 giây trước 0h không kịp")
-	local startDay = Formulas.dayIndex(midnight - duration - 60)
-	check(not Formulas.trainingExpired(startDay, midnight - 1), "cùng ngày thì chưa hết hạn")
-	check(Formulas.trainingExpired(startDay, midnight), "qua 0h thì hết hạn")
-	check(Formulas.trainingExpired(startDay, midnight + 3 * 86400), "nhiều ngày sau vẫn hết hạn")
-	check(not Formulas.trainingExpired(nil, midnight), "dữ liệu cũ (chưa có Day) không bị hủy ngay")
-	-- Mọi lúc bắt đầu hợp lệ đều xong kịp trong ngày nếu treo máy liên tục
-	for t = midnight - 86400, midnight - 1, 97 do
-		if Formulas.trainingFitsToday(t) then
-			check(Formulas.dayIndex(t + duration - 1) == Formulas.dayIndex(t), "bắt đầu lúc " .. t .. " không kịp")
+test(
+	"rèn luyện: buổi tập dở dang hết ngày thì bị hủy, không cho bắt đầu khi không kịp",
+	function()
+		local offset = Config.Training.ResetUtcOffsetHours * 3600
+		local midnight = 86400 * 20000 - offset
+		local duration = Config.Training.Duration
+		check(Formulas.trainingFitsToday(midnight), "đầu ngày phải tập được")
+		check(Formulas.trainingFitsToday(midnight - duration), "còn đúng Duration giây vẫn kịp")
+		check(not Formulas.trainingFitsToday(midnight - duration + 1), "thiếu 1 giây thì không kịp")
+		check(not Formulas.trainingFitsToday(midnight - 1), "1 giây trước 0h không kịp")
+		local startDay = Formulas.dayIndex(midnight - duration - 60)
+		check(not Formulas.trainingExpired(startDay, midnight - 1), "cùng ngày thì chưa hết hạn")
+		check(Formulas.trainingExpired(startDay, midnight), "qua 0h thì hết hạn")
+		check(Formulas.trainingExpired(startDay, midnight + 3 * 86400), "nhiều ngày sau vẫn hết hạn")
+		check(
+			not Formulas.trainingExpired(nil, midnight),
+			"dữ liệu cũ (chưa có Day) không bị hủy ngay"
+		)
+		-- Mọi lúc bắt đầu hợp lệ đều xong kịp trong ngày nếu treo máy liên tục
+		for t = midnight - 86400, midnight - 1, 97 do
+			if Formulas.trainingFitsToday(t) then
+				check(
+					Formulas.dayIndex(t + duration - 1) == Formulas.dayIndex(t),
+					"bắt đầu lúc " .. t .. " không kịp"
+				)
+			end
 		end
 	end
-end)
+)
 
 test("cá bậc 1–2 không phản kháng, từ bậc 3 phải giao tranh; kinh nghiệm câu", function()
 	check(Config.Fishing.FightMinTier == 3, "cá từ bậc 3 mới phản kháng")
@@ -256,7 +265,10 @@ test("cá bậc 1–2 không phản kháng, từ bậc 3 phải giao tranh; kinh
 			local full = Formulas.xpReward(level, playerLevel)
 			if multiplier > 0 then
 				check(xp == math.max(1, math.floor(full * multiplier)), "catchXpReward sai công thức")
-				check(xp >= 1 and xp <= math.max(1, full), "kinh nghiệm câu phải trong [1, kinh nghiệm hạ cá]")
+				check(
+					xp >= 1 and xp <= math.max(1, full),
+					"kinh nghiệm câu phải trong [1, kinh nghiệm hạ cá]"
+				)
 			else
 				check(xp == 0, "hệ số 0 thì không có kinh nghiệm câu")
 			end
@@ -266,6 +278,39 @@ test("cá bậc 1–2 không phản kháng, từ bậc 3 phải giao tranh; kinh
 	Config.Fishing.CatchXpMultiplier = 0
 	check(Formulas.catchXpReward(10, 1) == 0, "hệ số 0 -> 0 XP")
 	Config.Fishing.CatchXpMultiplier = old
+end)
+
+test("đường kinh nghiệm: mốc hợp lệ, xpToNext không bao giờ giảm theo cấp", function()
+	local curve = Config.Balance.XpCurve
+	check(curve and #curve >= 2, "thiếu Config.Balance.XpCurve")
+	check(
+		curve[1][1] == 1 and curve[#curve][1] == Config.MaxLevel,
+		"mốc phải từ cấp 1 tới cấp tối đa"
+	)
+	for index, point in curve do
+		check(point[2] > 0, "hệ số phải dương")
+		check(
+			math.abs(Formulas.xpCurveMultiplier(point[1]) - point[2]) < 1e-9,
+			"đúng hệ số tại mốc " .. point[1]
+		)
+		if index > 1 then
+			check(point[1] > curve[index - 1][1], "mốc phải tăng dần")
+		end
+	end
+	local previous = 0
+	for level = 1, Config.MaxLevel do
+		local need = Formulas.xpToNext(level)
+		check(need >= 1, "cấp " .. level .. ": xpToNext phải >= 1")
+		check(need >= previous, string.format("cấp %d cần %d < cấp trước %d", level, need, previous))
+		previous = need
+	end
+	-- Nội suy hình học: điểm giữa hai mốc = trung bình nhân
+	local a, b = curve[2], curve[3]
+	local mid = (a[1] + b[1]) / 2
+	check(
+		math.abs(Formulas.xpCurveMultiplier(mid) - math.sqrt(a[2] * b[2])) < 1e-9,
+		"phải nội suy hình học"
+	)
 end)
 
 test("ReelSim: hết độ bền thì buông cần", function()
@@ -312,14 +357,20 @@ test("mỗi kỹ năng có 3 thức (tên song ngữ, mô tả hình ảnh), for
 		check(type(skill.Forms) == "table" and #skill.Forms == 3, skill.Id .. ": cần đúng 3 thức")
 		for index, form in skill.Forms or {} do
 			for _, field in { "Name", "NameEn", "Look", "LookEn" } do
-				check(type(form[field]) == "string" and form[field] ~= "", skill.Id .. " thức " .. index .. ": thiếu " .. field)
+				check(
+					type(form[field]) == "string" and form[field] ~= "",
+					skill.Id .. " thức " .. index .. ": thiếu " .. field
+				)
 			end
 		end
 		local _, first = SkillData.formFor(skill, 1)
 		local _, second = SkillData.formFor(skill, 10)
 		local _, third = SkillData.formFor(skill, 20)
 		local _, nine = SkillData.formFor(skill, 9)
-		check(first == 1 and nine == 1 and second == 2 and third == 3, skill.Id .. ": formFor sai mốc cấp")
+		check(
+			first == 1 and nine == 1 and second == 2 and third == 3,
+			skill.Id .. ": formFor sai mốc cấp"
+		)
 	end
 end)
 

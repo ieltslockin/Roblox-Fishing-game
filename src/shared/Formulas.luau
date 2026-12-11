@@ -100,8 +100,31 @@ end
 -- ===== Cấp độ & kinh nghiệm =====
 local Balance = Config.Balance
 
+-- Hệ số nhân theo Config.Balance.XpCurve: nội suy hình học giữa các mốc, ngoài khoảng thì giữ mốc đầu/cuối
+function Formulas.xpCurveMultiplier(level)
+	local curve = Balance.XpCurve
+	if not curve or #curve == 0 then
+		return 1
+	end
+	if level <= curve[1][1] then
+		return curve[1][2]
+	end
+	for index = 2, #curve do
+		local upper = curve[index]
+		if level <= upper[1] then
+			local lower = curve[index - 1]
+			local t = (level - lower[1]) / (upper[1] - lower[1])
+			return lower[2] * (upper[2] / lower[2]) ^ t
+		end
+	end
+	return curve[#curve][2]
+end
+
 function Formulas.xpToNext(level)
-	return math.floor(Balance.XpBase * level ^ Balance.XpExponent)
+	return math.max(
+		1,
+		math.floor(Balance.XpBase * level ^ Balance.XpExponent * Formulas.xpCurveMultiplier(level))
+	)
 end
 
 -- Kinh nghiệm khi đánh chết cá. Cá quá yếu so với người chơi cho rất ít kinh nghiệm.

@@ -734,7 +734,13 @@ end
 if summary then
 	local parts = {}
 	for _, entry in timeline do
-		if entry.Level % 10 == 0 or entry.Level == 5 or entry.Level == 25 or entry.Level == 55 then
+		if
+			entry.Level % 10 == 0
+			or entry.Level == 5
+			or entry.Level == 25
+			or entry.Level == 55
+			or entry.Level == 75
+		then
 			table.insert(parts, string.format("L%d=%.0f", entry.Level, entry.Hours))
 		end
 	end

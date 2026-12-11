@@ -142,6 +142,17 @@ Config.Combat = {
 Config.Balance = {
 	XpBase = 46, -- kinh nghiệm cần để lên cấp L = XpBase * L ^ XpExponent (tests/balance: ~2000 giờ lên cấp 100)
 	XpExponent = 2.48,
+	-- Hệ số nhân kinh nghiệm cần theo cấp: các mốc { cấp, hệ số }, giữa hai mốc nội suy hình học
+	-- (Formulas.xpCurveMultiplier). Mục tiêu (tests/balance -- --summary): cấp 20 ~3 giờ, cấp 60 ~50 giờ,
+	-- cấp 75 ~300 giờ, cấp 100 ~2000 giờ. xpToNext không bao giờ giảm theo cấp (tests/run kiểm).
+	XpCurve = {
+		{ 1, 0.1 },
+		{ 20, 0.1 },
+		{ 60, 0.16 },
+		{ 70, 1.43 },
+		{ 75, 1.43 },
+		{ 100, 1.04 },
+	},
 	FishXpBase = 8, -- kinh nghiệm khi giết cá cấp F = FishXpBase * F ^ FishXpExponent
 	FishXpExponent = 1.3,
 	FishHpBase = 40, -- máu cá = FishHpBase * cấp ^ FishHpExponent
