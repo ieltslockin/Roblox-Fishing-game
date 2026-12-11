@@ -1,0 +1,82 @@
+# Xuất bản game lên Roblox qua Open Cloud.
+# Cần: secret ROBLOX_API_KEY, biến (Variables) UNIVERSE_ID và PLACE_ID.
+# Hướng dẫn: docs/PUBLISHING.md
+name: Publish to Roblox
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_type:
+        description: "Published = người chơi thấy ngay; Saved = chỉ lưu bản, chưa công khai"
+        type: choice
+        options: [Published, Saved]
+        default: Published
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: roblox-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  ROJO_VERSION: 7.7.1
+  SELENE_VERSION: 0.33.0
+  STYLUA_VERSION: 2.6.0
+  LUNE_VERSION: 0.11.2
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout (main, hoặc tag nếu chạy từ tag)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.ref || 'main' }}
+          fetch-depth: 0
+
+      - name: Tag phải nằm trên main
+        if: github.event_name == 'push'
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Tag ${GITHUB_REF_NAME} không nằm trên nhánh main. Chỉ phát hành từ main."
+            exit 1
+          fi
+
+      - name: Cài rojo, selene, stylua, lune
+        run: |
+          mkdir -p "$HOME/bin" /tmp/dl && cd /tmp/dl
+          get() { curl -fsSL -o "$1.zip" "$2" && unzip -o -q "$1.zip" -d "$1" && install -m 755 "$1/$1" "$HOME/bin/$1"; }
+          get rojo   "https://github.com/rojo-rbx/rojo/releases/download/v${ROJO_VERSION}/rojo-${ROJO_VERSION}-linux-x86_64.zip"
+          get selene "https://github.com/Kampfkarren/selene/releases/download/${SELENE_VERSION}/selene-${SELENE_VERSION}-linux.zip"
+          get stylua "https://github.com/JohnnyMorganz/StyLua/releases/download/v${STYLUA_VERSION}/stylua-linux-x86_64.zip"
+          get lune   "https://github.com/lune-org/lune/releases/download/v${LUNE_VERSION}/lune-${LUNE_VERSION}-linux-x86_64.zip"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Lint, test, build và kiểm tra Config
+        run: bash scripts/preflight.sh
+
+      - name: Kiểm tra cấu hình
+        env:
+          HAS_KEY: ${{ secrets.ROBLOX_API_KEY != '' }}
+          UNIVERSE_ID: ${{ vars.UNIVERSE_ID }}
+          PLACE_ID: ${{ vars.PLACE_ID }}
+        run: |
+          ok=1
+          [ "$HAS_KEY" = "true" ] || { echo "::error::Thiếu secret ROBLOX_API_KEY"; ok=0; }
+          [ -n "$UNIVERSE_ID" ] || { echo "::error::Thiếu biến UNIVERSE_ID"; ok=0; }
+          [ -n "$PLACE_ID" ] || { echo "::error::Thiếu biến PLACE_ID"; ok=0; }
+          [ $ok = 1 ]
+
+      - name: Xuất bản qua Open Cloud
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          UNIVERSE_ID: ${{ vars.UNIVERSE_ID }}
+          PLACE_ID: ${{ vars.PLACE_ID }}
+          VERSION_TYPE: ${{ inputs.version_type || 'Published' }}
+          SKIP_BUILD: "1"
+        run: bash scripts/publish.sh

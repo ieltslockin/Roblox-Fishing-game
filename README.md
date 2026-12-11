@@ -113,3 +113,11 @@ Hai phiên làm song song. Để tránh sửa đè lên nhau, mỗi phiên chỉ
 | **Đồ họa**: thị trấn/map, mô hình cá, hiệu ứng, animation, cutscene, các loài cá | phiên đồ họa, nhánh `graphics` | `src/server/World/*`, `src/server/Visuals/*`, `src/client/Visuals/*`, `src/client/Controllers/CutsceneController.luau`, `src/shared/Lang/World.luau`, danh sách loài & trường hình ảnh trong `src/shared/FishData.luau`, `assets/*` (nếu thêm) |
 
 **Hợp đồng giữa hai phần**: tag, attribute và chữ ký các hàm hình ảnh. Chi tiết ở đầu các file `World/MapBuilder.luau`, `Visuals/*.luau` và `CutsceneController.luau`. Logic chỉ gọi các hàm đó; phần hình ảnh không được đổi luật chơi.
+
+## Phát hành
+
+Hướng dẫn đưa game lên Roblox (tạo experience, sản phẩm, API key, độ tuổi, ngôn ngữ, mở công khai): [docs/PUBLISHING.md](docs/PUBLISHING.md).
+
+- Kiểm tra trước khi phát hành: `bash scripts/preflight.sh`
+- Xuất bản qua Open Cloud: `bash scripts/publish.sh` (cần `ROBLOX_API_KEY`, `UNIVERSE_ID`, `PLACE_ID`)
+- GitHub Actions: workflow **Publish to Roblox** (bấm tay hoặc đẩy tag `v*`)
