@@ -86,6 +86,17 @@ Icons.Names = {
 	-- Hàng 8
 	"Wrench",
 	"Teleport",
+	"Robux",
+	"Hand",
+	"Water",
+	"Sound",
+	"Home",
+	"Eye",
+	-- Hàng 9 (ô 65+ nằm ngoài atlas 8x8 -> luôn dùng emoji cho tới khi mở rộng atlas)
+	"Hourglass",
+	"Sparkle",
+	"Up",
+	"Down",
 }
 
 -- Emoji thay thế khi chưa có atlas (chọn emoji phổ biến để hiển thị được trên mọi máy)
@@ -148,6 +159,16 @@ Icons.Emoji = {
 	Skill = "✨",
 	Wrench = "🔧",
 	Teleport = "🌀",
+	Robux = "💵",
+	Hand = "👆",
+	Water = "🌊",
+	Sound = "🔊",
+	Home = "🏠",
+	Eye = "👁",
+	Hourglass = "⏳",
+	Sparkle = "✨",
+	Up = "⬆",
+	Down = "⬇",
 }
 
 -- Màu nền gợi ý cho huy hiệu tròn (nhóm theo chức năng để dễ nhận ra)
@@ -221,6 +242,16 @@ local ICON_GROUP = {
 	Skip = "Gray",
 	Play = "Green",
 	Book = "Brown",
+	Robux = "Green",
+	Hand = "Teal",
+	Water = "Blue",
+	Sound = "Gray",
+	Home = "Brown",
+	Eye = "Teal",
+	Hourglass = "Gold",
+	Sparkle = "Purple",
+	Up = "Green",
+	Down = "Red",
 }
 
 Icons.Index = {}
@@ -234,6 +265,12 @@ end
 
 function Icons.hasAtlas()
 	return Icons.AtlasId ~= 0
+end
+
+-- Biểu tượng có ô trong atlas (atlas chỉ có 64 ô)
+function Icons.inAtlas(name)
+	local index = Icons.Index[name]
+	return Icons.hasAtlas() and index ~= nil and index <= Icons.Columns * Icons.Columns
 end
 
 -- Vị trí ô của biểu tượng trong atlas
@@ -262,10 +299,30 @@ end
 -- Đổi biểu tượng của một nhãn đã tạo bằng Icons.make
 function Icons.apply(label, name)
 	if label:IsA("ImageLabel") or label:IsA("ImageButton") then
-		local offset, size = Icons.rect(name)
-		label.Image = "rbxassetid://" .. Icons.AtlasId
-		label.ImageRectOffset = offset or Vector2.zero
-		label.ImageRectSize = size or Vector2.zero
+		-- Nhãn ảnh nhưng biểu tượng không có trong atlas: ẩn ảnh, hiện emoji con
+		local emoji = label:FindFirstChild("EmojiFallback")
+		if Icons.inAtlas(name) then
+			local offset, size = Icons.rect(name)
+			label.Image = "rbxassetid://" .. Icons.AtlasId
+			label.ImageRectOffset = offset or Vector2.zero
+			label.ImageRectSize = size or Vector2.zero
+			if emoji then
+				emoji:Destroy()
+			end
+		else
+			label.Image = ""
+			if not emoji then
+				emoji = Instance.new("TextLabel")
+				emoji.Name = "EmojiFallback"
+				emoji.BackgroundTransparency = 1
+				emoji.Size = UDim2.fromScale(1, 1)
+				emoji.TextScaled = true
+				emoji.Font = Enum.Font.GothamBold
+				emoji.TextColor3 = Color3.new(1, 1, 1)
+				emoji.Parent = label
+			end
+			emoji.Text = Icons.Emoji[name] or "?"
+		end
 	elseif label:IsA("TextLabel") or label:IsA("TextButton") then
 		label.Text = Icons.Emoji[name] or "?"
 	end
@@ -276,7 +333,7 @@ end
 function Icons.make(name, props)
 	props = props or {}
 	local label
-	if Icons.hasAtlas() and Icons.Index[name] then
+	if Icons.inAtlas(name) then
 		label = Instance.new("ImageLabel")
 		label.BackgroundTransparency = 1
 		label.ScaleType = Enum.ScaleType.Fit

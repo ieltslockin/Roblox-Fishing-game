@@ -39,6 +39,8 @@ Locale.Modules = {
 	"Fishing",
 	"Server",
 	"World",
+	"Help",
+	"Tutorial",
 }
 
 local strings = {}

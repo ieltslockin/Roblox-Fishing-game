@@ -146,9 +146,10 @@ function LanguageController:Init(context)
 	UIKit.button({
 		Name = "LanguageButton",
 		TextKey = "Common.LanguageButton",
-		TextSize = 15,
-		Position = UDim2.fromOffset(300, 12),
-		Size = UDim2.fromOffset(72, 32),
+		TextSize = 16,
+		Position = UDim2.fromOffset(14, 136),
+		Size = UDim2.fromOffset(76, 40),
+		BackgroundColor3 = Theme.PanelLight,
 		Parent = ctx.Gui,
 	}, function()
 		self:Toggle()

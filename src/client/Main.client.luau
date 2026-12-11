@@ -27,6 +27,8 @@ local ORDER = {
 	"StateController",
 	"LanguageController",
 	"HudController",
+	"HelpController",
+	"TutorialController",
 	"FishingController",
 	"CutsceneController",
 	"CombatController",

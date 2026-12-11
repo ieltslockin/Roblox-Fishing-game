@@ -1,5 +1,7 @@
 -- FishingController: điều khiển 3 thao tác câu cá và mini-game "nhấp nhả" kéo cá.
---   G: rải mồi nền đang chọn (tạo bọt nước)  |  R: gắn mồi đang chọn  |  E: thả câu / thu câu
+--   CHẠM / BẤM VÀO MẶT NƯỚC: server tự rải mồi nền -> gắn mồi -> thả câu đúng chỗ chạm (Net "AutoFish").
+--     Thiếu mồi nền / mồi câu: server báo "NeedGroundBait" / "NeedBait" -> mở bảng cách kiếm (HelpController).
+--   Phím tắt: G: rải mồi nền đang chọn  |  R: gắn mồi đang chọn  |  E: thả câu / thu câu
 --   Thả câu ngoài bọt nước thì chỉ câu được giày rách.
 --   Khi cá cắn: GIỮ chuột trái / E / nút KÉO để kéo, THẢ ra khi dây căng hoặc cá giãy.
 
@@ -21,6 +23,8 @@ local Util = require(Shared.Util)
 local UI = script.Parent.Parent:WaitForChild("UI")
 local UIKit = require(UI.UIKit)
 local Theme = require(UI.Theme)
+local Motion = require(UI.Motion)
+local Icons = require(UI.Icons)
 local CharacterFX = require(script.Parent.Parent:WaitForChild("Visuals"):WaitForChild("CharacterFX"))
 
 local FishingController = {}
@@ -31,6 +35,7 @@ local selectedBait = nil
 local selectedGroundBait = nil
 local reel = nil -- { SessionId, Sim, Toggles, LastHolding, Accumulator }
 local holdSources = { Key = false, Mouse = false, Button = false }
+local mouseDown = nil -- { Position, Time } lần nhấn chuột trái gần nhất (để phân biệt bấm với kéo camera)
 local panel = {}
 
 local function hud()
@@ -113,6 +118,7 @@ function FishingController:AttachBait()
 		CharacterFX.onAttachBait(selectedBait)
 	else
 		hud():Toast(Locale.T("Fishing.NoBait"), "Error")
+		ctx.HelpController:Show("Bait")
 	end
 end
 
@@ -123,6 +129,7 @@ function FishingController:ThrowGroundBait()
 	ensureSelection()
 	if not selectedGroundBait then
 		hud():Toast(Locale.T("Fishing.NoGroundBait"), "Error")
+		ctx.HelpController:Show("GroundBait")
 		return
 	end
 	Net.fireServer("ThrowGroundBait", selectedGroundBait)
@@ -134,88 +141,144 @@ function FishingController:CastOrCancel()
 	end
 end
 
+-- ===== Chạm vào mặt nước =====
+local CLICK_MOVE_TOLERANCE = 10
+local CLICK_MAX_TIME = 0.45
+
+-- Vòng gợn nước phía client đánh dấu chỗ chạm
+local function ripple(position)
+	local camera = workspace.CurrentCamera
+	for index = 1, 2 do
+		task.delay((index - 1) * 0.15, function()
+			local ring = Instance.new("Part")
+			ring.Name = "TapRipple"
+			ring.Shape = Enum.PartType.Cylinder
+			ring.Anchored = true
+			ring.CanCollide = false
+			ring.CanQuery = false
+			ring.CanTouch = false
+			ring.CastShadow = false
+			ring.Material = Enum.Material.Neon
+			ring.Color = if index == 1 then Color3.fromRGB(255, 255, 255) else Theme.Water
+			ring.Transparency = 0.25
+			ring.Size = Vector3.new(0.08, 1, 1)
+			ring.CFrame = CFrame.new(position + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90))
+			ring.Parent = camera
+			local size = if index == 1 then 7 else 11
+			Motion.tween(ring, 0.7, { Size = Vector3.new(0.08, size, size), Transparency = 1 })
+			task.delay(0.75, function()
+				ring:Destroy()
+			end)
+		end)
+	end
+end
+
+-- Điểm trên mặt nước dưới vị trí màn hình (nil nếu không trúng nước)
+local function waterAt(screenPosition)
+	local camera = workspace.CurrentCamera
+	local ray = camera:ScreenPointToRay(screenPosition.X, screenPosition.Y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local exclude = { camera }
+	local character = Players.LocalPlayer.Character
+	if character then
+		table.insert(exclude, character)
+	end
+	params.FilterDescendantsInstances = exclude
+	params.IgnoreWater = false
+	local result = workspace:Raycast(ray.Origin, ray.Direction * 600, params)
+	if result and result.Material == Enum.Material.Water then
+		return result.Position
+	end
+	return nil
+end
+
+-- Trả về true nếu cú chạm đã được dùng để câu
+function FishingController:TapWater(screenPosition)
+	if self.Phase ~= "Idle" and self.Phase ~= "Waiting" then
+		return false
+	end
+	if ctx.CombatController and ctx.CombatController:IsFighting() then
+		return false
+	end
+	local hit = waterAt(screenPosition)
+	if not hit then
+		return false
+	end
+	ripple(hit)
+	ensureSelection()
+	Net.fireServer("AutoFish", hit, selectedGroundBait, selectedBait)
+	if self.Phase == "Idle" then
+		hud():SetBusy(true)
+	end
+	return true
+end
+
 -- ===== Mini-game kéo cá =====
+local function reelBar(parent, iconName, color, y, height)
+	local bar = UIKit.bar({
+		Position = UDim2.fromOffset(58, y),
+		Size = UDim2.new(1, -220, 0, height),
+		Color = color,
+		TextSize = 15,
+		Parent = parent,
+	})
+	UIKit.corner(bar.Frame, 10)
+	UIKit.corner(bar.Fill, 10)
+	UIKit.stroke(bar.Frame, Theme.Outline, 2, 0)
+	Icons.badge(iconName, {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.fromOffset(12, y + height / 2),
+		Size = UDim2.fromOffset(height + 14, height + 14),
+		Parent = parent,
+	})
+	return bar
+end
+
 local function buildReelPanel(root)
 	local frame = UIKit.panel({
 		Name = "ReelPanel",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -110),
-		Size = UDim2.fromOffset(520, 214),
+		Position = UDim2.new(0.5, 0, 1, -14),
+		Size = UDim2.fromOffset(600, 196),
 		Visible = false,
 		Parent = root,
 	})
 	panel.Frame = frame
 	panel.Title = UIKit.label({
 		Text = "",
-		Font = Theme.FontBold,
-		TextSize = 20,
+		Font = Theme.FontBlack,
+		TextSize = 24,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Position = UDim2.fromOffset(0, 8),
-		Size = UDim2.new(1, 0, 0, 24),
+		Size = UDim2.new(1, -160, 0, 30),
 		Parent = frame,
 	})
-	UIKit.label({
-		TextKey = "Fishing.Progress",
-		TextSize = 14,
-		TextColor3 = Theme.SubText,
-		Position = UDim2.fromOffset(16, 40),
-		Size = UDim2.fromOffset(100, 18),
-		Parent = frame,
-	})
-	panel.Progress = UIKit.bar({
-		Position = UDim2.fromOffset(16, 58),
-		Size = UDim2.new(1, -150, 0, 22),
-		Color = Theme.Progress,
-		Parent = frame,
-	})
-	UIKit.label({
-		TextKey = "Fishing.Tension",
-		TextSize = 14,
-		TextColor3 = Theme.SubText,
-		Position = UDim2.fromOffset(16, 86),
-		Size = UDim2.fromOffset(120, 18),
-		Parent = frame,
-	})
-	panel.Tension = UIKit.bar({
-		Position = UDim2.fromOffset(16, 104),
-		Size = UDim2.new(1, -150, 0, 22),
-		Color = Theme.Tension,
-		Parent = frame,
-	})
-	UIKit.label({
-		TextKey = "Fishing.Stamina",
-		TextSize = 14,
-		TextColor3 = Theme.SubText,
-		Position = UDim2.fromOffset(16, 132),
-		Size = UDim2.fromOffset(160, 18),
-		Parent = frame,
-	})
-	panel.Stamina = UIKit.bar({
-		Position = UDim2.fromOffset(16, 150),
-		Size = UDim2.new(1, -150, 0, 18),
-		Color = Color3.fromRGB(90, 200, 110),
-		Parent = frame,
-	})
+	UIKit.textStroke(panel.Title, 2)
+	panel.Progress = reelBar(frame, "Fish", Theme.Progress, 46, 30)
+	panel.Tension = reelBar(frame, "Rod", Theme.Tension, 90, 30)
+	panel.Stamina = reelBar(frame, "END", Color3.fromRGB(90, 200, 110), 134, 20)
 	panel.Hint = UIKit.label({
 		Text = "",
-		TextSize = 15,
-		Font = Theme.FontBold,
+		TextSize = 17,
+		Font = Theme.FontBlack,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Position = UDim2.fromOffset(0, 180),
-		Size = UDim2.new(1, -134, 0, 24),
+		Position = UDim2.fromOffset(0, 162),
+		Size = UDim2.new(1, -160, 0, 26),
 		Parent = frame,
 	})
+	UIKit.textStroke(panel.Hint, 1.5)
 
-	local holdButton = UIKit.button({
-		TextKey = "Fishing.HoldButton",
-		TextSize = 22,
+	local holdButton, _, caption = UIKit.iconButton("Hand", {
+		CaptionKey = "Hud.HoldToReel",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -14, 0.5, 10),
-		Size = UDim2.fromOffset(110, 110),
+		Position = UDim2.new(1, -16, 0.5, 0),
+		Size = UDim2.fromOffset(140, 140),
 		BackgroundColor3 = Theme.Good,
-		AutoButtonColor = false,
 		Parent = frame,
 	})
+	UIKit.corner(holdButton, 70)
+	caption.TextSize = 24
 	holdButton.InputBegan:Connect(function(input)
 		if
 			input.UserInputType == Enum.UserInputType.MouseButton1
@@ -265,13 +328,16 @@ local function updateReelPanel()
 		panel.Hint.Text = Locale.T("Fishing.HintHold")
 		panel.Hint.TextColor3 = Theme.SubText
 	end
-	panel.HoldButton.BackgroundColor3 = if isHolding() then Color3.fromRGB(60, 170, 95) else Theme.Good
+	local holding = isHolding()
+	panel.HoldButton.BackgroundColor3 = if holding then Color3.fromRGB(46, 140, 80) else Theme.Good
+	Motion.scaleOf(panel.HoldButton).Scale = if holding then Motion.PressScale else 1
 end
 
 local function finishReel(result)
 	local finished = reel
 	reel = nil
 	panel.Frame.Visible = false
+	hud():SetFishingBarVisible(true)
 	CharacterFX.setReeling(false)
 	CharacterFX.setHolding(false)
 	FishingController.Phase = "Resolving"
@@ -335,7 +401,8 @@ local function startReel(payload)
 	local rarity = Rarities[payload.Tier]
 	panel.Title.Text = Locale.T("Fishing.ReelTitle", Locale.N(rarity))
 	panel.Title.TextColor3 = rarity.Color
-	panel.Frame.Visible = true
+	hud():SetFishingBarVisible(false)
+	Motion.fade(panel.Frame, true)
 	hud():ClearStatus()
 	updateReelPanel()
 end
@@ -354,7 +421,14 @@ local function describeFish(fish)
 end
 
 local function onFishingEvent(eventName, payload)
-	if eventName == "Casted" then
+	if eventName ~= "GroundBait" then
+		hud():SetBusy(false)
+	end
+	if eventName == "NeedGroundBait" or eventName == "NeedBait" then
+		if ctx.HelpController then
+			ctx.HelpController:Show(if eventName == "NeedBait" then "Bait" else "GroundBait")
+		end
+	elseif eventName == "Casted" then
 		FishingController.Phase = "Waiting"
 		CharacterFX.onCast(payload.BobberPosition, payload.InBubbles)
 		if payload.InBubbles then
@@ -389,6 +463,7 @@ local function onFishingEvent(eventName, payload)
 		if reel then
 			reel = nil
 			panel.Frame.Visible = false
+			hud():SetFishingBarVisible(true)
 			CharacterFX.setReeling(false)
 		end
 		local reason = payload.Reason
@@ -447,6 +522,7 @@ function FishingController:Start()
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 and not processed then
 			holdSources.Mouse = true
+			mouseDown = { Position = Vector2.new(input.Position.X, input.Position.Y), Time = os.clock() }
 		end
 		if processed then
 			return
@@ -464,11 +540,30 @@ function FishingController:Start()
 			self:ThrowGroundBait()
 		end
 	end)
-	UserInputService.InputEnded:Connect(function(input)
+	UserInputService.InputEnded:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			holdSources.Mouse = false
+			-- Bấm (không kéo) chuột trái vào mặt nước = câu
+			local down = mouseDown
+			mouseDown = nil
+			local position = Vector2.new(input.Position.X, input.Position.Y)
+			if
+				down
+				and not processed
+				and os.clock() - down.Time <= CLICK_MAX_TIME
+				and (position - down.Position).Magnitude <= CLICK_MOVE_TOLERANCE
+			then
+				self:TapWater(position)
+			end
 		elseif input.KeyCode == Enum.KeyCode.E then
 			holdSources.Key = false
+		end
+	end)
+
+	-- Điện thoại: chạm (không vuốt) vào mặt nước = câu
+	UserInputService.TouchTapInWorld:Connect(function(position, processedByUI)
+		if not processedByUI then
+			self:TapWater(position)
 		end
 	end)
 

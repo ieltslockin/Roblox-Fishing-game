@@ -24,6 +24,7 @@ local Util = require(Shared.Util)
 local UI = script.Parent.Parent:WaitForChild("UI")
 local UIKit = require(UI.UIKit)
 local Theme = require(UI.Theme)
+local Icons = require(UI.Icons)
 local CombatFX = require(script.Parent.Parent:WaitForChild("Visuals"):WaitForChild("CombatFX"))
 local CharacterFX = require(script.Parent.Parent:WaitForChild("Visuals"):WaitForChild("CharacterFX"))
 
@@ -38,6 +39,9 @@ local cooldownEnds = {} -- [skillId] = { End, Duration }
 local potionCooldownEnd = 0
 local lastLaneChange = 0
 local statusToken = 0
+
+-- Biểu tượng nút kỹ năng theo loại
+local SKILL_ICONS = { Damage = "Sword", Stun = "Skill", Heal = "Heart", Buff = "STR" }
 
 local KEY_TO_SKILL = {}
 for _, skill in SkillData.List do
@@ -239,6 +243,9 @@ local function refreshSkillBar()
 		local skill = SkillData.ById[skillId]
 		local locked = level < skill.UnlockLevel
 		entry.Lock.Visible = locked
+		local form, formIndex = SkillData.formFor(skill, data and data.SkillLevels[skillId] or 1)
+		entry.Form.Text = if form then Locale.N(form) else Locale.N(skill)
+		entry.Stars.Text = string.rep("★", formIndex)
 		local cost = skill.ManaCost or 0
 		entry.Cost.TextColor3 = if mana + 0.01 < cost then Theme.Bad else Color3.fromRGB(120, 190, 255)
 		local cooldown = cooldownEnds[skillId]
@@ -306,14 +313,14 @@ local function buildUI(root)
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -16),
-		Size = UDim2.fromOffset(6 * 84, 84),
+		Size = UDim2.fromOffset(6 * 92, 92),
 		Parent = ui.Container,
 	})
 	UIKit.list(bar, Enum.FillDirection.Horizontal, 8, Enum.HorizontalAlignment.Center)
 	for index, skill in SkillData.List do
 		local button = UIKit.button({
 			Text = "",
-			Size = UDim2.fromOffset(76, 76),
+			Size = UDim2.fromOffset(84, 84),
 			LayoutOrder = index,
 			BackgroundColor3 = if skill.Default then Color3.fromRGB(150, 100, 40) else Theme.Button,
 			ClipsDescendants = true,
@@ -331,16 +338,38 @@ local function buildUI(root)
 			Size = UDim2.fromOffset(20, 16),
 			Parent = button,
 		})
-		UIKit.label({
-			TextKey = function()
-				return Locale.N(skill)
-			end,
-			Font = Theme.FontBold,
+		-- Tên thức hiện tại (theo cấp kỹ năng): SkillData.formFor
+		local formLabel = UIKit.label({
+			Text = Locale.N(skill),
+			Font = Theme.FontBlack,
 			TextSize = 13,
+			TextScaled = true,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Center,
-			Position = UDim2.fromOffset(4, 20),
-			Size = UDim2.new(1, -8, 1, -24),
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -4),
+			Size = UDim2.new(1, -8, 0, 30),
+			ZIndex = 2,
+			Parent = button,
+		})
+		UIKit.create("UITextSizeConstraint", { MaxTextSize = 14, Parent = formLabel })
+		UIKit.textStroke(formLabel, 1.5)
+		local formStars = UIKit.label({
+			Text = "",
+			Font = Theme.FontBlack,
+			TextSize = 13,
+			TextColor3 = Theme.Accent,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 4),
+			Size = UDim2.fromOffset(40, 14),
+			ZIndex = 2,
+			Parent = button,
+		})
+		Icons.make(SKILL_ICONS[skill.Kind] or "Skill", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.4),
+			Size = UDim2.fromOffset(40, 40),
 			Parent = button,
 		})
 		local overlay = UIKit.create("Frame", {
@@ -388,8 +417,15 @@ local function buildUI(root)
 			ZIndex = 2,
 			Parent = button,
 		})
-		skillButtons[skill.Id] =
-			{ Button = button, Overlay = overlay, Timer = timer, Lock = lock, Cost = costLabel }
+		skillButtons[skill.Id] = {
+			Button = button,
+			Overlay = overlay,
+			Timer = timer,
+			Lock = lock,
+			Cost = costLabel,
+			Form = formLabel,
+			Stars = formStars,
+		}
 	end
 
 	-- Chỉ báo làn

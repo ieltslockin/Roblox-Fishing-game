@@ -45,4 +45,23 @@ return {
 	},
 
 	LevelUp = { vi = "LÊN CẤP!", en = "LEVEL UP!" },
+
+	-- HUD mới (to, ít chữ)
+	MenuHero = { vi = "Nhân vật", en = "Hero" },
+	MenuFish = { vi = "Giỏ cá", en = "Fish" },
+	MenuItems = { vi = "Kho đồ", en = "Items" },
+	MenuCraft = { vi = "Chế tạo", en = "Craft" },
+	MenuShop = { vi = "Cửa hàng", en = "Shop" },
+	MenuQuest = { vi = "Nhiệm vụ", en = "Quests" },
+	MenuMap = { vi = "Bản đồ", en = "Map" },
+	CastShort = { vi = "THẢ", en = "CAST" },
+	ReelShort = { vi = "THU", en = "REEL" },
+	PointsShort = { vi = "+%d", en = "+%d" },
+	QuestNoneShort = { vi = "Gặp Bà Năm", en = "See Granny Nam" },
+	QuestDoneShort = { vi = "✔ Xong! Về gặp Bà Năm", en = "✔ Done! Back to Granny Nam" },
+	TapWater = { vi = "Chạm vào nước để câu", en = "Tap the water to fish" },
+	ClickWater = { vi = "Bấm vào nước để câu", en = "Click the water to fish" },
+	Busy = { vi = "Đang chuẩn bị...", en = "Getting ready..." },
+	Seconds = { vi = "%ds", en = "%ds" },
+	HoldToReel = { vi = "GIỮ", en = "HOLD" },
 }

@@ -56,4 +56,14 @@ return {
 	GoGetWheat = { vi = "📍 Lúa", en = "📍 Wheat" },
 	GoGetMaterial = { vi = "📍 Câu cá %s", en = "📍 Fish %s" },
 	GoGetShort = { vi = "📍 Đi lấy", en = "📍 Go get" },
+
+	-- Bản đồ
+	MapTitle = { vi = "Bản đồ", en = "Map" },
+	NeedLevel = { vi = "Cần cấp %d", en = "Needs Lv. %d" },
+	MaxRarity = { vi = "Cá tới hạng %d", en = "Fish up to tier %d" },
+	PlaceShop = { vi = "Cửa hàng", en = "Shop" },
+	PlaceCraft = { vi = "Bàn chế tạo", en = "Crafting" },
+	PlaceQuest = { vi = "Bà Năm", en = "Granny Nam" },
+	PlaceOuthouse = { vi = "Nhà xí", en = "Outhouse" },
+	PlaceWheat = { vi = "Ruộng lúa", en = "Wheat field" },
 }
