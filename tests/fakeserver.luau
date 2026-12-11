@@ -878,7 +878,47 @@ function FakeServer:_buildServices()
 				SetAsync = function(_, key, value)
 					backing.Data[key] = deepCopy(value)
 				end,
+				IncrementAsync = function(_, key, delta)
+					backing.Data[key] = (backing.Data[key] or 0) + (delta or 1)
+					return backing.Data[key]
+				end,
+				RemoveAsync = function(_, key)
+					local old = backing.Data[key]
+					backing.Data[key] = nil
+					return old
+				end,
 			}
+		end,
+		GetOrderedDataStore = function(service, name)
+			local store = service:GetDataStore("\0ordered:" .. name)
+			function store.GetSortedAsync(_, ascending, pageSize)
+				local backing = stores["\0ordered:" .. name]
+				local entries = {}
+				for key, value in backing.Data do
+					table.insert(entries, { key = key, value = value })
+				end
+				table.sort(entries, function(a, b)
+					if ascending then
+						return a.value < b.value
+					end
+					return a.value > b.value
+				end)
+				local page = {}
+				for index = 1, math.min(pageSize or 50, #entries) do
+					page[index] = entries[index]
+				end
+				return {
+					GetCurrentPage = function()
+						return page
+					end,
+					IsFinished = true,
+					AdvanceToNextPageAsync = function() end,
+				}
+			end
+			return store
+		end,
+		GetRequestBudgetForRequestType = function()
+			return 100
 		end,
 	}
 
@@ -943,8 +983,34 @@ function FakeServer:_buildServices()
 	}
 	self.Marketplace = marketplaceService
 
+	local badgeService = {
+		Awarded = {},
+		AwardBadge = function(service, userId, badgeId)
+			server:wait(0.1)
+			table.insert(service.Awarded, { UserId = userId, BadgeId = badgeId })
+			return true
+		end,
+		UserHasBadgeAsync = function()
+			return false
+		end,
+		GetBadgeInfoAsync = function()
+			return { IsEnabled = true }
+		end,
+	}
+
 	self.ServicesByName = {
 		RunService = runService,
+		BadgeService = badgeService,
+		TextChatService = self:newInstance("Folder", { Name = "TextChatService" }),
+		Chat = self:newInstance("Folder", { Name = "Chat" }),
+		StarterGui = self:newInstance("Folder", { Name = "StarterGui" }),
+		StarterPlayer = self:newInstance("Folder", { Name = "StarterPlayer" }),
+		MessagingService = {
+			PublishAsync = function() end,
+			SubscribeAsync = function()
+				return { Disconnect = function() end }
+			end,
+		},
 		Players = players,
 		ReplicatedStorage = replicatedStorage,
 		DataStoreService = dataStoreService,
@@ -1208,7 +1274,9 @@ function FakeServer:addPlayer(options)
 	rawset(player, "MembershipType", roblox.Enum.MembershipType.None)
 	rawset(player, "CharacterAdded", newSignal(self))
 	rawset(player, "CharacterRemoving", newSignal(self))
-	rawset(player, "Kick", function() end)
+	rawset(player, "Kick", function(_, message)
+		rawset(player, "KickMessage", message or "")
+	end)
 	player.Parent = self.Players
 	table.insert(self.PlayerList, player)
 	self.Inbox[player] = {}

@@ -1502,27 +1502,29 @@ scenario("giỏ cá đầy: không thả câu được, AutoFish vẫn trả l�
 	return server, bot
 end)
 
-scenario("DataStore hỏng: chơi được, không lưu đè", function()
+scenario("DataStore hỏng: không tải được thì kick, không lưu đè", function()
 	local server = newServer()
 	server.DataStoreBroken = true
 	local bot = Bot.new(server)
 	server:run(function()
 		check(
 			server:waitFor(function()
-				return bot:data() ~= nil
-			end, 30),
-			"phải có dữ liệu tạm"
+				return bot.Player.KickMessage ~= nil
+			end, 120),
+			"DataStore hỏng phải kick người chơi"
 		)
-		bot:fishOnce()
+		check(bot:data() == nil, "không được có dữ liệu tạm khi sẽ lưu đè")
+		-- remote của người chơi chưa có dữ liệu: không lỗi
+		for _, name in { "AutoFish", "Cast", "Buy", "SellFish", "AcceptQuest", "StartTraining", "Craft" } do
+			bot:fire(name, "Rod_2", 1)
+		end
 		server:removePlayer(bot.Player)
-		check(server:savedData(bot.Player) == nil, "dữ liệu tạm không được lưu")
+		check(server:savedData(bot.Player) == nil, "không được lưu")
 	end, 3600)
 	-- cảnh báo DataStore hỏng là dự kiến
 	local errors = {}
 	for _, err in server.Errors do
-		if
-			not string.find(err, "DataStore", 1, true) and not string.find(err, "Tải dữ liệu", 1, true)
-		then
+		if not string.find(err, "DataService", 1, true) then
 			table.insert(errors, err)
 		end
 	end
