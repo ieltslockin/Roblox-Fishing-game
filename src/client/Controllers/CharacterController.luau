@@ -1341,7 +1341,7 @@ end
 
 function CharacterController:Init(context)
 	ctx = context
-	window = UIKit.window(ctx.Gui, "Character.WindowTitle", 1040, 640, { Icon = "Character" })
+	window = UIKit.window(ctx.Gui, "Character.WindowTitle", 1040, 640, { Icon = "Character", Plain = true })
 	local body = UIKit.create("Frame", {
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(180, 0),

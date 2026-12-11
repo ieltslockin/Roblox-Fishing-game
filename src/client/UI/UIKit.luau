@@ -578,11 +578,14 @@ end
 
 -- title: khóa chuỗi hoặc chữ. options.Popup = true: nổi trên cửa sổ khác, không đóng chúng khi mở.
 -- options.Icon = tên biểu tượng ở đầu tiêu đề. options.HeaderColor = màu dải tiêu đề.
+-- options.Plain = true: dùng Frame thay vì CanvasGroup.
 function UIKit.window(parent, title, width, height, options)
 	options = options or {}
 	ensureBackdrop(parent)
 	local zIndex = if options.Popup then 8 else 5
-	local frame = UIKit.create("CanvasGroup", {
+	-- CanvasGroup để cả cửa sổ mờ dần khi mở / đóng. options.Plain = true: Frame thường (vd. cửa sổ có
+	-- ViewportFrame — để chắc chắn avatar 3D hiển thị trên mọi máy), chỉ có hiệu ứng phóng to / thu nhỏ.
+	local frame = UIKit.create(if options.Plain then "Frame" else "CanvasGroup", {
 		Name = "Window_" .. title,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -607,6 +610,9 @@ function UIKit.window(parent, title, width, height, options)
 		Size = UDim2.new(1, 0, 0, 60),
 		Parent = frame,
 	})
+	if options.Plain then
+		UIKit.corner(headerBand, Theme.Radius + 4)
+	end
 	UIKit.create("UIGradient", {
 		Rotation = 90,
 		Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 180, 200)),
