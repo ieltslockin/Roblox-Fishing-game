@@ -287,7 +287,10 @@ local boss = { Target = 0, Blend = 0, FadeSeconds = 8, Saved = nil, Loop = nil }
 local started = false
 
 local function applyBossWater()
-	local terrain = workspace.Terrain
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	if not terrain then
+		return
+	end
 	if boss.Blend > 0 and not boss.Saved then
 		boss.Saved = {
 			WaveSize = terrain.WaterWaveSize,
@@ -380,7 +383,7 @@ function Environment.setBossMode(on, fadeSeconds)
 	-- Map dựng tay (Environment.start không chạy): tự chạy vòng chuyển màu riêng
 	boss.Loop = RunService.Heartbeat:Connect(function(dt)
 		if stepBoss(dt) then
-			applyClock(Lighting.ClockTime)
+			applyClock(tonumber(Lighting.ClockTime) or 14)
 		end
 	end)
 end

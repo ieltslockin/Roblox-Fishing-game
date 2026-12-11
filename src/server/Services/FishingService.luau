@@ -38,6 +38,10 @@ local autoTokens = {} -- [player] = chuỗi tự động (AutoFish) đang chạy
 local rng = Random.new()
 local nextSessionId = 0
 
+-- Đang trong hướng dẫn tân thủ (chưa xong và chưa bỏ qua)
+local function inTutorial(data)
+	return data ~= nil and type(data.Tutorial) == "table" and data.Tutorial.Done ~= true
+end
 local function random01()
 	return rng:NextNumber()
 end
@@ -320,7 +324,8 @@ local function castProblem(player, data, root, zone, waterY, castTarget)
 		local L = services.PlayerService:Lang(player)
 		return "Server.ZoneNeedLevel", zone.RequiredLevel, L.name(zone)
 	end
-	if services.WorldBossService:CastOutcome(castTarget) == "Scared" then
+	-- Người chưa xong hướng dẫn tân thủ vẫn câu cá thường khi có Boss Thế Giới (khỏi kẹt hướng dẫn)
+	if not inTutorial(data) and services.WorldBossService:CastOutcome(castTarget) == "Scared" then
 		return "WorldBoss.FishScared"
 	end
 	return nil
@@ -598,7 +603,7 @@ function FishingService:Bite(player, session)
 		self:EndSession(player, "Interrupted")
 		return
 	end
-	if services.WorldBossService:IsAlive() then
+	if services.WorldBossService:IsAlive() and not inTutorial(data) then
 		-- Boss Thế Giới xuất hiện trong lúc chờ: cá thường hoảng sợ bỏ đi
 		notify(player, playerService:Lang(player).t("WorldBoss.FishScared"), "Error")
 		self:EndSession(player, "Interrupted")
