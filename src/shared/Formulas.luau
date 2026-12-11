@@ -100,13 +100,46 @@ end
 -- ===== Cấp độ & kinh nghiệm =====
 local Balance = Config.Balance
 
+-- Hệ số nhân theo Config.Balance.XpCurve: nội suy hình học giữa các mốc, ngoài khoảng thì giữ mốc đầu/cuối
+function Formulas.xpCurveMultiplier(level)
+	local curve = Balance.XpCurve
+	if not curve or #curve == 0 then
+		return 1
+	end
+	if level <= curve[1][1] then
+		return curve[1][2]
+	end
+	for index = 2, #curve do
+		local upper = curve[index]
+		if level <= upper[1] then
+			local lower = curve[index - 1]
+			local t = (level - lower[1]) / (upper[1] - lower[1])
+			return lower[2] * (upper[2] / lower[2]) ^ t
+		end
+	end
+	return curve[#curve][2]
+end
+
 function Formulas.xpToNext(level)
-	return math.floor(Balance.XpBase * level ^ Balance.XpExponent)
+	return math.max(
+		1,
+		math.floor(Balance.XpBase * level ^ Balance.XpExponent * Formulas.xpCurveMultiplier(level))
+	)
 end
 
 -- Kinh nghiệm khi đánh chết cá. Cá quá yếu so với người chơi cho rất ít kinh nghiệm.
-function Formulas.xpReward(fishLevel, playerLevel)
-	local base = Balance.FishXpBase * fishLevel ^ Balance.FishXpExponent
+function Formulas.fishXpTierMultiplier(tier)
+	local mults = Balance.FishXpTierMult
+	if not mults or #mults == 0 then
+		return 1
+	end
+	local index = math.clamp(math.floor(tonumber(tier) or 1), 1, #mults)
+	return mults[index]
+end
+
+-- tier: bậc (độ hiếm) của cá — bậc càng cao càng nhiều kinh nghiệm (Config.Balance.FishXpTierMult)
+function Formulas.xpReward(fishLevel, playerLevel, tier)
+	local base = Balance.FishXpBase * fishLevel ^ Balance.FishXpExponent * Formulas.fishXpTierMultiplier(tier)
 	local diff = playerLevel - fishLevel
 	local penaltyStart = Config.Combat.LowLevelXpPenaltyStart
 	if diff > penaltyStart then
@@ -124,8 +157,18 @@ function Formulas.fishLevelRange(tier)
 	return range[1], range[2]
 end
 
-function Formulas.fishFights(fishLevel)
-	return fishLevel >= Config.Fishing.FightLevelThreshold
+-- Cá có phản kháng (phải giao tranh) không — xét theo BẬC độ hiếm, không theo cấp
+function Formulas.fishFights(tier)
+	return tier >= Config.Fishing.FightMinTier
+end
+
+-- Kinh nghiệm khi câu được cá KHÔNG phản kháng (vào giỏ ngay)
+function Formulas.catchXpReward(fishLevel, playerLevel, tier)
+	local multiplier = Config.Fishing.CatchXpMultiplier or 0
+	if multiplier <= 0 then
+		return 0
+	end
+	return math.max(1, math.floor(Formulas.xpReward(fishLevel, playerLevel, tier) * multiplier))
 end
 
 function Formulas.fishCombatStats(level, tier)
@@ -242,6 +285,16 @@ end
 function Formulas.secondsUntilReset(unixTime)
 	local shifted = unixTime + Config.Training.ResetUtcOffsetHours * 3600
 	return 86400 - shifted % 86400
+end
+
+-- Còn đủ thời gian trong ngày để tập xong một buổi không (buổi tập dở dang hết ngày sẽ bị hủy)
+function Formulas.trainingFitsToday(unixTime)
+	return Formulas.secondsUntilReset(unixTime) >= Config.Training.Duration
+end
+
+-- Buổi tập bắt đầu ở ngày `sessionDay` đã hết hạn chưa (sang ngày mới là mất tiến độ)
+function Formulas.trainingExpired(sessionDay, unixTime)
+	return sessionDay ~= nil and sessionDay ~= Formulas.dayIndex(unixTime)
 end
 
 -- ===== Chi phí nâng cấp =====

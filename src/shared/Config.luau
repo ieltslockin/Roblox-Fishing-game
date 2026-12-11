@@ -97,7 +97,11 @@ Config.Fishing = {
 	GroundBaitRadius = 18, -- phao phải rơi trong bán kính này quanh bọt nước
 	GroundBaitThrowDistance = 18,
 	GroundBaitTierWindow = 3, -- mồi nền cấp N kéo cá độ hiếm từ N-3 tới N (cá quá thường không tới bọt nước xịn)
-	FightLevelThreshold = 6, -- cá từ cấp này trở lên sẽ phản kháng
+	-- Cá bậc (độ hiếm) 1–2 không có máu, không phản kháng: kéo lên là vào giỏ ngay và nhận kinh nghiệm câu
+	-- (= kinh nghiệm hạ cá * CatchXpMultiplier, tối thiểu 1; hệ số 0 thì không cho). Từ bậc FightMinTier trở lên
+	-- phải giao tranh thắng mới câu được.
+	FightMinTier = 3,
+	CatchXpMultiplier = 0.5, -- CHƯA được chủ game duyệt
 	-- cá hiếm hơn cấp móc: mỗi bậc chênh lệch làm cá khỏe thêm 0.5 bậc khi kéo. Nhẹ vừa đủ để người chơi
 	-- miễn phí (móc xu tối đa cấp 7) vẫn kéo được cá cấp 8–10 và lên cấp 100; móc ngọc cấp 8–10 thì dễ hơn hẳn.
 	HookOvertierPenalty = 0.5,
@@ -138,8 +142,22 @@ Config.Combat = {
 Config.Balance = {
 	XpBase = 46, -- kinh nghiệm cần để lên cấp L = XpBase * L ^ XpExponent (tests/balance: ~2000 giờ lên cấp 100)
 	XpExponent = 2.48,
+	-- Hệ số nhân kinh nghiệm cần theo cấp: các mốc { cấp, hệ số }, giữa hai mốc nội suy hình học
+	-- (Formulas.xpCurveMultiplier). Mục tiêu (tests/balance -- --summary): cấp 20 ~3 giờ, cấp 60 ~50 giờ,
+	-- cấp 75 ~300 giờ, cấp 100 ~2000 giờ. xpToNext không bao giờ giảm theo cấp (tests/run kiểm).
+	XpCurve = {
+		{ 1, 0.125 },
+		{ 20, 0.125 },
+		{ 60, 0.45 },
+		{ 70, 3.85 },
+		{ 75, 3.85 },
+		{ 100, 2.33 },
+	},
 	FishXpBase = 8, -- kinh nghiệm khi giết cá cấp F = FishXpBase * F ^ FishXpExponent
 	FishXpExponent = 1.3,
+	-- Hệ số kinh nghiệm theo BẬC (độ hiếm 1 -> 10) của cá: cùng cấp, bậc càng cao càng nhiều kinh nghiệm.
+	-- Áp dụng cho cả kinh nghiệm câu (bậc 1–2) lẫn kinh nghiệm thắng giao tranh (bậc >= 3).
+	FishXpTierMult = { 1, 1.15, 1.3, 1.5, 1.75, 2, 2.3, 2.65, 3, 3.5 },
 	FishHpBase = 40, -- máu cá = FishHpBase * cấp ^ FishHpExponent
 	FishHpExponent = 1.45,
 	FishDamageBase = 4,
@@ -266,7 +284,7 @@ Config.EssenceAmount = 5
 Config.EssenceMaxPerStat = 40 -- tối đa 40 tinh hoa mỗi chỉ số (+200)
 Config.SkillMaxLevel = 20
 Config.SkillBonusPerLevel = 0.08
-Config.SkillUpgradeCostExponent = 3.3 -- giá nâng kỹ năng (xu) = UpgradeBaseCost * cấp hiện tại ^ số mũ
+Config.SkillUpgradeCostExponent = 3.2 -- giá nâng kỹ năng (xu) = UpgradeBaseCost * cấp hiện tại ^ số mũ
 
 -- Gói ngọc trai mua bằng Robux (Developer Products).
 -- Tạo sản phẩm trong Creator Dashboard rồi dán ProductId vào đây. Id = 0 thì gói bị ẩn.

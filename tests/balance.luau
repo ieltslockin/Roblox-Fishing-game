@@ -327,14 +327,14 @@ local function evaluate(d, points, zone, g)
 		local price = averageFishPrice(tier) * d.SellMultiplier
 		for level = minLevel, maxLevel do
 			local q = p * success / levels
-			if Formulas.fishFights(level) then
+			if Formulas.fishFights(tier) then
 				local outcome = fight(d, points, level, tier)
 				result.Fights += q
 				result.Time += q * outcome.Time
 				result.Coins -= q * (outcome.PotionCost or 0)
 				if outcome.Win then
 					result.Wins += q
-					result.XP += q * Formulas.xpReward(level, state.Level)
+					result.XP += q * Formulas.xpReward(level, state.Level, tier)
 					result.Coins += q * price
 					result.Time += q * ASSUME.SellOverheadPerFish
 					if level >= bountyLevel then
@@ -344,6 +344,8 @@ local function evaluate(d, points, zone, g)
 					result.Time += q * ASSUME.RespawnSeconds
 				end
 			else
+				-- Cá bậc thấp không phản kháng: vào giỏ ngay + kinh nghiệm câu
+				result.XP += q * Formulas.catchXpReward(level, state.Level, tier)
 				result.Coins += q * price
 				result.Time += q * ASSUME.SellOverheadPerFish
 			end
@@ -732,7 +734,13 @@ end
 if summary then
 	local parts = {}
 	for _, entry in timeline do
-		if entry.Level % 10 == 0 or entry.Level == 5 or entry.Level == 25 or entry.Level == 55 then
+		if
+			entry.Level % 10 == 0
+			or entry.Level == 5
+			or entry.Level == 25
+			or entry.Level == 55
+			or entry.Level == 75
+		then
 			table.insert(parts, string.format("L%d=%.0f", entry.Level, entry.Hours))
 		end
 	end

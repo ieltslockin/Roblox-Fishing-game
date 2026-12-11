@@ -13,7 +13,8 @@ Tài liệu này mô tả luật chơi đang chạy trong code. Mọi con số n
 
    Hết mồi nền thì hiện bảng **cách kiếm mồi nền**: thu phân ở nhà xí, gặt lúa, rồi chế ở Bàn Chế Tạo, mỗi chỗ có nút 📍 dịch chuyển tới. Hết mồi câu thì hiện bảng mua / chế mồi câu. Phím **G / R / E** vẫn dùng được như phím tắt.
 4. Cá cắn câu thì **giữ chuột / giữ ngón tay** để kéo, thả ra khi dây đỏ hoặc cá giãy (mini-game).
-5. Cá yếu lên bờ luôn. Cá đủ mạnh (cấp ≥ 6) sẽ phản kháng và mở **giao tranh**. Chỉ hạ được cá trong giao tranh mới có kinh nghiệm.
+5. Kinh nghiệm của cá tăng theo cấp cá **và theo bậc**: cùng cấp, bậc càng cao càng nhiều kinh nghiệm (`Config.Balance.FishXpTierMult`, bậc 10 = 3,5 lần bậc 1).
+   Cá bậc 1–2 (Thường, Khá) không có máu, không phản kháng: lên bờ luôn và cho **kinh nghiệm câu** (= kinh nghiệm hạ cá × `Config.Fishing.CatchXpMultiplier`, tối thiểu 1). Cá từ bậc 3 (Hiếm) trở lên phản kháng và mở **giao tranh**; phải thắng mới câu được, và cho kinh nghiệm đầy đủ.
 6. Bán cá lấy **xu** (Ông Tư), hoặc mổ cá lấy **nguyên liệu** để chế mồi nền và mồi câu cấp cao hơn.
 7. Dùng xu để mạnh lên: trang bị, kỹ năng, rèn luyện (ngọc trai nạp từ Robux mua thêm tinh hoa và đồ cấp 8–10). Từ đó câu được cá hiếm hơn ở vùng biển sâu hơn.
 
@@ -42,6 +43,7 @@ Có 4 cách tăng chỉ số:
   - Mỗi buổi +1% cho mỗi chỉ số đã chọn, tối đa +50% mỗi chỉ số.
   - Mỗi ngày 1 buổi; có Roblox Premium, Thẻ VIP hoặc Gói Tháng thì 2 buổi.
   - Ngày mới bắt đầu lúc 0h giờ Việt Nam.
+  - Được rời khu tập làm việc khác (đồng hồ tạm dừng, kể cả khi đang câu cá / giao tranh), nhưng phải tập **đủ 15 phút trong cùng ngày**. Qua 0h mà chưa xong thì buổi tập bị hủy: mất tiến độ, **không hoàn xu**, chỉ số không tăng. Vì vậy trong ngày còn dưới 15 phút thì không cho bắt đầu buổi mới.
   - Ở nơi nào cũng tập được 2 chỉ số bất kỳ. Nút ＋ đưa tới nơi gợi ý: Gym cho STR/VIT, Võ Đường cho END/CHA, Ngồi Thiền cho INT/LUK.
 - **Tinh hoa** (ngọc trai, tiền cứng): +5 điểm mỗi lần, tối đa 40 lần mỗi chỉ số. Giá = 20 + 3 × số tinh hoa đã mua.
 - **Trang bị**: mọi món đang đeo đều cộng chỉ số, kể cả đồ khởi đầu cấp 1:
@@ -83,7 +85,7 @@ Sau khi chọn ngôn ngữ, bảng chào mừng hỏi **▶ Bắt đầu** hay *
 | # | Việc | Thưởng |
 | --- | --- | --- |
 | 1 | Chạm mặt nước, câu con cá đầu tiên | 50 xu, 10 mồi |
-| 2 | Hạ một con cá phản kháng | 100 xu, 2 bình máu |
+| 2 | Lên cấp 2 (cá đầu tiên không giao tranh; đạt sẵn thì tự qua) | 100 xu, 2 bình máu |
 | 3 | Bán cá cho Ông Tư | 100 xu |
 | 4 | Thu 2 phân ở nhà xí | 50 xu |
 | 5 | Gặt 2 lúa | 50 xu |
@@ -175,13 +177,17 @@ Kết quả `lune run tests/balance` cho một người chơi điển hình, **k
 
 | Mốc | Giờ chơi |
 | --- | --- |
-| Cấp 10 | ~3 |
-| Cấp 20 (mở Biển Khơi) | ~33 |
-| Cấp 50 (mở Vực Thẳm) | ~240 |
-| Đủ trang bị bán bằng xu (cấp 1–7) | ~83 |
+| Cấp 20 (mở Biển Khơi) | ~3 |
+| Cấp 60 | ~50 |
+| Cấp 75 | ~300 |
+| Đủ trang bị bán bằng xu (cấp 1–7) | ~30 |
 | Đầy rèn luyện (giới hạn theo ngày: 150 buổi) | ~456 |
-| 6 kỹ năng cấp 20 | ~800 |
-| Cấp 100 | ~2060 |
+| Cấp 100 | ~2000 |
+| 6 kỹ năng cấp 20 | ~840 (số mũ giá nâng kỹ năng `SkillUpgradeCostExponent` = 3.2) |
+
+⚠ Thu nhập xu cuối game tụt mạnh từ cấp ~90 (truy nã cần cá từ cấp người chơi − 3, gần như chỉ còn cá bậc 10; bán cá ở Vực Thẳm lỗ vì mồi nền cấp 10 đắt). Vì vậy mốc "6 kỹ năng cấp 20" rất nhạy với số mũ giá: 3.2 → ~840 giờ, 3.25 → ~1100 giờ, 3.3 → không đạt.
+
+Đường kinh nghiệm theo mốc: `Config.Balance.XpCurve` nhân thêm vào `XpBase × cấp ^ XpExponent`, nội suy hình học giữa các mốc (cấp 1/20/60/70/75/100). Lên cấp nhanh lúc đầu, chậm hẳn từ cấp 60–75, và cấp 75 → 100 mất ~1700 giờ. `tests/run` kiểm kinh nghiệm cần để lên cấp không bao giờ giảm.
 
 Người chơi miễn phí chỉ có móc tối đa cấp 7, nên cá cấp 8–10 kéo khó hơn (`HookOvertierPenalty` = 0.5 bậc mỗi bậc chênh) nhưng vẫn lên được cấp 100. Ngọc trai nạp mua đồ cấp 8–10 và tinh hoa giúp nhanh hơn hẳn. Thử người chơi có nạp: `--set StartingPearls=20000`.
 
@@ -193,7 +199,20 @@ Muốn thử nhanh một thông số mà không sửa code:
 lune run tests/balance -- --summary --set Balance.XpExponent=2.5 --set Fishing.HookOvertierPenalty=0.75
 ```
 
-## 11. Kiếm tiền (Robux)
+## 11. Bảo mật
+
+**Mọi luật chơi chạy ở server, client chỉ hiển thị.** Kẻ gian có thể sửa hoặc thay toàn bộ LocalScript và gửi bất cứ thứ gì lên RemoteEvent, nên:
+
+- Client chỉ gửi **ý định** ("mua món X", "thả câu ở chỗ này", "dùng kỹ năng Y"). Server tự tính giá, sát thương, kinh nghiệm, cá cắn câu, kết quả kéo cá (phát lại `ReelSim` bằng seed của server), vị trí phao (kẹp khoảng cách, phải trúng mặt nước), thời gian tập...
+- **Đừng bỏ logic quan trọng vào LocalScript** (`src/client`). Cái gì ảnh hưởng tới tiền, vật phẩm, cấp, chỉ số, thắng thua thì phải nằm ở `src/server/Services`. Client chỉ được dùng để vẽ, hoạt ảnh, âm thanh và gửi yêu cầu.
+- Mọi remote đi qua `Net.onServerEvent`, tự động có:
+  - **giới hạn tần suất** dùng chung (`src/shared/RateLimit.luau`): mỗi remote có số lần/giây trong `Net.ClientToServer`, cộng giới hạn chung `Net.GlobalRateLimit` cho mọi remote;
+  - **lọc tham số** (`src/shared/Guard.luau`): chặn NaN, ±vô cực, chuỗi quá dài, Instance, hàm, bảng (trừ remote trong `Net.AllowTables`), thừa tham số;
+  - `pcall` để lỗi trong handler không làm sập server.
+- Handler vẫn phải tự kiểm **giá trị cụ thể**: id có tồn tại (`Guard.lookup`), số lượng (`Guard.quantity`), đứng đúng chỗ (`WorldService:IsNear`), đúng trạng thái (không đang giao tranh / đang câu), đủ tiền.
+- Thêm remote mới: khai báo trong `Net.ClientToServer` kèm giới hạn/giây, rồi viết test handler trong `tests/run.luau` (xem các test "Bảo mật": nạp service với `game` giả bằng `Loader.load`).
+
+## 12. Kiếm tiền (Robux)
 
 - Gói ngọc trai: 50 / 300 / 1000. Đây là **nguồn ngọc duy nhất**.
 - Thẻ VIP (Game Pass) và Gói Tháng (Developer Product, 30 ngày): rèn luyện 2 buổi/ngày.

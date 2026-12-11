@@ -2,7 +2,10 @@
 --   * Tới nơi tập (tag "TrainingFacility"), chọn 2 chỉ số bất kỳ trong 6, trả xu.
 --   * Treo máy Config.Training.Duration giây (15 phút) ở gần nơi tập -> mỗi chỉ số đã chọn +PercentPerSession %
 --     (rèn luyện tăng theo PHẦN TRĂM, lên cấp tăng theo ĐƠN VỊ). data.Trained[stat] lưu số % đã tập.
---     Đi ra xa thì đồng hồ tạm dừng; thoát game thì tiến độ được lưu và tập tiếp khi quay lại đúng chỗ đó.
+--     Đi ra xa (hoặc đang câu cá / giao tranh) thì đồng hồ tạm dừng; thoát game thì tiến độ được lưu và tập tiếp
+--     khi quay lại đúng chỗ đó — NHƯNG phải xong trong cùng ngày: qua 0h (giờ Việt Nam) buổi tập dở dang bị hủy
+--     (expire), mất tiến độ và mất xu, chỉ số không tăng. Vì vậy không cho bắt đầu khi trong ngày còn ít hơn
+--     Duration giây (Formulas.trainingFitsToday).
 --   * Mỗi ngày (giờ Việt Nam) được bắt đầu DailyFree buổi; Premium / gói tháng / VIP được DailyPremium buổi.
 --   * Mỗi chỉ số nhận tối đa Config.Training.MaxPercent % từ tập luyện.
 
@@ -64,11 +67,58 @@ function TrainingService:IsTraining(player)
 	return data ~= nil and data.Training.Active ~= nil
 end
 
+-- Attribute TrainingFacility trên nhân vật = nơi đang tập (chỉ khi đang ở gần), nil khi không.
+-- Mọi client (Visuals/CharacterActivities) dựng hoạt ảnh tập theo attribute này.
+local function setFacility(player, facilityId)
+	local character = player.Character
+	if character and character:GetAttribute("TrainingFacility") ~= facilityId then
+		character:SetAttribute("TrainingFacility", facilityId)
+	end
+end
+
+-- Hủy buổi tập đã sang ngày khác: mất tiến độ, KHÔNG hoàn xu (chủ game chưa duyệt việc hoàn xu).
+-- Trả về true nếu đã hủy.
+local function expire(player, data, now)
+	local active = data.Training.Active
+	if not active then
+		return false
+	end
+	if active.Day == nil then
+		-- Dữ liệu cũ (trước khi có reset theo ngày): tính là buổi tập của hôm nay
+		active.Day = Formulas.dayIndex(now)
+		return false
+	end
+	if not Formulas.trainingExpired(active.Day, now) then
+		return false
+	end
+	local percent = math.floor(100 * math.clamp(active.Elapsed / Config.Training.Duration, 0, 1))
+	data.Training.Active = nil
+	nearState[player] = nil
+	setFacility(player, nil)
+	services.PlayerService:Changed(player)
+	Net.fireClient("World", player, "TrainingProgress", {
+		Active = false,
+		Expired = true,
+		Facility = active.Facility,
+		Percent = percent,
+	})
+	local facility = Config.Training.Facilities[active.Facility]
+	local L = services.PlayerService:Lang(player)
+	notifyT(player, "Error", "Training.Expired", if facility then L.name(facility) else "?", percent)
+	return true
+end
+TrainingService._expire = expire
+
 local function onStart(player, facilityId, statA, statB)
 	local playerService = services.PlayerService
 	local data = playerService:GetData(player)
+	if not data then
+		return
+	end
+	local now = os.time()
+	expire(player, data, now)
 	local facility = facilityInfo(facilityId)
-	if not data or not facility then
+	if not facility then
 		return
 	end
 	local L = playerService:Lang(player)
@@ -99,6 +149,17 @@ local function onStart(player, facilityId, statA, statB)
 		return
 	end
 
+	if not Formulas.trainingFitsToday(now) then
+		notifyT(
+			player,
+			"Error",
+			"Training.TooLate",
+			Config.Training.Duration // 60,
+			math.ceil(Formulas.secondsUntilReset(now) / 60)
+		)
+		return
+	end
+
 	refreshDay(data)
 	local used, limit = TrainingService:GetDailyStatus(player)
 	if used >= limit then
@@ -116,7 +177,7 @@ local function onStart(player, facilityId, statA, statB)
 	end
 
 	data.Training.Used += 1
-	data.Training.Active = { Facility = facilityId, Stats = stats, Elapsed = 0 }
+	data.Training.Active = { Facility = facilityId, Stats = stats, Elapsed = 0, Day = Formulas.dayIndex(now) }
 	nearState[player] = nil
 	playerService:Changed(player)
 	notifyT(
@@ -128,15 +189,6 @@ local function onStart(player, facilityId, statA, statB)
 		L.name(Config.StatInfo[statB]),
 		Config.Training.Duration // 60
 	)
-end
-
--- Attribute TrainingFacility trên nhân vật = nơi đang tập (chỉ khi đang ở gần), nil khi không.
--- Mọi client (Visuals/CharacterActivities) dựng hoạt ảnh tập theo attribute này.
-local function setFacility(player, facilityId)
-	local character = player.Character
-	if character and character:GetAttribute("TrainingFacility") ~= facilityId then
-		character:SetAttribute("TrainingFacility", facilityId)
-	end
 end
 
 local function onCancel(player)
@@ -182,12 +234,18 @@ local function complete(player, data)
 end
 
 local function tick(dt)
+	local now = os.time()
 	for _, player in Players:GetPlayers() do
 		local data = services.PlayerService:GetData(player)
+		if data and data.Training.Active then
+			expire(player, data, now)
+		end
 		local active = data and data.Training.Active
 		if active then
 			local alive = services.PlayerService:GetHumanoid(player) ~= nil
+			-- Không cộng tiến độ khi đang câu cá hoặc đang giao tranh
 			local near = alive
+				and not services.CombatService:IsFighting(player)
 				and not services.FishingService:IsBusy(player)
 				and isNearFacility(player, active.Facility)
 			if near then
@@ -204,6 +262,7 @@ local function tick(dt)
 					Elapsed = active.Elapsed,
 					Duration = Config.Training.Duration,
 					Near = near,
+					ResetIn = Formulas.secondsUntilReset(now), -- (tùy chọn) số giây tới lúc buổi tập dở bị hủy
 				})
 				if near ~= nearState[player] and nearState[player] ~= nil and not near then
 					notifyT(player, "Info", "Training.LeftArea")

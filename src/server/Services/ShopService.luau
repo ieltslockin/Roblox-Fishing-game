@@ -5,11 +5,13 @@
 --   * Tinh hoa bằng ngọc trai (+5 chỉ số, tăng mạnh). Tăng chỉ số bằng xu nằm ở các nơi tập luyện (TrainingService).
 --   * Sức Hút (CHA) của người chơi làm giá bán cao hơn
 --   * Nâng cấp kỹ năng, sửa cần câu bị gãy
--- Mọi giao dịch phải đứng gần NPC mang tag "ShopNPC".
+-- Mọi giao dịch phải đứng gần NPC mang tag "ShopNPC". Giá luôn lấy từ ItemData / Formulas ở server,
+-- client chỉ gửi id món và số lượng (được kẹp lại bằng Guard).
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
 local FishData = require(Shared.FishData)
+local Guard = require(Shared.Guard)
 local Formulas = require(Shared.Formulas)
 local ItemData = require(Shared.ItemData)
 local Net = require(Shared.Net)
@@ -55,9 +57,7 @@ local function onBuy(player, itemId, quantity)
 			return
 		end
 	else
-		quantity = if typeof(quantity) == "number" and quantity == quantity
-			then math.clamp(math.floor(quantity), 1, 99)
-			else 1
+		quantity = Guard.quantity(quantity, 1, 99, 1)
 	end
 
 	local cost = item.Price * quantity
@@ -126,9 +126,7 @@ local function onSellItem(player, itemId, quantity)
 	if quantity == "ALL" then
 		quantity = have
 	else
-		quantity = if typeof(quantity) == "number" and quantity == quantity
-			then math.clamp(math.floor(quantity), 1, have)
-			else 1
+		quantity = Guard.quantity(quantity, 1, have, 1)
 	end
 	if not playerService:RemoveItem(player, itemId, quantity) then
 		return

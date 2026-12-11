@@ -32,9 +32,14 @@ local function finish(tutorial, skipped)
 end
 
 -- Bước không thể làm được lúc này thì coi như đã biết, cho qua luôn
--- (ví dụ "cộng điểm" khi người chơi đã tự cộng hết điểm từ trước, phải chờ lên cấp mới có điểm mới)
+-- (ví dụ "cộng điểm" khi người chơi đã tự cộng hết điểm từ trước, phải chờ lên cấp mới có điểm mới),
+-- hoặc đã đạt sẵn (ví dụ "lên cấp 2" khi đã ở cấp 2 trở lên)
 local function alreadySatisfied(step, data)
-	return step.Objective.Type == "AllocateStat" and data.StatPoints <= 0 and data.Level > 1
+	local objective = step.Objective
+	if objective.Type == "ReachLevel" then
+		return data.Level >= objective.Level
+	end
+	return objective.Type == "AllocateStat" and data.StatPoints <= 0 and data.Level > 1
 end
 
 local advance

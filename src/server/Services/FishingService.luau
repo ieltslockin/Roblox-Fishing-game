@@ -5,7 +5,8 @@
 --   3. Thả câu (E): quăng phao về phía trước.
 --        - Phao rơi trong bọt nước  -> chờ cá cắn -> mini-game nhấp nhả.
 --        - Không có bọt nước        -> chỉ câu được giày rách + nhắc rải mồi nền.
--- Kéo lên thành công: cá yếu vào giỏ ngay; cá từ cấp FightLevelThreshold trở lên -> chuyển sang giao tranh.
+-- Kéo lên thành công: cá bậc < FightMinTier (1–2) vào giỏ ngay + kinh nghiệm câu (catchXpReward);
+--   cá từ bậc FightMinTier trở lên -> chuyển sang giao tranh.
 -- Chạm / bấm vào mặt nước (Net "AutoFish"): server tự làm lần lượt 1 -> 2 -> 3 tại đúng chỗ chạm,
 --   thiếu mồi nền / mồi câu thì báo client mở bảng hướng dẫn cách kiếm ("NeedGroundBait" / "NeedBait").
 -- Dây đứt làm gãy cần: còn cần dự phòng cùng loại thì tự thay (mất 1 cần), cái cuối cùng mới phải sửa.
@@ -19,6 +20,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
 local FishData = require(Shared.FishData)
 local Formulas = require(Shared.Formulas)
+local Guard = require(Shared.Guard)
 local ItemData = require(Shared.ItemData)
 local Net = require(Shared.Net)
 local Rarities = require(Shared.Rarities)
@@ -138,7 +140,7 @@ local function onThrowGroundBait(player, itemId)
 	if not data or not item or item.Type ~= "GroundBait" then
 		return
 	end
-	if services.CombatService:IsFighting(player) then
+	if services.CombatService:IsFighting(player) or services.CraftingService:IsBusy(player) then
 		return
 	end
 	local root = getRoot(player)
@@ -237,7 +239,8 @@ function FishingService:CancelForTeleport(player)
 	return true
 end
 
-function FishingService:EndSession(player, reason, fishEntry)
+-- xp (tùy chọn): kinh nghiệm câu được, gửi kèm payload "Ended" (trường XP)
+function FishingService:EndSession(player, reason, fishEntry, xp)
 	local session = sessions[player]
 	if not session then
 		return
@@ -246,7 +249,7 @@ function FishingService:EndSession(player, reason, fishEntry)
 	FishingVisuals.destroyVisuals(session.Visuals)
 	services.PlayerService:SetRodInHand(player, false)
 	if player.Parent then
-		Net.fireClient("Fishing", player, "Ended", { Reason = reason, Fish = fishEntry })
+		Net.fireClient("Fishing", player, "Ended", { Reason = reason, Fish = fishEntry, XP = xp })
 	end
 end
 
@@ -389,7 +392,11 @@ local function onCast(player)
 		end
 		return
 	end
-	if autoTokens[player] or services.CombatService:IsFighting(player) then
+	if
+		autoTokens[player]
+		or services.CombatService:IsFighting(player)
+		or services.CraftingService:IsBusy(player)
+	then
 		return
 	end
 	local root = getRoot(player)
@@ -400,15 +407,7 @@ local function onCast(player)
 end
 
 -- ===== Chạm vào mặt nước: tự rải mồi nền -> gắn mồi -> thả câu =====
-local function isFiniteVector(value)
-	return typeof(value) == "Vector3"
-		and value.X == value.X
-		and value.Y == value.Y
-		and value.Z == value.Z
-		and math.abs(value.X) < 1e6
-		and math.abs(value.Y) < 1e6
-		and math.abs(value.Z) < 1e6
-end
+local isFiniteVector = Guard.isFiniteVector
 
 -- Điểm thả câu: điểm người chơi chạm (kẹp khoảng cách ngang), không có thì phía trước mặt
 local function resolveTarget(root, target)
@@ -577,7 +576,7 @@ function FishingService:Bite(player, session)
 		Seed = session.Seed,
 		Params = session.Params,
 		Tier = tier,
-		Fights = Formulas.fishFights(session.Fish.Level),
+		Fights = Formulas.fishFights(session.Fish.Tier),
 		HookTooWeak = tier > derived.HookTier,
 	})
 
@@ -636,14 +635,18 @@ local function onReelResult(player, sessionId, toggles)
 
 	if result == "Caught" then
 		local fish = session.Fish
-		if Formulas.fishFights(fish.Level) then
+		if Formulas.fishFights(fish.Tier) then
 			sessions[player] = nil
 			FishingVisuals.destroyVisuals(session.Visuals)
 			Net.fireClient("Fishing", player, "Ended", { Reason = "Fight" })
 			services.CombatService:StartFight(player, fish, session.BobberPosition, session.WaterY)
 		else
 			local entry = FishingService:GiveFish(player, fish, false)
-			FishingService:EndSession(player, "Caught", entry)
+			local xp = Formulas.catchXpReward(fish.Level, data.Level, fish.Tier)
+			if entry and xp > 0 then
+				playerService:AddXP(player, xp)
+			end
+			FishingService:EndSession(player, "Caught", entry, if entry then xp else nil)
 		end
 	elseif result == "Exhausted" then
 		notify(player, playerService:Lang(player).t("Server.Exhausted"), "Error")

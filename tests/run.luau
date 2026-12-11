@@ -34,6 +34,8 @@ local MODULES = {
 	"Formulas",
 	"ReelSim",
 	"Locale",
+	"Guard",
+	"RateLimit",
 }
 for _, name in MODULES do
 	test("nạp module " .. name, function()
@@ -219,6 +221,146 @@ test("rèn luyện: đổi ngày lúc 0h giờ Việt Nam, giới hạn theo Pre
 	end
 end)
 
+test(
+	"rèn luyện: buổi tập dở dang hết ngày thì bị hủy, không cho bắt đầu khi không kịp",
+	function()
+		local offset = Config.Training.ResetUtcOffsetHours * 3600
+		local midnight = 86400 * 20000 - offset
+		local duration = Config.Training.Duration
+		check(Formulas.trainingFitsToday(midnight), "đầu ngày phải tập được")
+		check(Formulas.trainingFitsToday(midnight - duration), "còn đúng Duration giây vẫn kịp")
+		check(not Formulas.trainingFitsToday(midnight - duration + 1), "thiếu 1 giây thì không kịp")
+		check(not Formulas.trainingFitsToday(midnight - 1), "1 giây trước 0h không kịp")
+		local startDay = Formulas.dayIndex(midnight - duration - 60)
+		check(not Formulas.trainingExpired(startDay, midnight - 1), "cùng ngày thì chưa hết hạn")
+		check(Formulas.trainingExpired(startDay, midnight), "qua 0h thì hết hạn")
+		check(Formulas.trainingExpired(startDay, midnight + 3 * 86400), "nhiều ngày sau vẫn hết hạn")
+		check(
+			not Formulas.trainingExpired(nil, midnight),
+			"dữ liệu cũ (chưa có Day) không bị hủy ngay"
+		)
+		-- Mọi lúc bắt đầu hợp lệ đều xong kịp trong ngày nếu treo máy liên tục
+		for t = midnight - 86400, midnight - 1, 97 do
+			if Formulas.trainingFitsToday(t) then
+				check(
+					Formulas.dayIndex(t + duration - 1) == Formulas.dayIndex(t),
+					"bắt đầu lúc " .. t .. " không kịp"
+				)
+			end
+		end
+	end
+)
+
+test("cá bậc 1–2 không phản kháng, từ bậc 3 phải giao tranh; kinh nghiệm câu", function()
+	check(Config.Fishing.FightMinTier == 3, "cá từ bậc 3 mới phản kháng")
+	check(not Formulas.fishFights(1) and not Formulas.fishFights(2), "bậc 1–2 không phản kháng")
+	for tier = 3, 10 do
+		check(Formulas.fishFights(tier), "bậc " .. tier .. " phải phản kháng")
+	end
+	-- Theo bậc, không theo cấp: cá bậc 2 cấp 16 vẫn không phản kháng
+	local _, maxLevel2 = Formulas.fishLevelRange(2)
+	check(maxLevel2 >= 6 and not Formulas.fishFights(2), "bậc 2 cấp cao vẫn không phản kháng")
+	local multiplier = Config.Fishing.CatchXpMultiplier
+	for level = 1, 16 do
+		for playerLevel = 1, 40, 13 do
+			local tier = if level <= 8 then 1 else 2
+			local xp = Formulas.catchXpReward(level, playerLevel, tier)
+			local full = Formulas.xpReward(level, playerLevel, tier)
+			if multiplier > 0 then
+				check(xp == math.max(1, math.floor(full * multiplier)), "catchXpReward sai công thức")
+				check(
+					xp >= 1 and xp <= math.max(1, full),
+					"kinh nghiệm câu phải trong [1, kinh nghiệm hạ cá]"
+				)
+			else
+				check(xp == 0, "hệ số 0 thì không có kinh nghiệm câu")
+			end
+		end
+	end
+	local old = Config.Fishing.CatchXpMultiplier
+	Config.Fishing.CatchXpMultiplier = 0
+	check(Formulas.catchXpReward(10, 1) == 0, "hệ số 0 -> 0 XP")
+	Config.Fishing.CatchXpMultiplier = old
+end)
+
+test("kinh nghiệm cá tăng nghiêm ngặt theo bậc khi cùng cấp", function()
+	local mults = Config.Balance.FishXpTierMult
+	check(#mults == 10, "cần hệ số cho đủ 10 bậc")
+	for tier = 2, 10 do
+		check(
+			mults[tier] > mults[tier - 1],
+			"hệ số bậc " .. tier .. " phải lớn hơn bậc trước"
+		)
+	end
+	check(mults[10] >= 3 * mults[1], "bậc 10 phải nhiều hơn hẳn bậc 1")
+	for level = 1, Config.MaxLevel do
+		for tier = 2, 10 do
+			local lower = Formulas.xpReward(level, level, tier - 1)
+			local higher = Formulas.xpReward(level, level, tier)
+			check(
+				higher > lower,
+				string.format(
+					"cấp %d: bậc %d (%d) phải > bậc %d (%d)",
+					level,
+					tier,
+					higher,
+					tier - 1,
+					lower
+				)
+			)
+			check(
+				Formulas.catchXpReward(level, level, tier) >= Formulas.catchXpReward(level, level, tier - 1),
+				"kinh nghiệm câu không được giảm theo bậc"
+			)
+		end
+	end
+end)
+
+test("đường kinh nghiệm: mốc hợp lệ, xpToNext không bao giờ giảm theo cấp", function()
+	local curve = Config.Balance.XpCurve
+	check(curve and #curve >= 2, "thiếu Config.Balance.XpCurve")
+	check(
+		curve[1][1] == 1 and curve[#curve][1] == Config.MaxLevel,
+		"mốc phải từ cấp 1 tới cấp tối đa"
+	)
+	for index, point in curve do
+		check(point[2] > 0, "hệ số phải dương")
+		check(
+			math.abs(Formulas.xpCurveMultiplier(point[1]) - point[2]) < 1e-9,
+			"đúng hệ số tại mốc " .. point[1]
+		)
+		if index > 1 then
+			check(point[1] > curve[index - 1][1], "mốc phải tăng dần")
+		end
+	end
+	local previous = 0
+	for level = 1, Config.MaxLevel do
+		local need = Formulas.xpToNext(level)
+		check(need >= 1, "cấp " .. level .. ": xpToNext phải >= 1")
+		check(need >= previous, string.format("cấp %d cần %d < cấp trước %d", level, need, previous))
+		previous = need
+	end
+	-- Nội suy hình học: điểm giữa hai mốc = trung bình nhân
+	local a, b = curve[2], curve[3]
+	local mid = (a[1] + b[1]) / 2
+	check(
+		math.abs(Formulas.xpCurveMultiplier(mid) - math.sqrt(a[2] * b[2])) < 1e-9,
+		"phải nội suy hình học"
+	)
+end)
+
+test("hướng dẫn: bước 2 là lên cấp 2, cá đầu tiên không giao tranh", function()
+	local step = TutorialData.Steps[2]
+	check(step.Id == "Level", "bước 2 phải là Level")
+	check(step.Objective.Type == "ReachLevel" and step.Objective.Level == 2, "bước 2: ReachLevel 2")
+	check(not Formulas.fishFights(1), "cá bậc 1 (cá đầu tiên) không được phản kháng")
+	-- Vài con cá bậc 1 đủ để lên cấp 2
+	local minLevel = Formulas.fishLevelRange(1)
+	local xp = Formulas.catchXpReward(minLevel, 1, 1)
+	check(xp > 0, "cá bậc 1 phải cho kinh nghiệm câu")
+	check(math.ceil(Formulas.xpToNext(1) / xp) <= 5, "lên cấp 2 không được cần quá 5 con cá")
+end)
+
 test("ReelSim: hết độ bền thì buông cần", function()
 	local params = ReelSim.makeParams(3, 1, 0, 1)
 	local state = ReelSim.new(params, 99)
@@ -263,14 +405,20 @@ test("mỗi kỹ năng có 3 thức (tên song ngữ, mô tả hình ảnh), for
 		check(type(skill.Forms) == "table" and #skill.Forms == 3, skill.Id .. ": cần đúng 3 thức")
 		for index, form in skill.Forms or {} do
 			for _, field in { "Name", "NameEn", "Look", "LookEn" } do
-				check(type(form[field]) == "string" and form[field] ~= "", skill.Id .. " thức " .. index .. ": thiếu " .. field)
+				check(
+					type(form[field]) == "string" and form[field] ~= "",
+					skill.Id .. " thức " .. index .. ": thiếu " .. field
+				)
 			end
 		end
 		local _, first = SkillData.formFor(skill, 1)
 		local _, second = SkillData.formFor(skill, 10)
 		local _, third = SkillData.formFor(skill, 20)
 		local _, nine = SkillData.formFor(skill, 9)
-		check(first == 1 and nine == 1 and second == 2 and third == 3, skill.Id .. ": formFor sai mốc cấp")
+		check(
+			first == 1 and nine == 1 and second == 2 and third == 3,
+			skill.Id .. ": formFor sai mốc cấp"
+		)
 	end
 end)
 
@@ -531,7 +679,11 @@ test("hướng dẫn khởi đầu hợp lệ", function()
 	for index, step in TutorialData.Steps do
 		check(TutorialData.ById[step.Id] == step and step.Index == index, step.Id .. ": Id/Index sai")
 		check(Objectives.Types[step.Objective.Type], step.Id .. ": loại mục tiêu lạ")
-		check(step.Objective.Type ~= "ReachLevel", step.Id .. ": hướng dẫn không chờ lên cấp")
+		check(
+			step.Objective.Type ~= "ReachLevel" or step.Objective.Level <= 2,
+			step.Id
+				.. ": hướng dẫn không được chờ lên cấp cao (tối đa cấp 2, đạt nhanh bằng câu cá)"
+		)
 		check(step.Title and step.TitleEn and step.Hint and step.HintEn, step.Id .. ": thiếu chữ vi/en")
 		check(
 			utf8.len(step.Hint) <= 80 and #step.HintEn <= 90,
@@ -666,6 +818,428 @@ test("mọi trang bị đang đeo đều cộng chỉ số", function()
 		end
 	end
 end)
+
+-- ===== Bảo mật: giới hạn tần suất, lọc tham số, handler server =====
+local roblox = require("@lune/roblox")
+local Guard = Loader.shared("Guard")
+local RateLimit = Loader.shared("RateLimit")
+
+local function fakeClock()
+	local clock = { Now = 1000 }
+	function clock.read()
+		return clock.Now
+	end
+	return clock
+end
+
+test("RateLimit: giới hạn theo từng remote, hồi dần theo thời gian", function()
+	local clock = fakeClock()
+	local limiter = RateLimit.new({ Limits = { Cast = 5 }, Default = 10, Clock = clock.read })
+	local allowed = 0
+	for _ = 1, 50 do
+		if limiter:allow("A", "Cast") then
+			allowed += 1
+		end
+	end
+	check(allowed == 5, "trong cùng một lúc chỉ được 5 lần, được " .. allowed)
+	check(limiter:rejectedCount("A") == 45, "đếm số lần bị chặn")
+	check(limiter:allow("B", "Cast"), "người chơi khác không bị ảnh hưởng")
+	check(limiter:allow("A", "Buy"), "remote khác dùng xô riêng (mặc định 10)")
+	clock.Now += 0.2 -- hồi 1 token (5/giây)
+	check(limiter:allow("A", "Cast"), "sau 0.2s hồi được 1 lần")
+	check(not limiter:allow("A", "Cast"), "chỉ 1 lần")
+	clock.Now += 100
+	allowed = 0
+	for _ = 1, 50 do
+		if limiter:allow("A", "Cast") then
+			allowed += 1
+		end
+	end
+	check(allowed == 5, "nghỉ lâu cũng không tích quá sức chứa")
+	clock.Now -= 50 -- đồng hồ lùi: không được hồi thêm
+	check(not limiter:allow("A", "Cast"), "đồng hồ lùi không tạo token")
+	limiter:clear("A")
+	check(limiter:allow("A", "Cast") and limiter:rejectedCount("A") == 0, "clear xóa trạng thái")
+end)
+
+test("RateLimit: giới hạn chung chặn spam xoay vòng nhiều remote", function()
+	local clock = fakeClock()
+	local limiter = RateLimit.new({ Default = 10, Global = 12, Clock = clock.read })
+	local allowed = 0
+	for round = 1, 10 do
+		for _, name in { "A", "B", "C", "D" } do
+			if limiter:allow("P", name .. round) then
+				allowed += 1
+			end
+		end
+	end
+	check(allowed == 12, "tổng mọi remote không vượt 12, được " .. allowed)
+	-- Bị chặn bởi xô riêng thì không tốn token chung
+	local limiter2 = RateLimit.new({ Limits = { X = 1 }, Global = 3, Clock = clock.read })
+	check(limiter2:allow("P", "X"), "lần đầu được")
+	for _ = 1, 10 do
+		limiter2:allow("P", "X")
+	end
+	check(limiter2:allow("P", "Y") and limiter2:allow("P", "Z"), "token chung còn 2")
+	local zero = RateLimit.new({ Limits = { Off = 0 }, Clock = clock.read })
+	check(not zero:allow("P", "Off"), "giới hạn 0 = khóa remote")
+end)
+
+test("Guard: số hữu hạn, số nguyên, số lượng, chuỗi, Vector3", function()
+	local nan = 0 / 0
+	check(Guard.isFiniteNumber(3.5) and not Guard.isFiniteNumber(nan), "NaN")
+	check(not Guard.isFiniteNumber(math.huge) and not Guard.isFiniteNumber(-math.huge), "vô cực")
+	check(not Guard.isFiniteNumber("5"), "chuỗi số không phải số")
+	check(Guard.integer(3, 1, 10) == 3, "nguyên hợp lệ")
+	check(
+		Guard.integer(3.5, 1, 10) == nil and Guard.integer(0, 1, 10) == nil,
+		"thập phân / ngoài khoảng"
+	)
+	check(Guard.integer(-1, 1) == nil and Guard.integer(nan) == nil, "âm / NaN")
+	check(Guard.quantity(nan, 1, 99, 1) == 1, "NaN -> mặc định")
+	check(Guard.quantity(math.huge, 1, 99, 1) == 1, "vô cực -> mặc định")
+	check(Guard.quantity(-5, 1, 99, 1) == 1 and Guard.quantity(1e9, 1, 99, 1) == 99, "kẹp khoảng")
+	check(Guard.quantity(7.9, 1, 99, 1) == 7, "làm tròn xuống")
+	check(Guard.quantity("7", 1, 99, nil) == nil, "chuỗi -> mặc định")
+	check(Guard.isShortString("Rod_1") and not Guard.isShortString(""), "chuỗi rỗng")
+	check(not Guard.isShortString(string.rep("a", 1000)), "chuỗi quá dài")
+	local map = setmetatable({ A = 1 }, {
+		__index = function()
+			return "giả"
+		end,
+	})
+	check(Guard.lookup(map, "A") == 1 and Guard.lookup(map, "B") == nil, "lookup bỏ qua metatable")
+	check(Guard.lookup(map, 5) == nil, "lookup chỉ nhận chuỗi")
+	check(Guard.isFiniteVector(roblox.Vector3.new(1, 2, 3)), "Vector3 hợp lệ")
+	check(not Guard.isFiniteVector(roblox.Vector3.new(nan, 0, 0)), "Vector3 NaN")
+	check(not Guard.isFiniteVector(roblox.Vector3.new(1e7, 0, 0)), "Vector3 quá xa")
+	check(not Guard.isFiniteVector({ X = 1, Y = 2, Z = 3 }), "bảng giả Vector3")
+end)
+
+test("Guard.safeArgs: chặn NaN, Instance, bảng lạ, chuỗi dài, quá nhiều tham số", function()
+	local function ok(allowTables, ...)
+		return Guard.safeArgs(table.pack(...), 3, allowTables)
+	end
+	check(ok(false, "Rod_1", 5), "tham số bình thường")
+	check(ok(false), "không tham số")
+	check(ok(false, nil, "x"), "nil ở giữa")
+	check(ok(false, roblox.Vector3.new(1, 2, 3)), "Vector3")
+	check(not ok(false, 0 / 0), "NaN")
+	check(not ok(false, -math.huge), "vô cực")
+	check(not ok(false, string.rep("x", 5000)), "chuỗi quá dài")
+	check(not ok(false, roblox.Instance.new("Part")), "Instance")
+	check(not ok(false, function() end), "hàm")
+	check(not ok(false, { 1, 2, 3 }), "bảng ở remote không nhận bảng")
+	check(not ok(false, 1, 2, 3, 4), "quá nhiều tham số")
+	check(ok(true, 7, { 1, 5, 9 }), "bảng số phẳng ở remote được phép")
+	check(not ok(true, { { 1 } }), "bảng lồng nhau")
+	check(not ok(true, { 0 / 0 }), "bảng chứa NaN")
+	check(not ok(true, setmetatable({}, {})), "bảng có metatable")
+	local big = {}
+	for index = 1, Guard.MaxTableSize + 1 do
+		big[index] = index
+	end
+	check(not ok(true, big), "bảng quá lớn")
+	check(Guard.MaxTableSize >= ReelSim.MaxToggles, "phải nhận đủ danh sách nhấp nhả hợp lệ")
+end)
+
+-- Net và handler server được nạp với `game` giả (tests/loader.luau: Loader.load)
+local function fakeSignal()
+	local signal = { Fired = {} }
+	function signal:Fire(...)
+		table.insert(self.Fired, table.pack(...))
+	end
+	return signal
+end
+
+test("Net.screen: mọi remote đi qua giới hạn tần suất + lọc tham số", function()
+	local warnings = 0
+	local Net = Loader.load("src/shared/Net.luau", {
+		Globals = {
+			warn = function()
+				warnings += 1
+			end,
+		},
+	})
+	local player = { Name = "Kẻ Gian" }
+	check(Net.Limiter.Global == Net.GlobalRateLimit, "dùng giới hạn chung")
+	for name, limit in Net.ClientToServer do
+		check(typeof(limit) == "number" and limit > 0 and limit <= 30, name .. ": giới hạn lạ")
+		check(Net.Limiter:limitOf(name) == limit, name .. ": RateLimit dùng đúng giới hạn")
+	end
+	for name in Net.AllowTables do
+		check(Net.ClientToServer[name], "AllowTables có remote lạ " .. name)
+	end
+	check(Net.screen(player, "Buy", table.pack("Rod_2", 1)), "gọi hợp lệ")
+	check(not Net.screen(player, "Buy", table.pack("Rod_2", 0 / 0)), "NaN bị chặn")
+	check(not Net.screen(player, "Buy", table.pack({ "Rod_2" })), "bảng bị chặn")
+	check(Net.screen(player, "ReelResult", table.pack(1, { 3, 8, 20 })), "ReelResult được gửi bảng")
+	local passed = 0
+	for _ = 1, 100 do
+		if Net.screen(player, "Cast", table.pack()) then
+			passed += 1
+		end
+	end
+	check(passed == Net.ClientToServer.Cast, "spam Cast chỉ lọt đúng giới hạn, lọt " .. passed)
+	check(warnings >= 1, "phải ghi cảnh báo")
+	Net.clearPlayer(player)
+	check(Net.Limiter:rejectedCount(player) == 0, "rời game thì xóa trạng thái")
+end)
+
+-- Dịch vụ giả tối thiểu cho handler
+local function fakePlayerService(data)
+	local ItemDataModule = Loader.shared("ItemData")
+	local ps = {
+		Notes = {},
+		Events = setmetatable({}, {
+			__index = function(events, key)
+				local signal = fakeSignal()
+				rawset(events, key, signal)
+				return signal
+			end,
+		}),
+	}
+	local L = {
+		t = function(key)
+			return key
+		end,
+		name = function(item)
+			return if type(item) == "table" then (item.Name or item.Id or "?") else tostring(item)
+		end,
+		field = function(item, key)
+			return item[key]
+		end,
+	}
+	function ps:GetData()
+		return data
+	end
+	function ps:Lang()
+		return L
+	end
+	function ps:Notify(_, text, kind)
+		table.insert(self.Notes, { Kind = kind, Text = text })
+	end
+	function ps:NotifyT(_, kind, key)
+		table.insert(self.Notes, { Kind = kind, Text = key })
+	end
+	function ps:Changed() end
+	function ps:GetDerived()
+		return { SellMultiplier = 1 }
+	end
+	function ps:GetHumanoid()
+		return {}
+	end
+	function ps:Spend(_, currency, amount)
+		check(amount >= 0 and amount == amount, "Spend số lạ: " .. tostring(amount))
+		if data[currency] < amount then
+			return false
+		end
+		data[currency] -= amount
+		return true
+	end
+	function ps:Give(_, currency, amount)
+		data[currency] += amount
+	end
+	function ps:GetItemCount(_, itemId)
+		return data.Inventory[itemId] or 0
+	end
+	function ps:AddItem(_, itemId, count)
+		check(ItemDataModule.ById[itemId], "thêm vật phẩm lạ")
+		data.Inventory[itemId] = (data.Inventory[itemId] or 0) + count
+	end
+	function ps:RemoveItem(_, itemId, count)
+		if (data.Inventory[itemId] or 0) < count then
+			return false
+		end
+		data.Inventory[itemId] -= count
+		return true
+	end
+	return ps
+end
+
+local function captureNet()
+	local fake = { Handlers = {}, Sent = {} }
+	function fake.onServerEvent(name, handler)
+		fake.Handlers[name] = handler
+	end
+	function fake.fireClient(remote, _, event, payload)
+		table.insert(fake.Sent, { Remote = remote, Event = event, Payload = payload })
+	end
+	return fake
+end
+
+test("ShopService: kẹp số lượng, đúng chỗ, giá lấy từ server", function()
+	local ItemDataModule = Loader.shared("ItemData")
+	local net = captureNet()
+	local Shop = Loader.load("src/server/Services/ShopService.luau", { Shared = { Net = net } })
+	local data = { Coins = 1e6, Pearls = 0, Inventory = {}, FishBag = {}, Records = { CoinsEarned = 0 } }
+	local near = true
+	local playerService = fakePlayerService(data)
+	Shop:Init({
+		PlayerService = playerService,
+		WorldService = {
+			Tags = { Shop = "ShopNPC" },
+			IsNear = function()
+				return near
+			end,
+		},
+	})
+	local buy = net.Handlers.Buy
+	local bait
+	for _, item in ItemDataModule.List or {} do
+		if item.Type == "Bait" and ItemDataModule.isSoldInShop(item) and item.Currency == "Coins" then
+			bait = item
+			break
+		end
+	end
+	if not bait then
+		for id, item in ItemDataModule.ById do
+			if item.Type == "Bait" and ItemDataModule.isSoldInShop(item) and item.Currency == "Coins" then
+				bait = ItemDataModule.ById[id]
+				break
+			end
+		end
+	end
+	check(bait, "cần một loại mồi bán bằng xu")
+	local player = {}
+	buy(player, bait.Id, 0 / 0)
+	check(data.Inventory[bait.Id] == 1 and data.Coins == 1e6 - bait.Price, "NaN -> mua 1")
+	buy(player, bait.Id, -50)
+	check(data.Inventory[bait.Id] == 2, "số âm -> mua 1")
+	buy(player, bait.Id, 1e12)
+	check(data.Inventory[bait.Id] == 101, "số khổng lồ -> tối đa 99")
+	local coins = data.Coins
+	buy(player, { Id = bait.Id }, 1)
+	buy(player, "KhôngCó", 1)
+	buy(player, string.rep("x", 100), 1)
+	check(data.Coins == coins, "id lạ không được mua")
+	near = false
+	buy(player, bait.Id, 1)
+	check(data.Inventory[bait.Id] == 101 and data.Coins == coins, "xa tiệm thì không mua được")
+	near = true
+
+	-- Bán đồ: số lượng không vượt số đang có, NaN -> 1
+	local sell = net.Handlers.SellItem
+	local junk
+	for id, item in ItemDataModule.ById do
+		if item.SellPrice then
+			junk = ItemDataModule.ById[id]
+			break
+		end
+	end
+	if junk then
+		data.Inventory[junk.Id] = 3
+		sell(player, junk.Id, 0 / 0)
+		check(data.Inventory[junk.Id] == 2, "NaN -> bán 1")
+		sell(player, junk.Id, 1e9)
+		check(data.Inventory[junk.Id] == 0, "không bán quá số đang có")
+		local before = data.Coins
+		sell(player, junk.Id, 5)
+		check(data.Coins == before, "hết đồ thì không bán được")
+	end
+end)
+
+test(
+	"TrainingService: hết ngày thì hủy buổi tập (không hoàn xu), không cho bắt đầu khi không kịp",
+	function()
+		local net = captureNet()
+		local fakeTime = { Now = 0 }
+		local fakeOs = setmetatable({
+			time = function()
+				return fakeTime.Now
+			end,
+		}, { __index = os })
+		local Training = Loader.load("src/server/Services/TrainingService.luau", {
+			Shared = { Net = net },
+			Services = {
+				Players = {
+					GetPlayers = function()
+						return {}
+					end,
+				},
+				RunService = {},
+			},
+			Globals = { os = fakeOs },
+		})
+		local data = {
+			Level = 1,
+			Coins = 1e6,
+			Trained = {},
+			Training = { Day = -1, Used = 0, Sessions = 0 },
+		}
+		local playerService = fakePlayerService(data)
+		playerService.Events = { TrainingCompleted = fakeSignal() }
+		Training:Init({
+			PlayerService = playerService,
+			FishingService = {
+				IsBusy = function()
+					return false
+				end,
+			},
+			CombatService = {
+				IsFighting = function()
+					return false
+				end,
+			},
+			MonetizationService = {
+				IsPremium = function()
+					return false
+				end,
+			},
+			WorldService = {
+				Tags = { Training = "TrainingFacility" },
+				FindNearest = function()
+					return {}, 0
+				end,
+			},
+		})
+		local start = net.Handlers.StartTraining
+		local facilityId = Config.Training.FacilityOrder[1]
+		local stats = Config.StatOrder
+		local offset = Config.Training.ResetUtcOffsetHours * 3600
+		local midnight = 86400 * 20000 - offset
+		local player = { Character = nil }
+
+		-- Sát 0h: không đủ thời gian -> từ chối, không trừ xu, không mất lượt
+		fakeTime.Now = midnight - Config.Training.Duration + 10
+		start(player, facilityId, stats[1], stats[2])
+		check(
+			data.Training.Active == nil and data.Coins == 1e6,
+			"không được bắt đầu khi không kịp"
+		)
+		check(playerService.Notes[#playerService.Notes].Text == "Training.TooLate", "báo Training.TooLate")
+
+		-- Đầu ngày: bắt đầu bình thường, lưu Day
+		fakeTime.Now = midnight - 86400 + 3600
+		start(player, facilityId, stats[1], stats[2])
+		local active = data.Training.Active
+		check(active and active.Day == Formulas.dayIndex(fakeTime.Now), "lưu Day vào buổi tập")
+		local paid = 1e6 - data.Coins
+		check(paid == Formulas.trainingCost(1), "trừ đúng giá")
+		active.Elapsed = Config.Training.Duration * 0.6
+
+		-- Tham số lạ không làm hỏng gì
+		start(player, facilityId, 0 / 0, { "STR" })
+		start(player, { facilityId }, stats[1], stats[2])
+
+		-- Qua 0h: bắt đầu buổi mới -> buổi cũ bị hủy (60%), không hoàn xu
+		fakeTime.Now = midnight + 60
+		start(player, "NơiKhôngCó", stats[1], stats[2])
+		check(data.Training.Active == nil, "buổi tập cũ phải bị hủy")
+		check(data.Coins == 1e6 - paid, "không hoàn xu khi hết hạn")
+		local expired
+		for _, sent in net.Sent do
+			if sent.Event == "TrainingProgress" and sent.Payload.Expired then
+				expired = sent.Payload
+			end
+		end
+		check(expired and expired.Active == false, "gửi TrainingProgress Expired")
+		check(expired.Facility == facilityId and expired.Percent == 60, "payload có Facility, Percent")
+		for _, stat in stats do
+			check((data.Trained[stat] or 0) == 0, "hết hạn thì chỉ số không tăng")
+		end
+	end
+)
 
 print(string.format("Kết quả: %d đạt, %d lỗi", passed, failed))
 if failed > 0 then

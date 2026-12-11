@@ -17,6 +17,7 @@ local Players = game:GetService("Players")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Guard = require(Shared.Guard)
 local Net = require(Shared.Net)
 local Rarities = require(Shared.Rarities)
 local ZoneData = require(Shared.ZoneData)
@@ -294,9 +295,7 @@ local function onTeleport(player, destination, arg)
 	local messages = {}
 
 	if destination == "Fishing" then
-		local tier = if typeof(arg) == "number" and arg == arg
-			then math.clamp(math.floor(arg), 1, #Rarities)
-			else nil
+		local tier = Guard.quantity(arg, 1, #Rarities, nil)
 		local zone, reachable = chooseZone(data.Level, tier)
 		if not zone then
 			return
