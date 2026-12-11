@@ -1,0 +1,1483 @@
+-- Chơi thử toàn bộ game trên máy chủ giả: lune run tests/playthrough
+-- (tùy chọn: lune run tests/playthrough <tên kịch bản> để chạy riêng một kịch bản)
+--
+-- Mỗi kịch bản dựng một FakeServer mới (service thật, thế giới giả, thời gian ảo), cho bot chơi rồi kiểm:
+--   * không lỗi Lua, không warn "lỗi" / "thất bại"
+--   * dữ liệu không âm, không NaN, lưu được vào DataStore
+--   * ngọc trai không tự tăng (chỉ nạp Robux mới có)
+--   * thông báo không lộ khóa Lang thiếu
+--   * trạng thái bận (AutoFish / Fishing / Combat / Craft) luôn được giải phóng
+--   * nhiệm vụ / bước hướng dẫn luôn hoàn thành được
+
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+
+local FakeServer = require("./fakeserver")
+local Bot = require("./bot")
+
+local Vector3 = roblox.Vector3
+
+local ONLY = process.args[1]
+
+local function check(condition, message)
+	if not condition then
+		error(message, 2)
+	end
+end
+
+-- ===== Bất biến =====
+local NUMERIC_PATHS = {
+	{ "Level" },
+	{ "XP" },
+	{ "StatPoints" },
+	{ "Coins" },
+	{ "Pearls" },
+	{ "EssenceCount" },
+	{ "MonthlyPassUntil" },
+}
+
+local function checkNumber(problems, label, value, allowNegative)
+	if typeof(value) ~= "number" then
+		table.insert(problems, label .. " không phải số: " .. tostring(value))
+	elseif value ~= value or value == math.huge or value == -math.huge then
+		table.insert(problems, label .. " = " .. tostring(value))
+	elseif not allowNegative and value < 0 then
+		table.insert(problems, label .. " âm: " .. tostring(value))
+	end
+end
+
+local function dataProblems(data)
+	local problems = {}
+	for _, path in NUMERIC_PATHS do
+		checkNumber(problems, path[1], data[path[1]])
+	end
+	for _, group in { "Stats", "Trained", "Essence", "SkillLevels", "Records" } do
+		for key, value in data[group] or {} do
+			checkNumber(problems, group .. "." .. key, value)
+		end
+	end
+	for itemId, count in data.Inventory do
+		checkNumber(problems, "Inventory." .. itemId, count)
+		if typeof(count) == "number" and (count <= 0 or count % 1 ~= 0) then
+			table.insert(problems, "Inventory." .. itemId .. " = " .. tostring(count))
+		end
+	end
+	for index, fish in data.FishBag do
+		checkNumber(problems, "FishBag[" .. index .. "].Weight", fish.Weight)
+		checkNumber(problems, "FishBag[" .. index .. "].Tier", fish.Tier)
+	end
+	local quests = data.Quests
+	checkNumber(problems, "Quests.ChainIndex", quests.ChainIndex)
+	checkNumber(problems, "Quests.BountiesDone", quests.BountiesDone)
+	if quests.Active then
+		checkNumber(problems, "Quests.Active.Progress", quests.Active.Progress)
+	end
+	checkNumber(problems, "Tutorial.Step", data.Tutorial.Step)
+	checkNumber(problems, "Tutorial.Progress", data.Tutorial.Progress)
+	checkNumber(problems, "Training.Used", data.Training.Used)
+	if data.Training.Active then
+		checkNumber(problems, "Training.Active.Elapsed", data.Training.Active.Elapsed)
+	end
+	for _, problem in FakeServer.validateStorable(data) do
+		table.insert(problems, "không lưu được: " .. problem)
+	end
+	return problems
+end
+
+-- Theo dõi liên tục (mỗi 2 giây ảo): số liệu hợp lệ, ngọc trai không tăng
+local function watchInvariants(server)
+	local lastPearls = {}
+	local accumulator = 0
+	server.Heartbeat:Connect(function(dt)
+		accumulator += dt
+		if accumulator < 2 then
+			return
+		end
+		accumulator = 0
+		for _, player in server.PlayerList do
+			local data = server.Services.PlayerService:GetData(player)
+			if data then
+				for _, problem in dataProblems(data) do
+					server:recordError("bất biến: " .. problem)
+				end
+				local previous = lastPearls[player.UserId]
+				if previous and data.Pearls > previous and not server.AllowPearls then
+					server:recordError(
+						string.format("bất biến: ngọc trai tăng %d -> %d", previous, data.Pearls)
+					)
+				end
+				lastPearls[player.UserId] = data.Pearls
+			end
+		end
+	end)
+end
+
+-- Thông báo lộ khóa Lang (Locale trả lại nguyên khóa khi thiếu)
+local function missingLangKeys(server, player)
+	local missing = {}
+	for _, message in server:messages(player, "Notify") do
+		local text = message.Args[1]
+		if typeof(text) == "string" and string.match(text, "^%u%a+%.%u[%w%.]*$") then
+			table.insert(missing, text)
+		elseif typeof(text) == "string" and string.find(text, "%%[%d%.]*[dsf]") then
+			table.insert(missing, "chuỗi định dạng hỏng: " .. text)
+		end
+	end
+	return missing
+end
+
+-- Trạng thái bận được giải phóng: không câu, không giao tranh, không đi cầu, AutoFish còn phản hồi,
+-- nhân vật đi lại được
+local function checkReleased(server, bot, label)
+	local services = server.Services
+	local player = bot.Player
+	server:wait(1)
+	check(not services.FishingService:IsBusy(player), label .. ": FishingService vẫn bận")
+	check(not services.CombatService:IsFighting(player), label .. ": CombatService vẫn giao tranh")
+	check(not services.CraftingService:IsBusy(player), label .. ": CraftingService vẫn bận")
+	-- AutoFish ở trên bờ phải trả lời "AutoStopped" ngay (nếu chuỗi tự câu cũ còn treo thì im lặng)
+	bot:ensureAlive()
+	local position = player.Character:GetPivot().Position
+	server:moveTo(player, Vector3.new(-300, 3.2, -200))
+	local since = server.Now
+	bot:fire("AutoFish")
+	local answered = server:waitFor(function()
+		return server:lastMessage(player, "Fishing", "AutoStopped", since) ~= nil
+	end, 3)
+	check(answered, label .. ": AutoFish không phản hồi (chuỗi tự câu bị treo)")
+	server:moveTo(player, position)
+	local humanoid = bot:humanoid()
+	check(humanoid and humanoid.WalkSpeed > 0, label .. ": nhân vật bị khóa di chuyển")
+	check(player.Character:GetAttribute("RodInHand") ~= true, label .. ": cần vẫn trên tay")
+end
+
+-- ===== Chạy kịch bản =====
+local scenarios = {}
+local function scenario(name, fn)
+	table.insert(scenarios, { Name = name, Fn = fn })
+end
+
+local function newServer(options)
+	local server = FakeServer.new(options)
+	watchInvariants(server)
+	return server
+end
+
+-- ================================================================
+-- Kịch bản
+-- ================================================================
+
+scenario("hướng dẫn tân thủ đi đúng thứ tự", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	local TutorialData = bot.Shared.TutorialData
+	server:run(function()
+		bot:fire("TutorialStart")
+		local guard = 0
+		while not bot:data().Tutorial.Done do
+			guard += 1
+			check(guard <= #TutorialData.Steps * 2, "hướng dẫn không tiến lên")
+			local index = bot:data().Tutorial.Step
+			local step = TutorialData.Steps[index]
+			local function done()
+				local t = bot:data().Tutorial
+				return t.Done or t.Step > index
+			end
+			bot:work(step.Objective, done)
+			check(server:waitFor(done, 30), "kẹt ở bước hướng dẫn " .. step.Id)
+		end
+		check(bot:data().Tutorial.Done and not bot:data().Tutorial.Skipped, "hướng dẫn chưa xong")
+		checkReleased(server, bot, "sau hướng dẫn")
+	end, 4 * 3600)
+	return server, bot
+end)
+
+-- Làm hết hướng dẫn rồi đi trọn chuỗi nhiệm vụ đang mời (không chọn bậc truy nã)
+local function playTutorial(server, bot)
+	local TutorialData = bot.Shared.TutorialData
+	bot:fire("TutorialStart")
+	local guard = 0
+	while not bot:data().Tutorial.Done do
+		guard += 1
+		check(guard <= #TutorialData.Steps * 2, "hướng dẫn không tiến lên")
+		local index = bot:data().Tutorial.Step
+		local step = TutorialData.Steps[index]
+		local function done()
+			local t = bot:data().Tutorial
+			return t.Done or t.Step > index
+		end
+		bot:work(step.Objective, done)
+		check(server:waitFor(done, 30), "kẹt ở bước hướng dẫn " .. step.Id)
+	end
+end
+
+local function playQuest(server, bot, tier)
+	local QuestData = bot.Shared.QuestData
+	local quests = bot:data().Quests
+	local chainIndex, bounties = quests.ChainIndex, quests.BountiesDone
+	bot:acceptQuest(tier)
+	local definition = QuestData.getActiveDefinition(bot:data().Quests)
+	check(
+		definition,
+		"không nhận được nhiệm vụ (chuỗi " .. chainIndex .. ", bậc " .. tostring(tier) .. ")"
+	)
+	local function done()
+		return QuestData.isComplete(bot:data().Quests)
+	end
+	bot:spendPoints()
+	if not done() then
+		bot:work(definition.Objective, done)
+	end
+	check(server:waitFor(done, 60), "nhiệm vụ " .. definition.Id .. " không hoàn thành được")
+	bot:turnIn()
+	local after = bot:data().Quests
+	check(after.Active == nil, "trả nhiệm vụ " .. definition.Id .. " thất bại")
+	if definition.Id == "Bounty" then
+		check(after.BountiesDone == bounties + 1, "truy nã không tăng BountiesDone")
+	else
+		check(after.ChainIndex == chainIndex + 1, "chuỗi không tăng sau " .. definition.Id)
+	end
+	return definition
+end
+
+scenario("chuỗi nhiệm vụ N01→J06 rồi truy nã đủ 10 bậc", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	local QuestData = bot.Shared.QuestData
+	server:run(function()
+		playTutorial(server, bot)
+		while bot:data().Quests.ChainIndex <= #QuestData.Chain do
+			local index = bot:data().Quests.ChainIndex
+			-- Tân Thủ chơi thật (trừ xu cho buổi tập); Hành Trình tua nhanh cấp / xu / nguyên liệu bậc cao
+			bot.FastForward = index >= QuestData.ById.N05.Index
+			playQuest(server, bot)
+		end
+		check(
+			QuestData.getOffer(bot:data().Quests, bot:data().Level).Id == "Bounty",
+			"hết chuỗi phải mời truy nã"
+		)
+		-- Truy nã: tự chọn từng bậc 1 -> 10, và một lần không chọn bậc (bậc mặc định)
+		for tier = 1, QuestData.MaxBountyTier do
+			playQuest(server, bot, tier)
+		end
+		playQuest(server, bot)
+		checkReleased(server, bot, "sau chuỗi nhiệm vụ")
+	end, 40 * 3600)
+	return server, bot
+end)
+
+scenario("mua / đeo đồ trước khi nhận nhiệm vụ không kẹt", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	local QuestData = bot.Shared.QuestData
+	server:run(function()
+		bot:fire("TutorialSkip")
+		bot.FastForward = true
+		-- mua Cần 2, Lưỡi 2 và đeo trước khi tới N02 / N03
+		bot:buy("Rod_2")
+		bot:equip("Rod_2")
+		bot:buy("Hook_2")
+		bot:equip("Hook_2")
+		-- nâng kỹ năng trước N04 (không tính, phải nâng lại — vẫn làm được)
+		bot:work({ Type = "UpgradeSkill", Count = 1 }, function()
+			return true
+		end)
+		bot.FastForward = false
+		playQuest(server, bot) -- N01
+		bot:acceptQuest() -- N02: đã có cần
+		check(QuestData.isComplete(bot:data().Quests), "N02 phải tính xong ngay khi đã có Cần 2")
+		bot:turnIn()
+		bot:acceptQuest() -- N03: đã có lưỡi
+		check(QuestData.isComplete(bot:data().Quests), "N03 phải tính xong ngay khi đã có Lưỡi 2")
+		bot:turnIn()
+		bot.FastForward = true
+		playQuest(server, bot) -- N04 vẫn làm được
+		-- Đạt cấp 5 trước khi nhận N06
+		bot:grantXPToLevel(6)
+		playQuest(server, bot) -- N05
+		bot:acceptQuest() -- N06
+		check(QuestData.isComplete(bot:data().Quests), "N06 phải tính xong ngay khi đã cấp 6")
+		bot:turnIn()
+		-- Vào lại game giữa nhiệm vụ: tiến độ giữ nguyên
+		bot:acceptQuest() -- N07
+		bot:work({ Type = "EarnCoins" }, function()
+			return bot:data().Quests.Active.Progress > 0
+		end)
+		local progress = bot:data().Quests.Active.Progress
+		server:removePlayer(bot.Player)
+		bot:rejoin()
+		check(
+			bot:data().Quests.Active and bot:data().Quests.Active.Progress == progress,
+			"mất tiến độ khi vào lại"
+		)
+		checkReleased(server, bot, "sau khi mua trước")
+	end, 12 * 3600)
+	return server, bot
+end)
+
+scenario(
+	"hướng dẫn làm lệch thứ tự: làm trước các bước sau, cộng hết điểm trước",
+	function()
+		local server = newServer()
+		local bot = Bot.new(server)
+		server:run(function()
+			-- chưa bấm Bắt đầu: đi thu phân, gặt lúa, chế mồi, bán sạch, cộng hết điểm
+			bot:gather("Waste", 4)
+			bot:gather("Wheat", 4)
+			bot:craft("GroundBait_1", 1)
+			bot:fishUntil(function()
+				return bot:data().Level >= 2
+			end, 1, 100)
+			bot:sell()
+			bot:spendPoints()
+			bot:fire("TutorialStart")
+			-- vẫn phải đi hết được
+			playTutorial(server, bot)
+			check(bot:data().Tutorial.Done, "hướng dẫn chưa xong")
+			checkReleased(server, bot, "hướng dẫn lệch thứ tự")
+		end, 4 * 3600)
+		return server, bot
+	end
+)
+
+scenario(
+	"người chơi cũ (cấp 3+) chưa bấm Bắt đầu thì được bỏ qua hướng dẫn",
+	function()
+		local server = newServer()
+		local bot = Bot.new(server)
+		server:run(function()
+			bot:fishUntil(function()
+				return bot:data().Level >= 3
+			end, 1, 200)
+			server:removePlayer(bot.Player)
+			bot:rejoin()
+			-- đã làm được bước nào (dù chưa bấm Bắt đầu) thì hướng dẫn tiếp tục; chưa làm bước nào thì bỏ qua
+			if not bot:data().Tutorial.Done then
+				playTutorial(server, bot)
+			end
+			check(bot:data().Tutorial.Done, "hướng dẫn phải xong / bỏ qua")
+			playQuest(server, bot) -- Bà Năm mở
+
+			-- người chơi cũ thật sự (chưa làm bước nào, cấp 3): vào lại là bỏ qua
+			local veteran = Bot.new(server, { Name = "Veteran" })
+			veteran:data().Tutorial.Step = 1
+			veteran:grantXPToLevel(3)
+			veteran:data().Tutorial.Started = false
+			veteran:data().Tutorial.Step = 1
+			veteran:data().Tutorial.Progress = 0
+			server:removePlayer(veteran.Player)
+			veteran:rejoin()
+			check(
+				veteran:data().Tutorial.Done and veteran:data().Tutorial.Skipped,
+				"người chơi cũ phải được bỏ qua hướng dẫn"
+			)
+			playQuest(server, veteran)
+		end, 4 * 3600)
+		return server, bot
+	end
+)
+
+scenario("hết mồi câu / mồi nền giữa chừng", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	server:run(function()
+		local data = bot:data()
+		-- bỏ hết mồi (không bán được mồi nên giả lập dùng hết)
+		for itemId in table.clone(data.Inventory) do
+			if string.find(itemId, "Bait") then
+				data.Inventory[itemId] = nil
+			end
+		end
+		data.AttachedBait = ""
+		bot:go("Fishing_Harbor")
+		local since = server.Now
+		bot:fishOnce()
+		check(
+			server:lastMessage(bot.Player, "Fishing", "NeedGroundBait", since),
+			"hết mồi nền phải báo NeedGroundBait"
+		)
+		check(
+			server:lastMessage(bot.Player, "Fishing", "AutoStopped", since),
+			"phải gửi AutoStopped khi không thả được"
+		)
+		bot:craft("GroundBait_1", 1)
+		bot:go("Fishing_Harbor")
+		since = server.Now
+		local outcome = bot:fishOnce()
+		check(
+			server:lastMessage(bot.Player, "Fishing", "NeedBait", since),
+			"hết mồi câu phải báo NeedBait"
+		)
+		-- bọt nước cũ còn: gắn mồi rồi câu tiếp không phí mồi nền
+		local groundBaits = bot:groundBaitCount("GroundBait_1")
+		bot:craft("Bait_1", 1)
+		bot:go("Fishing_Harbor")
+		outcome = bot:fishOnce()
+		check(
+			bot:groundBaitCount("GroundBait_1") == groundBaits,
+			"bọt nước còn mà vẫn rải mồi nền mới"
+		)
+		check(
+			string.find(outcome, "Caught") or string.find(outcome, "Combat"),
+			"câu lại được: " .. tostring(outcome)
+		)
+		-- câu với mồi nền cuối cùng cho tới khi hết sạch rồi bọt tan
+		bot:fishUntil(function()
+			return bot:groundBaitCount("GroundBait_1") == 0
+		end, 1, 200)
+		bot:wait(100)
+		since = server.Now
+		bot:fishOnce()
+		check(
+			server:lastMessage(bot.Player, "Fishing", "NeedGroundBait", since),
+			"hết mồi nền sau khi dùng hết"
+		)
+		checkReleased(server, bot, "hết mồi")
+	end, 4 * 3600)
+	return server, bot
+end)
+
+scenario("rời vùng câu giữa chừng: lúc chờ cá, lúc kéo, lúc đang tự câu", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	local services = server.Services
+	server:run(function()
+		bot:go("Fishing_Harbor")
+		-- 1. chờ cá cắn rồi bỏ đi xa: tự thu câu, mồi vẫn trên cần
+		bot.Reel = "ignore"
+		bot:fire("AutoFish")
+		check(
+			server:waitFor(function()
+				return server:lastMessage(bot.Player, "Fishing", "Casted") ~= nil
+			end, 10),
+			"không thả câu được"
+		)
+		local bait = bot:data().AttachedBait
+		check(bait ~= "", "chưa gắn mồi")
+		bot:go("Shop")
+		bot:wait(2)
+		check(not services.FishingService:IsBusy(bot.Player), "đi xa mà vẫn đang câu")
+		check(bot:data().AttachedBait == bait, "thu câu trước khi cá cắn mà mất mồi")
+		-- 2. cá đã cắn (đang kéo) rồi bỏ đi: kết thúc phiên
+		bot:go("Fishing_Harbor")
+		local since = server.Now
+		bot:fire("AutoFish")
+		check(
+			server:waitFor(function()
+				return server:lastMessage(bot.Player, "Fishing", "Bite", since) ~= nil
+			end, 30),
+			"cá không cắn"
+		)
+		bot:go("Quest")
+		bot:wait(2)
+		check(not services.FishingService:IsBusy(bot.Player), "đi xa lúc kéo mà vẫn bận")
+		-- 3. rời đi giữa chuỗi tự câu (trước khi thả)
+		bot.Reel = "win"
+		bot:go("Fishing_Harbor")
+		bot:data().AttachedBait = ""
+		since = server.Now
+		bot:fire("AutoFish")
+		bot:wait(0.3)
+		bot:go("Craft")
+		check(
+			server:waitFor(function()
+				return server:lastMessage(bot.Player, "Fishing", "AutoStopped", since) ~= nil
+			end, 10),
+			"tự câu bị gián đoạn phải gửi AutoStopped"
+		)
+		-- 4. dịch chuyển lúc đang chờ cá
+		bot:go("Fishing_Harbor")
+		bot.Reel = "ignore"
+		since = server.Now
+		bot:fire("AutoFish")
+		server:waitFor(function()
+			return server:lastMessage(bot.Player, "Fishing", "Casted", since) ~= nil
+		end, 10)
+		bot:wait(3.2)
+		bot:fire("Teleport", "Shop")
+		bot:wait(1)
+		check(not services.FishingService:IsBusy(bot.Player), "dịch chuyển xong vẫn đang câu")
+		bot.Reel = "win"
+		checkReleased(server, bot, "rời vùng câu")
+	end, 3600)
+	return server, bot
+end)
+
+scenario(
+	"kéo cá: đứt dây dùng cần dự phòng, cần cuối gãy thì sửa; kéo gian lận",
+	function()
+		local server = newServer()
+		local bot = Bot.new(server)
+		server:run(function()
+			bot:go("Fishing_Harbor")
+			bot.Reel = "snap"
+			local rods = bot:count("Rod_1")
+			check(rods == 3, "đồ khởi đầu có 3 cần")
+			local guard = 0
+			while not bot:data().BrokenRods.Rod_1 do
+				guard += 1
+				check(guard < 60, "không đứt dây được")
+				bot:fishOnce()
+			end
+			check(
+				bot:count("Rod_1") == 1,
+				"cần cuối cùng không được mất, còn " .. bot:count("Rod_1")
+			)
+			-- cần gãy: không thả câu được, AutoFish phải trả lời
+			local since = server.Now
+			bot:fire("AutoFish")
+			check(
+				server:waitFor(function()
+					return server:lastMessage(bot.Player, "Fishing", "AutoStopped", since) ~= nil
+				end, 3),
+				"cần gãy: AutoFish phải trả lời AutoStopped"
+			)
+			bot:go("Shop")
+			bot:fire("RepairRod")
+			bot:wait(0.3)
+			check(not bot:data().BrokenRods.Rod_1, "sửa cần không được")
+			-- gửi kết quả sớm (gian lận tốc độ) / bảng rác: cá thoát, không lỗi
+			bot:go("Fishing_Harbor")
+			bot.Reel = "early"
+			local outcome = bot:fishOnce()
+			check(
+				outcome == "Fishing:Escaped" or outcome == "Fishing:Junk",
+				"gửi sớm phải bị tính cá thoát: " .. tostring(outcome)
+			)
+			bot.Reel = "release"
+			outcome = bot:fishOnce()
+			check(
+				outcome == "Fishing:Escaped" or outcome == "Fishing:Junk",
+				"thả dây thì cá thoát: " .. tostring(outcome)
+			)
+			bot.Reel = "win"
+			checkReleased(server, bot, "đứt dây")
+		end, 3600)
+		return server, bot
+	end
+)
+
+-- Đưa bot tới chỗ câu được cá bậc >= 3 (giao tranh) với cấp vừa phải
+local function prepareFighter(bot, level)
+	bot:grantXPToLevel(level)
+	bot:spendPoints()
+	for tier = 1, 4 do
+		bot.Server.Services.PlayerService:AddItem(bot.Player, "GroundBait_" .. tier, 5)
+	end
+	bot.Server.Services.PlayerService:AddItem(bot.Player, "Bait_3", 30)
+end
+
+local function fishUntilFight(server, bot, tier)
+	bot:go("Fishing_Harbor")
+	for _ = 1, 200 do
+		local since = server.Now
+		bot:fire("AutoFish", nil, "GroundBait_" .. (tier or 4), "Bait_3")
+		local started = server:waitFor(function()
+			return server:lastMessage(bot.Player, "Combat", "Start", since) ~= nil
+				or (server:lastMessage(bot.Player, "Fishing", "Ended", since) ~= nil and not bot.InFight)
+				or server:lastMessage(bot.Player, "Fishing", "AutoStopped", since) ~= nil
+		end, 120)
+		check(started, "không có kết quả câu")
+		if server:lastMessage(bot.Player, "Combat", "Start", since) then
+			return since
+		end
+		bot:wait(0.5)
+	end
+	error("không gặp cá phản kháng")
+end
+
+scenario("giao tranh: né + kỹ năng thắng, bỏ chạy, chết", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	local services = server.Services
+	server:run(function()
+		prepareFighter(bot, 14)
+		-- 1. đánh thắng
+		local since = fishUntilFight(server, bot)
+		check(
+			server:waitFor(function()
+				return not bot.InFight and server:lastMessage(bot.Player, "Combat", "End", since) ~= nil
+			end, 200),
+			"trận đấu không kết thúc"
+		)
+		local result = server:lastMessage(bot.Player, "Combat", "End", since).Payload
+		check(
+			result.Result == "Victory",
+			"phải thắng khi né + dùng kỹ năng, được " .. tostring(result.Result)
+		)
+		check(result.Fish and result.XP and result.XP > 0, "thắng phải có cá + kinh nghiệm")
+		checkReleased(server, bot, "sau trận thắng")
+		-- 2. bỏ chạy giữa trận
+		since = fishUntilFight(server, bot)
+		bot:wait(1)
+		bot:fire("FleeFight")
+		bot:wait(1)
+		check(not services.CombatService:IsFighting(bot.Player), "bỏ chạy mà vẫn giao tranh")
+		checkReleased(server, bot, "sau bỏ chạy")
+		-- 3. không né, không kỹ năng, không bình máu: chết
+		bot.Dodge, bot.Skills, bot.Potions = false, false, false
+		local level = bot:data().Level
+		since = fishUntilFight(server, bot)
+		local humanoid = bot:humanoid()
+		humanoid.Health = 1
+		check(
+			server:waitFor(function()
+				return server:lastMessage(bot.Player, "Combat", "End", since) ~= nil
+			end, 200),
+			"trận không kết thúc khi chết"
+		)
+		local ended = server:lastMessage(bot.Player, "Combat", "End", since).Payload
+		check(ended.Result == "Defeat", "chết phải tính thua, được " .. tostring(ended.Result))
+		check(bot:data().Level == level, "chết không được mất cấp")
+		bot:ensureAlive()
+		check(bot:humanoid().WalkSpeed > 0, "hồi sinh xong bị khóa di chuyển")
+		bot.Dodge, bot.Skills, bot.Potions = true, true, true
+		-- 4. kỹ năng chưa mở / sai tham số trong trận không làm hỏng gì
+		since = fishUntilFight(server, bot)
+		for _, args in { { "Whirlpool" }, { "KhôngCó" }, { 0 / 0 }, { {} }, { math.huge } } do
+			bot:fire("UseSkill", table.unpack(args))
+		end
+		for _, lane in { 5, -7, 0.5, 0 / 0, "1" } do
+			bot:fire("Dodge", lane)
+		end
+		check(
+			server:waitFor(function()
+				return not bot.InFight
+			end, 200),
+			"trận không kết thúc"
+		)
+		checkReleased(server, bot, "sau giao tranh")
+	end, 3 * 3600)
+	return server, bot
+end)
+
+scenario("cá hiếm (bậc ≥ 5) có cutscene; kỹ năng cutscene; hết giờ trận", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	server:run(function()
+		bot.FastForward = true
+		bot:grantXPToLevel(45)
+		bot:spendPoints()
+		bot:work({ Type = "DefeatFish", Count = 1, MinTier = 5 }, function()
+			return (bot:data().Records.BestTier or 0) >= 5
+		end)
+		local start
+		for _, message in server:messages(bot.Player, "Combat", "Start") do
+			if message.Payload.Tier >= 5 then
+				start = message.Payload
+			end
+		end
+		check(start and start.Intro > 0, "cá bậc ≥ 5 phải có Intro (cutscene)")
+		-- trận kéo dài quá FightTimeout: cá thoát, không kẹt
+		bot.Skills = false
+		server.Services.PlayerService:AddItem(bot.Player, "GroundBait_4", 10)
+		server.Services.PlayerService:AddItem(bot.Player, "Bait_3", 30)
+		local since = fishUntilFight(server, bot, 4)
+		check(
+			server:waitFor(function()
+				return server:lastMessage(bot.Player, "Combat", "End", since) ~= nil
+			end, 300),
+			"trận không có kết thúc khi hết giờ"
+		)
+		bot.Skills = true
+		checkReleased(server, bot, "sau cá hiếm")
+	end, 6 * 3600)
+	return server, bot
+end)
+
+scenario("bán hết, bán đồ linh tinh, mua đồ, trang bị", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	server:run(function()
+		bot:fishUntil(function()
+			return #bot:data().FishBag >= 5
+		end, 1, 100)
+		bot:sell()
+		check(#bot:data().FishBag == 0, "bán hết phải sạch giỏ")
+		-- bán khi giỏ trống: không lỗi, không cộng xu
+		local coins = bot:data().Coins
+		bot:fire("SellFish", "ALL")
+		bot:fire("SellFish", "uid-khong-co")
+		bot:fire("SellItem", "Junk_Shoe", "ALL")
+		bot:wait(0.3)
+		check(bot:data().Coins == coins, "bán khi không có gì mà vẫn có xu")
+		-- mua đồ đã có: từ chối, không trừ xu
+		bot:fire("Buy", "Rod_1")
+		bot:wait(0.3)
+		check(bot:data().Coins == coins, "mua lại đồ đã có bị trừ xu")
+		-- mua bình máu số lượng lạ
+		bot.FastForward = true
+		bot:earnCoins(10000)
+		local potions = bot:count("Potion_Small")
+		for _, quantity in { 0, -5, 0 / 0, 2.7, 1e9 } do
+			bot:fire("Buy", "Potion_Small", quantity)
+			bot:wait(0.2)
+		end
+		check(bot:count("Potion_Small") > potions, "phải mua được bình máu")
+		-- trang bị đồ chưa có / đồ không phải trang bị
+		for _, itemId in { "Rod_5", "Bait_1", "Potion_Small", "KhôngCó", 5 } do
+			bot:fire("EquipItem", itemId)
+		end
+		bot:wait(0.3)
+		check(bot:data().Equipped.Rod == "Rod_1", "đeo được đồ chưa có")
+		bot:buy("Rod_3")
+		bot:equip("Rod_3")
+		check(bot:data().Equipped.Rod == "Rod_3", "không đeo được cần vừa mua")
+		-- đeo cần trong lúc đang câu: bị chặn
+		bot:go("Fishing_Harbor")
+		bot.Reel = "ignore"
+		bot:fire("AutoFish")
+		server:waitFor(function()
+			return server.Services.FishingService:IsBusy(bot.Player)
+		end, 10)
+		bot:equip("Rod_1")
+		check(bot:data().Equipped.Rod == "Rod_3", "đổi cần lúc đang câu")
+		bot:fire("CancelFishing")
+		bot.Reel = "win"
+		checkReleased(server, bot, "mua bán")
+	end, 3 * 3600)
+	return server, bot
+end)
+
+scenario(
+	"chế tạo & mổ cá: thiếu nguyên liệu, số lần lạ, mổ theo bậc / Uid / tất cả",
+	function()
+		local server = newServer()
+		local bot = Bot.new(server)
+		server:run(function()
+			bot:go("Craft")
+			-- thiếu nguyên liệu
+			bot:fire("Craft", "GroundBait_5", 3)
+			bot:wait(0.3)
+			check(bot:count("GroundBait_5") == 0, "chế được khi thiếu nguyên liệu")
+			bot:gather("Waste", 6)
+			bot:gather("Wheat", 6)
+			bot:go("Craft")
+			local waste, wheat = bot:count("Waste"), bot:count("Wheat")
+			local before = bot:groundBaitCount("GroundBait_1")
+			bot:fire("Craft", "GroundBait_1", 1e9) -- kẹp theo nguyên liệu
+			bot:wait(0.3)
+			local made = bot:groundBaitCount("GroundBait_1") - before
+			local times = math.min(waste // 2, wheat // 2)
+			check(
+				made == times * 2,
+				string.format("chế %d lần phải ra %d, ra %d", times, times * 2, made)
+			)
+			check(bot:count("Waste") == waste - times * 2, "trừ sai phân thải")
+			for _, args in
+				{ { "GroundBait_1", 0 / 0 }, { "GroundBait_1", -3 }, { {}, 1 }, { "KhôngCó", 1 } }
+			do
+				bot:fire("Craft", table.unpack(args))
+			end
+			-- mổ cá
+			bot:fishUntil(function()
+				return #bot:data().FishBag >= 6
+			end, 2, 200)
+			bot:go("Craft")
+			local bag = bot:data().FishBag
+			local first = bag[1]
+			bot:fire("GutFish", first.Uid)
+			bot:wait(0.3)
+			check(#bot:data().FishBag == #bag - 1, "mổ theo Uid phải bớt đúng 1 con")
+			for _, target in { 0, 11, 2.5, 0 / 0, "", string.rep("x", 200), {} } do
+				bot:fire("GutFish", target)
+			end
+			bot:wait(0.3)
+			bot:fire("GutFish", 1)
+			bot:wait(0.3)
+			for _, fish in bot:data().FishBag do
+				check(fish.Tier ~= 1, "mổ bậc 1 còn sót")
+			end
+			bot:fire("GutFish", "ALL")
+			bot:wait(0.3)
+			check(#bot:data().FishBag == 0, "mổ tất cả còn sót cá")
+			-- rời xa bàn: không chế được
+			bot:go("Shop")
+			local count = bot:groundBaitCount("GroundBait_1")
+			bot:fire("Craft", "GroundBait_1", 1)
+			bot:wait(0.3)
+			check(bot:groundBaitCount("GroundBait_1") == count, "chế được khi xa bàn")
+			checkReleased(server, bot, "chế tạo")
+		end, 3 * 3600)
+		return server, bot
+	end
+)
+
+scenario(
+	"tập luyện: hết ngày hủy buổi, giới hạn mỗi ngày, hủy, đang câu thì không chạy",
+	function()
+		-- bắt đầu 1 giờ trước 0h (giờ Việt Nam) để thử qua ngày
+		local Formulas = FakeServer.new():require("src/shared/Formulas")
+		local Config = FakeServer.new():require("src/shared/Config")
+		local offset = Config.Training.ResetUtcOffsetHours * 3600
+		local base = 86400 * 20500 - offset - 3600
+		local server = newServer({ TimeBase = base })
+		local bot = Bot.new(server)
+		server:run(function()
+			bot.FastForward = true
+			bot:earnCoins(1e6)
+			bot:go("Training_Gym")
+			bot:fire("StartTraining", "Gym", "STR", "VIT")
+			bot:wait(0.5)
+			check(bot:data().Training.Active, "không bắt đầu tập được")
+			-- tập 10 phút rồi bỏ đi câu cá (đồng hồ tạm dừng)
+			bot:wait(600)
+			local elapsed = bot:data().Training.Active.Elapsed
+			bot:go("Fishing_Harbor")
+			bot:wait(30)
+			check(bot:data().Training.Active.Elapsed == elapsed, "đi xa mà đồng hồ tập vẫn chạy")
+			-- rời game rồi vào lại: buổi tập vẫn còn
+			server:removePlayer(bot.Player)
+			bot:rejoin()
+			check(
+				bot:data().Training.Active and bot:data().Training.Active.Elapsed == elapsed,
+				"mất buổi tập khi vào lại"
+			)
+			-- qua 0h: buổi tập dở bị hủy
+			server.TimeBase += 3600
+			bot:go("Training_Gym")
+			bot:wait(3)
+			check(bot:data().Training.Active == nil, "qua ngày mà buổi tập dở không bị hủy")
+			check(server:lastMessage(bot.Player, "World", "TrainingProgress"), "phải báo TrainingProgress")
+			-- ngày mới: tập xong 1 buổi, buổi thứ 2 bị chặn (không Premium)
+			bot:fire("StartTraining", "Gym", "STR", "VIT")
+			bot:wait(0.5)
+			check(bot:data().Training.Active, "ngày mới không tập được")
+			-- đang câu cá thì không tính giờ
+			bot:wait(Config.Training.Duration + 5)
+			check(
+				bot:data().Training.Active == nil and bot:data().Training.Sessions == 1,
+				"tập không xong"
+			)
+			check(
+				bot:data().Trained.STR == Config.Training.PercentPerSession,
+				"không cộng chỉ số tập"
+			)
+			local coins = bot:data().Coins
+			bot:fire("StartTraining", "Gym", "STR", "END")
+			bot:wait(0.5)
+			check(
+				bot:data().Training.Active == nil and bot:data().Coins == coins,
+				"quá lượt mỗi ngày mà vẫn tập / trừ xu"
+			)
+			-- hủy buổi tập
+			server.TimeBase += 86400
+			bot:fire("StartTraining", "Dojo", "END", "CHA")
+			bot:wait(0.5)
+			check(bot:data().Training.Active == nil, "tập ở Võ Đường khi đứng ở Gym")
+			bot:go("Training_Dojo")
+			bot:fire("StartTraining", "Dojo", "END", "CHA")
+			bot:wait(0.5)
+			check(bot:data().Training.Active, "không tập được ở Võ Đường")
+			bot:fire("CancelTraining")
+			bot:wait(0.5)
+			check(bot:data().Training.Active == nil, "hủy buổi tập không được")
+			-- tham số lạ
+			for _, args in
+				{ { "Gym", "STR", "STR" }, { "Gym", 0 / 0, "VIT" }, { {}, "STR", "VIT" }, { "Gym" } }
+			do
+				bot:fire("StartTraining", table.unpack(args))
+				bot:wait(0.4)
+			end
+			check(bot:data().Training.Active == nil, "tham số lạ mà vẫn tập")
+			local _ = Formulas
+			checkReleased(server, bot, "tập luyện")
+		end, 3 * 3600)
+		return server, bot
+	end
+)
+
+scenario("lên cấp, cộng điểm, nâng kỹ năng tới tối đa", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	local Config = bot.Shared.Config
+	server:run(function()
+		bot:grantXPToLevel(30)
+		local data = bot:data()
+		check(data.StatPoints == 29 * Config.StatPointsPerLevel, "điểm chỉ số không khớp cấp")
+		for _, args in { { "STR", 0 / 0 }, { "STR", -5 }, { "STR", 1e9 }, { "KHÔNG", 1 }, { "STR", 2.5 } } do
+			bot:fire("AllocateStat", table.unpack(args))
+			bot:wait(0.1)
+		end
+		check(
+			data.StatPoints == 0,
+			"cộng 1e9 điểm phải kẹp về số đang có, còn " .. data.StatPoints
+		)
+		bot:fire("AllocateStat", "STR", 1)
+		bot:wait(0.1)
+		check(data.StatPoints == 0, "hết điểm mà vẫn cộng được")
+		-- nâng kỹ năng tới tối đa
+		bot.FastForward = true
+		bot:earnCoins(1e12)
+		bot:go("Shop")
+		for _ = 1, Config.SkillMaxLevel + 2 do
+			bot:fire("UpgradeSkill", "RodStrike")
+			bot:wait(0.15)
+		end
+		check(
+			data.SkillLevels.RodStrike == Config.SkillMaxLevel,
+			"kỹ năng phải dừng ở cấp tối đa"
+		)
+		bot:fire("UpgradeSkill", "Whirlpool") -- chưa mở (cấp 25 < 30 thì mở) / sai
+		bot:fire("UpgradeSkill", "KhôngCó")
+		bot:wait(0.3)
+		-- tới cấp tối đa: XP về 0, không vượt
+		bot:grantXPToLevel(Config.MaxLevel)
+		server.Services.PlayerService:AddXP(bot.Player, 1e9)
+		bot:wait(0.2)
+		check(data.Level == Config.MaxLevel and data.XP == 0, "vượt cấp tối đa")
+		checkReleased(server, bot, "lên cấp")
+	end, 3600)
+	return server, bot
+end)
+
+scenario("truy nã: chọn bậc, bậc khóa, bậc sai, đang làm dở", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	local QuestData = bot.Shared.QuestData
+	server:run(function()
+		bot:fire("TutorialSkip")
+		bot:wait(0.3)
+		-- chưa mở truy nã: chọn bậc bị từ chối, vẫn nhận nhiệm vụ chuỗi bình thường
+		bot:acceptQuest(1)
+		check(bot:data().Quests.Active == nil, "chưa mở truy nã mà nhận được truy nã")
+		local quests = bot:data().Quests
+		quests.ChainIndex = QuestData.ById[bot.Shared.Config.Bounty.UnlockAfterQuest].Index + 1
+		bot.FastForward = true
+		bot:grantXPToLevel(8)
+		-- bậc khóa (chưa tới vùng biển), bậc sai
+		for _, tier in { 5, 10, 0, 11, 2.5, -1, 0 / 0, "3" } do
+			bot:acceptQuest(tier)
+			check(
+				bot:data().Quests.Active == nil,
+				"nhận được truy nã bậc sai / bậc khóa: " .. tostring(tier)
+			)
+		end
+		local definition = playQuest(server, bot, 3) -- bậc 3: phải giao tranh
+		check(definition.Tier == 3, "truy nã không đúng bậc")
+		-- đang làm dở: chọn bậc khác không đổi
+		bot:acceptQuest(1)
+		local active = bot:data().Quests.Active
+		bot:acceptQuest(2)
+		check(bot:data().Quests.Active == active, "đang làm dở mà đổi được truy nã")
+		-- vào lại game giữa truy nã: giữ nguyên
+		server:removePlayer(bot.Player)
+		bot:rejoin()
+		local after = bot:data().Quests.Active
+		check(after and after.Def and after.Def.Tier == 1, "mất truy nã khi vào lại")
+		bot:work(after.Def.Objective, function()
+			return QuestData.isComplete(bot:data().Quests)
+		end)
+		bot:turnIn()
+		check(bot:data().Quests.Active == nil, "không trả được truy nã sau khi vào lại")
+		checkReleased(server, bot, "truy nã")
+	end, 6 * 3600)
+	return server, bot
+end)
+
+-- Rời game ở giữa một việc rồi vào lại: dữ liệu đã lưu khớp lúc rời, không mất đồ, không kẹt
+local function leaveAndRejoin(server, bot, label)
+	local snapshot = FakeServer.deepCopy(bot:data())
+	server:removePlayer(bot.Player)
+	local saved = server:savedData(bot.Player)
+	check(saved, label .. ": không lưu dữ liệu khi rời game")
+	for itemId, count in snapshot.Inventory do
+		check(
+			(saved.Inventory[itemId] or 0) == count,
+			string.format(
+				"%s: lưu sai %s (%s -> %s)",
+				label,
+				itemId,
+				tostring(count),
+				tostring(saved.Inventory[itemId])
+			)
+		)
+	end
+	check(
+		saved.Coins == snapshot.Coins and #saved.FishBag == #snapshot.FishBag,
+		label .. ": lưu sai xu / giỏ cá"
+	)
+	check(saved.AttachedBait == snapshot.AttachedBait, label .. ": mất mồi trên cần")
+	bot:rejoin()
+	check(bot:data().Coins == snapshot.Coins, label .. ": vào lại sai xu")
+	checkReleased(server, bot, label)
+end
+
+scenario(
+	"rời game giữa chừng: đi cầu, chờ cá, kéo cá, giao tranh, cutscene kỹ năng, chế tạo, tự câu",
+	function()
+		local server = newServer()
+		local bot = Bot.new(server)
+		server:run(function()
+			-- 1. giữa cutscene đi cầu
+			bot:go("Outhouse")
+			server:trigger(bot.Player, "Outhouse") -- có phân
+			server:trigger(bot.Player, "Outhouse") -- trống -> đi cầu
+			check(server:lastMessage(bot.Player, "World", "Poop"), "phải vào cutscene đi cầu")
+			bot:wait(2)
+			leaveAndRejoin(server, bot, "rời lúc đi cầu")
+			-- 2. giữa lúc chờ cá cắn
+			bot:go("Fishing_Harbor")
+			bot.Reel = "ignore"
+			bot:fire("AutoFish")
+			server:waitFor(function()
+				return server.Services.FishingService:IsBusy(bot.Player)
+			end, 10)
+			leaveAndRejoin(server, bot, "rời lúc chờ cá")
+			-- 3. giữa lúc tự câu (đang rải mồi nền / gắn mồi)
+			bot:go("Fishing_Harbor")
+			bot:fire("AutoFish")
+			bot:wait(1)
+			leaveAndRejoin(server, bot, "rời lúc tự câu")
+			-- 4. giữa lúc kéo cá
+			bot:go("Fishing_Harbor")
+			local since = server.Now
+			bot:fire("AutoFish")
+			server:waitFor(function()
+				return server:lastMessage(bot.Player, "Fishing", "Bite", since) ~= nil
+			end, 30)
+			leaveAndRejoin(server, bot, "rời lúc kéo cá")
+			bot.Reel = "win"
+			-- 5. giữa giao tranh, giữa cutscene kỹ năng (Lưới Điện có cutscene 2 giây)
+			prepareFighter(bot, 14)
+			fishUntilFight(server, bot)
+			bot.Skills = false
+			bot:wait(1)
+			bot:fire("UseSkill", "ShockNet")
+			bot:wait(0.5)
+			leaveAndRejoin(server, bot, "rời giữa cutscene kỹ năng")
+			bot.Skills = true
+			-- 6. ngay sau khi chế tạo (hoạt ảnh chế tạo đang chạy)
+			bot:gather("Waste", 2)
+			bot:gather("Wheat", 2)
+			bot:go("Craft")
+			bot:fire("Craft", "GroundBait_1", 1)
+			bot:wait(0.5)
+			check(
+				bot.Player.Character:GetAttribute("CraftAction") == "Craft",
+				"phải có hoạt ảnh chế tạo"
+			)
+			leaveAndRejoin(server, bot, "rời lúc chế tạo")
+			check(
+				bot.Player.Character:GetAttribute("CraftAction") == nil,
+				"nhân vật mới còn hoạt ảnh chế tạo"
+			)
+			-- 7. đang tập
+			bot.FastForward = true
+			bot:earnCoins(1e5)
+			bot:go("Training_Gym")
+			bot:fire("StartTraining", "Gym", "STR", "LUK")
+			bot:wait(60)
+			leaveAndRejoin(server, bot, "rời lúc đang tập")
+			check(bot:data().Training.Active, "mất buổi tập")
+		end, 3 * 3600)
+		return server, bot
+	end
+)
+
+-- Giá trị rác để gửi remote
+local function junkValues()
+	return {
+		0 / 0,
+		math.huge,
+		-math.huge,
+		-1,
+		0,
+		1e308,
+		2.5,
+		"",
+		"ALL",
+		string.rep("x", 127),
+		string.rep("y", 5000),
+		true,
+		{},
+		{ 1, 2, 3 },
+		{ a = 1 },
+		Vector3.new(0 / 0, 0, 0),
+		Vector3.new(1e9, 0, 0),
+		Vector3.new(0, 0, 50),
+		"Rod_2",
+		"GroundBait_10",
+		"Bounty",
+		"STR",
+		"Gym",
+		"Harbor",
+		"Shop",
+		"RodStrike",
+		"Whirlpool",
+		99,
+		3,
+		1,
+	}
+end
+
+scenario("gửi remote sai / spam ở mọi trạng thái", function()
+	local server = newServer({ Seed = 777 })
+	local bot = Bot.new(server)
+	local Net = server.Net
+	local remotes = {}
+	for name in Net.ClientToServer do
+		table.insert(remotes, name)
+	end
+	table.sort(remotes)
+	local junk = junkValues()
+	local seed = 1
+	local function pick()
+		seed = (seed * 48271) % 2147483647
+		return junk[seed % #junk + 1]
+	end
+	server:run(function()
+		local pearls = bot:data().Pearls
+		local places = { "Shop", "Quest", "Craft", "Fishing_Harbor", "Training_Gym", "Outhouse" }
+		for round = 1, 6 do
+			bot:go(places[round])
+			if round == 4 then
+				-- đang câu / đang giao tranh
+				prepareFighter(bot, 12)
+				fishUntilFight(server, bot)
+			end
+			for _, name in remotes do
+				for _ = 1, 4 do
+					bot:fire(name, pick(), pick(), pick())
+				end
+				bot:fire(name)
+				bot:fire(name, pick(), pick(), pick(), pick()) -- quá số tham số
+			end
+			-- spam một remote thật nhanh
+			for _ = 1, 200 do
+				bot:fire("Cast")
+				bot:fire("AutoFish", Vector3.new(0, 0, 60))
+			end
+			bot:wait(5)
+		end
+		check(bot:data().Pearls == pearls, "ngọc trai đổi khi spam remote")
+		server:waitFor(function()
+			return not bot.InFight
+		end, 300)
+		bot:wait(60)
+		checkReleased(server, bot, "spam remote")
+	end, 3 * 3600)
+	return server, bot
+end)
+
+scenario("câu tay: rải mồi nền (G), gắn mồi (R), thả (E), thu câu, hủy lúc kéo", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	local services = server.Services
+	server:run(function()
+		bot:go("Fishing_Harbor")
+		bot.Reel = "ignore"
+		local groundBaits = bot:count("GroundBait_1")
+		bot:fire("ThrowGroundBait", "GroundBait_1")
+		bot:wait(0.3)
+		check(bot:count("GroundBait_1") == groundBaits - 1, "rải mồi nền không trừ")
+		for _, junk in { "Bait_1", "Rod_1", 5, {}, "KhôngCó" } do
+			bot:fire("ThrowGroundBait", junk)
+		end
+		bot:wait(0.3)
+		check(bot:count("GroundBait_1") == groundBaits - 1, "rải mồi nền sai loại mà vẫn trừ")
+		local baits = bot:count("Bait_1")
+		bot:fire("AttachBait", "Bait_1")
+		bot:wait(0.3)
+		check(bot:data().AttachedBait == "Bait_1" and bot:count("Bait_1") == baits - 1, "gắn mồi sai")
+		bot:fire("AttachBait", "Bait_1")
+		bot:wait(0.3)
+		check(bot:count("Bait_1") == baits - 1, "gắn lại cùng mồi mà vẫn trừ")
+		-- E: thả, E lần nữa: thu câu (mồi còn)
+		bot:fire("Cast")
+		bot:wait(0.5)
+		check(services.FishingService:IsBusy(bot.Player), "không thả câu được")
+		bot:fire("AttachBait", "Bait_2")
+		bot:fire("Cast")
+		bot:wait(0.5)
+		check(not services.FishingService:IsBusy(bot.Player), "E lần 2 không thu câu")
+		check(bot:data().AttachedBait == "Bait_1", "thu câu mất mồi")
+		-- thả rồi chờ cá cắn, hủy giữa lúc kéo: cá thoát, mồi đã bị ăn
+		local since = server.Now
+		bot:fire("Cast")
+		check(
+			server:waitFor(function()
+				return server:lastMessage(bot.Player, "Fishing", "Bite", since) ~= nil
+			end, 30),
+			"cá không cắn"
+		)
+		bot:fire("CancelFishing")
+		bot:wait(0.5)
+		check(not services.FishingService:IsBusy(bot.Player), "hủy lúc kéo vẫn bận")
+		local ended = server:lastMessage(bot.Player, "Fishing", "Ended", since)
+		check(ended and ended.Payload.Reason == "Escaped", "hủy lúc kéo phải là cá thoát")
+		-- không gắn mồi: thả bị từ chối
+		bot:fire("Cast")
+		bot:wait(0.5)
+		check(not services.FishingService:IsBusy(bot.Player), "thả câu khi chưa gắn mồi")
+		-- bọt nước tan giữa lúc chờ cá: vẫn kết thúc bình thường
+		bot.Reel = "win"
+		bot:fire("AttachBait", "Bait_1")
+		bot:wait(85)
+		since = server.Now
+		bot:fire("Cast")
+		check(
+			server:waitFor(function()
+				return server:lastMessage(bot.Player, "Fishing", "Ended", since) ~= nil
+			end, 60),
+			"phiên câu không kết thúc khi bọt nước tan"
+		)
+		checkReleased(server, bot, "câu tay")
+	end, 3600)
+	return server, bot
+end)
+
+scenario("dịch chuyển tới mọi nơi, bị chặn khi bận, hồi chiêu", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	local Config = bot.Shared.Config
+	server:run(function()
+		local destinations = {
+			{ "Shop" },
+			{ "Quest" },
+			{ "Craft" },
+			{ "Outhouse" },
+			{ "Wheat" },
+			{ "Training", "STR" },
+			{ "Training", "Meditation" },
+			{ "Fishing" },
+			{ "Fishing", 3 },
+			{ "Fishing", 9 },
+		}
+		for _, args in destinations do
+			bot:wait(Config.Teleport.Cooldown + 0.1)
+			local since = server.Now
+			bot:fire("Teleport", table.unpack(args))
+			bot:wait(0.3)
+			check(
+				server:lastMessage(bot.Player, "World", "Teleported", since),
+				"không dịch chuyển được tới " .. args[1]
+			)
+		end
+		-- hồi chiêu
+		local since = server.Now
+		bot:fire("Teleport", "Shop")
+		bot:wait(0.3)
+		check(
+			server:lastMessage(bot.Player, "World", "Teleported", since) == nil,
+			"dịch chuyển không có hồi chiêu"
+		)
+		-- tham số lạ
+		for _, args in { { "Nowhere" }, { 5 }, { "Training", "KHÔNG" }, { "Fishing", 0 / 0 }, { {} } } do
+			bot:wait(Config.Teleport.Cooldown + 0.1)
+			bot:fire("Teleport", table.unpack(args))
+		end
+		-- đang đi cầu: bị chặn
+		bot:go("Outhouse")
+		server:trigger(bot.Player, "Outhouse")
+		server:trigger(bot.Player, "Outhouse")
+		bot:wait(Config.Teleport.Cooldown + 0.1)
+		since = server.Now
+		bot:fire("Teleport", "Shop")
+		bot:wait(0.3)
+		check(
+			server:lastMessage(bot.Player, "World", "Teleported", since) == nil,
+			"dịch chuyển giữa lúc đi cầu"
+		)
+		bot:wait(8)
+		-- đang giao tranh: bị chặn
+		prepareFighter(bot, 14)
+		fishUntilFight(server, bot)
+		bot:wait(Config.Teleport.Cooldown + 0.1)
+		since = server.Now
+		bot:fire("Teleport", "Shop")
+		bot:wait(0.3)
+		check(
+			server:lastMessage(bot.Player, "World", "Teleported", since) == nil,
+			"dịch chuyển giữa giao tranh"
+		)
+		server:waitFor(function()
+			return not bot.InFight
+		end, 200)
+		checkReleased(server, bot, "dịch chuyển")
+	end, 3600)
+	return server, bot
+end)
+
+scenario("tiếng Anh: hướng dẫn + vài nhiệm vụ, không lộ khóa Lang", function()
+	local server = newServer()
+	local bot = Bot.new(server, { LocaleId = "en-us" })
+	server:run(function()
+		check(bot:data().Settings.Language == "en", "máy tiếng Anh phải đoán en")
+		playTutorial(server, bot)
+		bot.FastForward = true
+		for _ = 1, 6 do
+			playQuest(server, bot)
+		end
+		bot:fire("SetLanguage", "vi")
+		bot:fire("SetLanguage", "xx")
+		bot:fire("SetLanguage", {})
+		bot:wait(0.5)
+		check(bot:data().Settings.Language == "vi", "đổi ngôn ngữ không được")
+	end, 6 * 3600)
+	return server, bot
+end)
+
+scenario("hai người chơi câu cùng vùng, một người rời đi", function()
+	local server = newServer()
+	local a = Bot.new(server, { Name = "A" })
+	local b = Bot.new(server, { Name = "B" })
+	server:run(function()
+		a:go("Fishing_Harbor")
+		b:go("Fishing_Harbor")
+		local function loop(bot, rounds)
+			for _ = 1, rounds do
+				bot:fishOnce()
+			end
+		end
+		server:spawn(loop, a, 5)
+		loop(b, 2)
+		server:removePlayer(b.Player)
+		server:waitFor(function()
+			return #server:messages(a.Player, "Fishing", "Ended") >= 5
+		end, 400)
+		checkReleased(server, a, "hai người chơi")
+	end, 3600)
+	return server, a
+end)
+
+scenario("giỏ cá đầy: không thả câu được, AutoFish vẫn trả lời", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	server:run(function()
+		local data = bot:data()
+		local Config = bot.Shared.Config
+		for index = 1, Config.FishBagCapacity do
+			table.insert(
+				data.FishBag,
+				{
+					Uid = "f" .. index,
+					Species = bot.Shared.FishData.ByTier[1][1].Id,
+					Tier = 1,
+					Level = 1,
+					Weight = 1,
+				}
+			)
+		end
+		bot:go("Fishing_Harbor")
+		local outcome = bot:fishOnce()
+		check(
+			outcome == "AutoStopped:CastProblem",
+			"giỏ đầy phải dừng tự câu: " .. tostring(outcome)
+		)
+		bot:fire("Cast")
+		bot:wait(0.5)
+		check(not server.Services.FishingService:IsBusy(bot.Player), "giỏ đầy mà vẫn thả được")
+		bot:sell()
+		bot:go("Fishing_Harbor")
+		local outcome = bot:fishOnce()
+		check(
+			string.find(outcome, "Fishing:") or string.find(outcome, "Combat:"),
+			"bán xong câu lại được: " .. outcome
+		)
+		checkReleased(server, bot, "giỏ đầy")
+	end, 3600)
+	return server, bot
+end)
+
+scenario("DataStore hỏng: chơi được, không lưu đè", function()
+	local server = newServer()
+	server.DataStoreBroken = true
+	local bot = Bot.new(server)
+	server:run(function()
+		check(
+			server:waitFor(function()
+				return bot:data() ~= nil
+			end, 30),
+			"phải có dữ liệu tạm"
+		)
+		bot:fishOnce()
+		server:removePlayer(bot.Player)
+		check(server:savedData(bot.Player) == nil, "dữ liệu tạm không được lưu")
+	end, 3600)
+	-- cảnh báo DataStore hỏng là dự kiến
+	local errors = {}
+	for _, err in server.Errors do
+		if
+			not string.find(err, "DataStore", 1, true) and not string.find(err, "Tải dữ liệu", 1, true)
+		then
+			table.insert(errors, err)
+		end
+	end
+	server.Errors = errors
+	return server, bot
+end)
+
+scenario("nạp Robux: sản phẩm chưa khai báo không cộng ngọc", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	server:run(function()
+		local process = server.Marketplace.ProcessReceipt
+		check(typeof(process) == "function", "chưa gán ProcessReceipt")
+		local pearls = bot:data().Pearls
+		local decision = process({ PlayerId = bot.Player.UserId, ProductId = 12345, PurchaseId = "p1" })
+		check(
+			decision == roblox.Enum.ProductPurchaseDecision.NotProcessedYet,
+			"sản phẩm lạ phải NotProcessedYet"
+		)
+		check(bot:data().Pearls == pearls, "sản phẩm lạ mà cộng ngọc")
+	end, 600)
+	local errors = {}
+	for _, err in server.Errors do
+		if not string.find(err, "ProductId chưa khai báo", 1, true) then
+			table.insert(errors, err)
+		end
+	end
+	server.Errors = errors
+	return server, bot
+end)
+
+-- ================================================================
+local results = { Passed = 0, Failed = 0, Names = {} }
+for _, entry in scenarios do
+	if ONLY == nil or string.find(entry.Name, ONLY, 1, true) then
+		local started = os.clock()
+		local ok, server, bot = pcall(entry.Fn)
+		local problems = {}
+		if not ok then
+			table.insert(problems, tostring(server))
+		else
+			for _, err in server.Errors do
+				table.insert(problems, err)
+			end
+			if bot then
+				for _, key in missingLangKeys(server, bot.Player) do
+					table.insert(problems, "thiếu khóa Lang: " .. key)
+				end
+			end
+		end
+		local elapsed = os.clock() - started
+		if #problems == 0 then
+			results.Passed += 1
+			print(
+				string.format(
+					"✓ %s (%.1fs, %.0f giây ảo)",
+					entry.Name,
+					elapsed,
+					server and server.Now or 0
+				)
+			)
+		else
+			results.Failed += 1
+			print(string.format("✗ %s", entry.Name))
+			for index, problem in problems do
+				if index > 8 then
+					print(string.format("    ... và %d lỗi khác", #problems - 8))
+					break
+				end
+				print("    " .. string.gsub(problem, "\n", "\n    "))
+			end
+		end
+		table.insert(results.Names, entry.Name)
+	end
+end
+
+print(string.format("Chơi thử: %d kịch bản đạt, %d lỗi", results.Passed, results.Failed))
+if results.Failed > 0 then
+	error("Có kịch bản chơi thử thất bại")
+end
