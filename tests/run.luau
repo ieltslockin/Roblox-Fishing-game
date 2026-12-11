@@ -398,7 +398,25 @@ test(
 		)
 		check(
 			QuestData.getOffer({ ChainIndex = 1 }, 40, 7).Id == QuestData.Chain[1].Id,
-			"chưa xong chuỗi thì không truy nã"
+			"chưa mở truy nã thì ra nhiệm vụ chuỗi"
+		)
+		local unlockIndex = QuestData.ById[Config.Bounty.UnlockAfterQuest].Index
+		local early = { ChainIndex = unlockIndex + 1, BountiesDone = 0 }
+		check(QuestData.bountyUnlocked(early), "truy nã mở sau " .. Config.Bounty.UnlockAfterQuest)
+		check(
+			not QuestData.bountyUnlocked({ ChainIndex = unlockIndex }),
+			"chưa xong nhiệm vụ mở khóa"
+		)
+		check(QuestData.getOffer(early, 10, 2).Tier == 2, "mở sớm: có bậc -> truy nã")
+		check(
+			QuestData.getOffer(early, 10).Id == QuestData.Chain[unlockIndex + 1].Id,
+			"mở sớm: không bậc -> chuỗi"
+		)
+		local lowOptions = QuestData.bountyOptions(5)
+		check(not lowOptions[1].Locked and lowOptions[10].Locked, "cấp thấp: bậc cao bị khóa")
+		check(
+			lowOptions[10].RequiredLevel > 5 and not QuestData.bountyOptions(100)[10].Locked,
+			"mở khóa theo vùng biển"
 		)
 		local seen = {}
 		for seed = 0, 40 do
@@ -1419,6 +1437,17 @@ test("QuestService: AcceptQuest có / không có bậc truy nã, chặn bậc sa
 		data.Quests.Active.Def.Tier == QuestData.bountyTier(data.Quests),
 		"không gửi bậc -> bậc mặc định"
 	)
+	-- Cấp thấp: bậc chưa câu được bị từ chối; chưa mở truy nã thì từ chối
+	data.Quests.Active = nil
+	data.Level = 5
+	accept(player, 9)
+	check(data.Quests.Active == nil, "bậc chưa mở vùng biển phải bị từ chối")
+	accept(player, 2)
+	check(data.Quests.Active and data.Quests.Active.Def.Tier == 2, "bậc thấp nhận được")
+	data.Quests.Active = nil
+	data.Quests.ChainIndex = 1
+	accept(player, 2)
+	check(data.Quests.Active == nil, "chưa mở truy nã thì không nhận truy nã")
 end)
 
 print(string.format("Kết quả: %d đạt, %d lỗi", passed, failed))

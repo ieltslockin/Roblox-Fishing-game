@@ -16,7 +16,7 @@ table.insert(recipes, {
 for tier = 2, 10 do
 	table.insert(recipes, {
 		Id = "GroundBait_" .. tier,
-		Output = { ItemId = "GroundBait_" .. tier, Count = 1 },
+		Output = { ItemId = "GroundBait_" .. tier, Count = 2 },
 		Inputs = { { ItemId = "Material_" .. (tier - 1), Count = 2 }, { ItemId = "Wheat", Count = 2 } },
 	})
 end
@@ -29,7 +29,7 @@ table.insert(recipes, {
 for tier = 2, 10 do
 	table.insert(recipes, {
 		Id = "Bait_" .. tier,
-		Output = { ItemId = "Bait_" .. tier, Count = 3 },
+		Output = { ItemId = "Bait_" .. tier, Count = 6 },
 		Inputs = { { ItemId = "Material_" .. (tier - 1), Count = 1 } },
 	})
 end

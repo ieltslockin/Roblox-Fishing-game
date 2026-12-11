@@ -70,6 +70,12 @@ local function onAccept(player, tier)
 		notify(player, playerService:Lang(player).t("Server.QuestNeedTutorial"), "Info")
 		return
 	end
+	if tier ~= nil and not QuestData.bountyUnlocked(data.Quests) then
+		return -- chưa mở truy nã
+	end
+	if tier ~= nil and tier > QuestData.reachableTier(data.Level) then
+		return -- chưa mở vùng biển có cá bậc này
+	end
 	local offer = QuestData.getOffer(data.Quests, data.Level, tier)
 	if not offer then
 		return

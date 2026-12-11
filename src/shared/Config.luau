@@ -285,6 +285,9 @@ Config.EssenceAmount = 5
 -- rồi câu Counts[bậc] con cá đúng bậc đó (bậc >= 3 phải thắng giao tranh). Không chọn thì dùng bậc mặc định.
 -- Thưởng xu = RewardBase * cấp người chơi ^ RewardLevelExponent * TierMult[bậc].
 Config.Bounty = {
+	-- Truy nã mở sau khi xong nhiệm vụ này của chuỗi (đầu game có nguồn xu đều), song song với chuỗi:
+	-- AcceptQuest() không có bậc = nhận nhiệm vụ chuỗi; AcceptQuest(bậc) = nhận truy nã bậc đó.
+	UnlockAfterQuest = "N06",
 	Count = 3, -- số cá mặc định (khi Counts không có bậc đó)
 	Counts = { 3, 3, 3, 3, 3, 3, 3, 2, 2, 2 }, -- cá bậc cao hiếm: cần ít con hơn
 	RewardBase = 50,
@@ -296,7 +299,7 @@ Config.Bounty = {
 Config.EssenceMaxPerStat = 40 -- tối đa 40 tinh hoa mỗi chỉ số (+200)
 Config.SkillMaxLevel = 20
 Config.SkillBonusPerLevel = 0.08
-Config.SkillUpgradeCostExponent = 3.5 -- giá nâng kỹ năng (xu) = UpgradeBaseCost * cấp hiện tại ^ số mũ
+Config.SkillUpgradeCostExponent = 3.6 -- giá nâng kỹ năng (xu) = UpgradeBaseCost * cấp hiện tại ^ số mũ
 
 -- Gói ngọc trai mua bằng Robux (Developer Products).
 -- Tạo sản phẩm trong Creator Dashboard rồi dán ProductId vào đây. Id = 0 thì gói bị ẩn.
