@@ -282,7 +282,11 @@ end
 
 -- Số nguyên liệu cơ bản khi mổ cá (1-2, cá nặng hơn trung bình — nửa trên khoảng log — được 2).
 -- Sức Hút cho thêm cơ hội +1 (derived.GutBonusChance), tung riêng ở server.
+-- Boss thế giới (species.GutYield) cho số cố định.
 function Formulas.gutYield(species, weight)
+	if species.GutYield then
+		return species.GutYield
+	end
 	return if Formulas.weightPosition(species, weight) >= 0.5 then 2 else 1
 end
 

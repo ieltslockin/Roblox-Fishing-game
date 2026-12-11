@@ -1805,6 +1805,295 @@ do
 	end)
 end
 
+-- ===== Boss Thế Giới (WorldBossData, ShopService, DevService) =====
+do
+	local WorldBossData = Loader.shared("WorldBossData")
+	local Formulas = Loader.shared("Formulas")
+	local Util = Loader.shared("Util")
+	local DAY0 = 1796947200 -- 2026-12-11 00:00 UTC = 07:00 giờ Việt Nam
+	local function utc(hour, minute, second)
+		return DAY0 + hour * 3600 + (minute or 0) * 60 + (second or 0)
+	end
+
+	test(
+		"boss: lịch theo giờ Việt Nam (12:45, 18:00, 21:00), cảnh báo 10 phút, ở lại 30 phút",
+		function()
+			local boss = Config.WorldBoss
+			check(boss.UtcOffsetHours == 7 and boss.Duration == 30 * 60, "giờ VN, 30 phút")
+			-- 12:30 VN = 05:30 UTC: chưa tới, chưa cảnh báo
+			local phase, nextAt = WorldBossData.phaseAt(utc(5, 30))
+			check(phase == "Idle" and nextAt == utc(5, 45), "12:30 VN: chờ boss 12:45")
+			phase, nextAt = WorldBossData.phaseAt(utc(5, 40))
+			check(phase == "Warning" and nextAt == utc(5, 45), "12:40 VN: đếm ngược")
+			local start, ends
+			phase, start, ends = WorldBossData.phaseAt(utc(5, 45))
+			check(phase == "Active" and start == utc(5, 45) and ends == utc(6, 15), "12:45 VN: boss tới")
+			check(WorldBossData.phaseAt(utc(6, 14, 59)) == "Active", "còn 1 giây")
+			phase, nextAt = WorldBossData.phaseAt(utc(6, 15))
+			check(phase == "Idle" and nextAt == utc(11, 0), "13:15 VN: boss bỏ đi, lần sau 18:00")
+			phase, start = WorldBossData.phaseAt(utc(14, 29))
+			check(phase == "Active" and start == utc(14, 0), "21:29 VN: boss 21:00 đang ở")
+			phase, nextAt = WorldBossData.phaseAt(utc(16, 0))
+			check(phase == "Idle" and nextAt == utc(5, 45) + 86400, "23:00 VN: hẹn 12:45 hôm sau")
+			check(WorldBossData.phaseAt(utc(17, 10)) == "Idle", "0:10 VN hôm sau: khung 21:00 đã qua")
+
+			-- Giả thời gian: đi từng phút cả ngày, máy trạng thái như WorldBossService:Tick
+			local spawns, lefts, warnings = 0, 0, 0
+			local handled, active, previous = nil, nil, "Idle"
+			for minute = 0, 24 * 60 - 1 do
+				local now = DAY0 + minute * 60
+				if active and now >= active then
+					active = nil
+					lefts += 1
+				end
+				if not active then
+					local p, a, b = WorldBossData.phaseAt(now)
+					if p == "Active" and a ~= handled then
+						handled = a
+						active = b
+						spawns += 1
+					elseif p == "Warning" and previous ~= "Warning" then
+						warnings += 1
+					end
+					previous = p
+				end
+			end
+			check(
+				spawns == 3 and lefts == 3 and warnings == 3,
+				"mỗi ngày 3 lần boss, mỗi lần có cảnh báo và bỏ đi"
+			)
+			check(
+				WorldBossData.formatClock(605) == "10:05" and WorldBossData.formatClock(3725) == "1:02:05",
+				"đồng hồ"
+			)
+		end
+	)
+
+	test("boss: cá thường không cắn câu khi có boss, quăng gần boss thì vào trận", function()
+		local radius = Config.WorldBoss.JoinRadius
+		check(WorldBossData.castOutcome(false, 1) == "Normal", "không có boss: câu bình thường")
+		check(WorldBossData.castOutcome(false, nil) == "Normal", "không có boss")
+		check(WorldBossData.castOutcome(true, radius + 1) == "Scared", "xa boss: cá hoảng sợ")
+		check(WorldBossData.castOutcome(true, nil) == "Scared", "không rõ chỗ: cá hoảng sợ")
+		check(WorldBossData.castOutcome(true, radius) == "Join", "gần boss: vào trận")
+	end)
+
+	test(
+		"boss: nhiều người đánh chung, máu tăng theo người tham gia, đòn cuối đúng người",
+		function()
+			local fight = WorldBossData.Fight.new(1000)
+			check(fight.MaxHP == 1000 and fight.HP == 1000, "máu gốc")
+			check(fight:join(1, 50) and fight:join(2, 10) and fight:join(3, 90), "3 người vào trận")
+			check(not fight:join(1, 50), "vào lại không cộng máu lần hai")
+			local expected = 1000
+				+ WorldBossData.hpForPlayer(50)
+				+ WorldBossData.hpForPlayer(10)
+				+ WorldBossData.hpForPlayer(90)
+			check(fight.MaxHP == expected and fight.HP == expected, "máu tăng theo người tham gia")
+			check(
+				WorldBossData.hpForPlayer(90) > WorldBossData.hpForPlayer(10),
+				"người cấp cao cộng nhiều máu hơn"
+			)
+			local remaining = fight.HP
+			local dealt, killed = fight:damage(1, remaining - 100)
+			check(dealt == remaining - 100 and not killed, "người 1 đánh gần chết")
+			check(select(1, fight:damage(2, 0 / 0)) == 0, "NaN không tính")
+			dealt, killed = fight:damage(2, 60)
+			check(dealt == 60 and not killed, "người 2 đánh")
+			dealt, killed = fight:damage(3, 5000)
+			check(dealt == 40 and killed, "người 3 ra đòn cuối (chỉ tính phần máu còn lại)")
+			check(
+				fight.LastHitter == 3 and fight.Defeated and fight.HP == 0,
+				"đòn cuối thuộc người 3"
+			)
+			dealt, killed = fight:damage(1, 999)
+			check(
+				dealt == 0 and not killed and fight.LastHitter == 3,
+				"đánh sau khi chết không đổi người ra đòn cuối"
+			)
+			check(not fight:join(4, 10), "boss chết thì không vào trận nữa")
+			local top = fight:top(2)
+			check(#top == 2 and top[1].Id == 1 and top[2].Id == 2, "bảng top sát thương giảm dần")
+		end
+	)
+
+	test(
+		"boss: quà cho mọi người gây sát thương (kể cả boss bỏ đi), KHÔNG có ngọc trai",
+		function()
+			local function noPearls(reward)
+				check(reward.Pearls == nil, "quà không có ngọc trai")
+				for itemId in reward.Items do
+					check(
+						not string.find(string.lower(itemId), "pearl"),
+						"vật phẩm không phải ngọc: " .. itemId
+					)
+					check(ItemData.ById[itemId] ~= nil, "vật phẩm tồn tại: " .. itemId)
+				end
+			end
+			for key in Config.WorldBoss do
+				check(
+					not string.find(string.lower(key), "pearl"),
+					"Config.WorldBoss không có ngọc: " .. key
+				)
+			end
+			for _, defeated in { true, false } do
+				local fight = WorldBossData.Fight.new(100000)
+				fight:join(1, 80)
+				fight:join(2, 5)
+				fight:join(3, 40) -- vào trận nhưng không đánh
+				fight:damage(1, 30000)
+				fight:damage(2, 50)
+				if defeated then
+					fight:damage(2, fight.HP)
+				end
+				local rewards = fight:rewards({ [1] = 80, [2] = 5, [3] = 40 }, defeated)
+				check(rewards[1] and rewards[2], "ai gây sát thương cũng có quà")
+				check(rewards[3] == nil, "không gây sát thương thì không có quà")
+				for _, reward in rewards do
+					check(reward.Coins > 0 and next(reward.Items) ~= nil, "có xu và vật phẩm")
+					noPearls(reward)
+				end
+				check(
+					rewards[1].Coins > rewards[2].Coins,
+					"cấp cao + nhiều sát thương thì nhiều xu hơn"
+				)
+			end
+			local won = WorldBossData.reward(50, 100, 200, 2, true)
+			local left = WorldBossData.reward(50, 100, 200, 2, false)
+			check(left.Coins < won.Coins and left.Coins > 0, "boss bỏ đi vẫn có quà, ít hơn")
+			check(
+				WorldBossData.reward(50, 10, 1000, 2, true).Coins
+					< WorldBossData.reward(50, 500, 1000, 2, true).Coins,
+				"nhiều sát thương hơn thì nhiều xu hơn"
+			)
+			check(
+				WorldBossData.statsForPlayer(80).Damage > WorldBossData.statsForPlayer(5).Damage,
+				"đòn theo cấp"
+			)
+		end
+	)
+
+	test("boss: cá bậc 11 nặng 10^10–10^11 cân, không vỡ các vòng lặp 10 bậc", function()
+		local boss = FishData.Boss
+		check(
+			#Rarities == 10 and Rarities[11] ~= nil and Rarities[11] == Rarities.Boss,
+			"Rarities[11] riêng"
+		)
+		local count = 0
+		for _ in Rarities do
+			count += 1
+		end
+		check(count == 10, "duyệt Rarities vẫn 10 bậc")
+		check(FishData.ById.WorldBoss == boss and boss.Tier == 11, "cá boss tra được theo Id")
+		check(
+			FishData.ByTier[11] == nil and not table.find(FishData.List, boss),
+			"không cắn câu thường"
+		)
+		check(boss.MinWeight == 1e10 and boss.MaxWeight == 1e11, "cân nặng 10^10–10^11")
+		for _, u in { 0, 0.5, 1 } do
+			local weight = WorldBossData.rollWeight(boss, u)
+			check(weight >= 1e10 and weight <= 1e11, "cân nặng nằm trong khoảng")
+		end
+		check(Util.formatWeight(1e10) == "10 tỷ cân", "formatWeight bậc 11: " .. Util.formatWeight(1e10))
+		local price = Formulas.fishPrice(boss, 1e10, 1)
+		check(price >= 500000, "bán được rất nhiều xu: " .. price)
+		check(Formulas.gutYield(boss, 1e10) == Config.WorldBoss.GutYield, "mổ ra nguyên liệu boss")
+		check(
+			ItemData.materialFor(boss.Tier) == "Material_11" and ItemData.ById.Material_11,
+			"nguyên liệu boss"
+		)
+		check(ItemData.MaxTier == 10 and ItemData.BossTier == 11, "MaxTier giữ 10")
+		for _, id in { "Rod_11", "Hook_11", "Armor_5", "Charm_5" } do
+			local item = ItemData.ById[id]
+			check(
+				item and item.Tier == 11 and not ItemData.isSoldInShop(item),
+				id .. ": đồ bậc 11 chỉ chế tạo"
+			)
+		end
+		check(
+			ItemData.ById.Rod_10.Currency == "Pearls" and ItemData.ById.Rod_10.Price,
+			"cần 10 vẫn bán bằng ngọc"
+		)
+		for _, output in { "Rod_10", "Hook_10", "Rod_11", "Hook_11", "Armor_5", "Charm_5" } do
+			local recipe = CraftData.ById["Gear_" .. output]
+			check(recipe and recipe.Output.ItemId == output, "công thức " .. output)
+			local inputs = {}
+			for _, input in recipe.Inputs do
+				inputs[input.ItemId] = input.Count
+			end
+			check(
+				inputs.Material_11 and inputs.Material_10,
+				output .. ": nguyên liệu boss + nguyên liệu cấp 10"
+			)
+		end
+	end)
+
+	test(
+		"ShopService: 'Bán cả giỏ' không bán cá boss, chọn đúng con thì bán được rất nhiều xu",
+		function()
+			local net = captureNet()
+			local Shop = Loader.load("src/server/Services/ShopService.luau", { Shared = { Net = net } })
+			local data = {
+				Coins = 0,
+				Pearls = 0,
+				Inventory = {},
+				FishBag = {
+					{ Uid = "boss", Species = "WorldBoss", Tier = 11, Level = 100, Weight = 2e10 },
+					{
+						Uid = "tuna",
+						Species = "Tuna",
+						Tier = FishData.ById.Tuna.Tier,
+						Level = 20,
+						Weight = FishData.ById.Tuna.MinWeight,
+					},
+				},
+				Records = { CoinsEarned = 0 },
+			}
+			Shop:Init({
+				PlayerService = fakePlayerService(data),
+				WorldService = {
+					Tags = { Shop = "ShopNPC" },
+					IsNear = function()
+						return true
+					end,
+				},
+			})
+			net.Handlers.SellFish({}, "ALL")
+			check(#data.FishBag == 1 and data.FishBag[1].Uid == "boss", "cá boss còn trong giỏ")
+			local before = data.Coins
+			net.Handlers.SellFish({}, "boss")
+			check(#data.FishBag == 0 and data.Coins - before >= 500000, "bán cá boss")
+			check(data.Pearls == 0, "không có ngọc trai")
+		end
+	)
+
+	test("DevService: gọi boss / bỏ qua boss chỉ cho admin", function()
+		local service, net, _, playerService = retentionHarness("DevService", false)
+		local calls = {}
+		service:Init({
+			PlayerService = playerService,
+			WorldBossService = {
+				DevSummon = function()
+					table.insert(calls, "Summon")
+					return true
+				end,
+				DevSkip = function()
+					table.insert(calls, "Skip")
+					return true
+				end,
+			},
+		})
+		net.Handlers.DevCommand({ UserId = 999 }, "BossNow")
+		net.Handlers.DevCommand({ UserId = 999 }, "BossSkip")
+		check(#calls == 0, "người lạ không gọi được boss")
+		table.insert(Config.Dev.Admins, 999)
+		net.Handlers.DevCommand({ UserId = 999 }, "BossNow")
+		net.Handlers.DevCommand({ UserId = 999 }, "BossSkip")
+		table.remove(Config.Dev.Admins)
+		check(calls[1] == "Summon" and calls[2] == "Skip", "admin gọi / bỏ qua boss")
+	end)
+end
+
 -- Kiếm tiền (Robux) & lưu dữ liệu: tests/monetize.luau
 require("./monetize")(test, check, Loader)
 

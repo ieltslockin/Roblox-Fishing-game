@@ -73,6 +73,7 @@ Net.ServerToClient = {
 	"Fishing", -- sự kiện câu cá (eventName, payload)
 	"Combat", -- sự kiện giao tranh (eventName, payload)
 	"World", -- sự kiện thế giới: thu hoạch phân thải / lúa mì (eventName, payload)
+	"WorldBoss", -- Boss Thế Giới: phát cho MỌI client (eventName, payload) — xem WorldBossService
 }
 
 local folder
@@ -167,6 +168,10 @@ end
 
 function Net.fireClient(name, player, ...)
 	Net.event(name):FireClient(player, ...)
+end
+
+function Net.fireAllClients(name, ...)
+	Net.event(name):FireAllClients(...)
 end
 
 -- ===== Phía client =====

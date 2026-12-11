@@ -442,4 +442,45 @@ Config.Dev = {
 	ItemBundle = { Bait_6 = 20, GroundBait_6 = 10, Potion_Large = 5, Material_5 = 10 }, -- nút +vật phẩm
 }
 
+-- ===== Boss thế giới (WorldBossService, xem docs/WORLD_BOSS.md) =====
+-- Mọi server tính cùng giờ theo os.time() (UTC) + UtcOffsetHours, nên boss đến cùng lúc ở mọi server.
+Config.WorldBoss = {
+	Enabled = true,
+	UtcOffsetHours = 7, -- giờ Việt Nam
+	Schedule = { { 12, 45 }, { 18, 0 }, { 21, 0 } }, -- { giờ, phút } boss xuất hiện mỗi ngày
+	Duration = 30 * 60, -- boss ở lại bao lâu (giây); không ai hạ được thì bỏ đi
+	WarningSeconds = 10 * 60, -- đếm ngược trên HUD trước khi boss đến
+	-- Vị trí: Part gắn tag "WorldBossSpawn" (nếu có), không thì điểm này (mặt nước tự tìm theo vùng câu)
+	Position = Vector3.new(85, 0, -70),
+	JoinRadius = 45, -- quăng câu cách tâm boss trong bán kính này (ngang) thì vào trận
+	MaxFightDistance = 140, -- người chơi đi xa boss quá chừng này thì rời trận
+	Level = 100, -- cấp hiển thị của boss
+	Length = 46, -- chiều dài mô hình (stud)
+	Depth = 9, -- boss nằm dưới mặt nước bao sâu khi giao tranh
+	-- Máu chung: BaseHP + mỗi người tham gia cộng HpPlayerMult * máu cá bậc 10 cùng cấp người đó
+	BaseHP = 20000,
+	HpPlayerMult = 6,
+	-- Đòn đánh: mỗi người chịu đòn theo cấp của chính mình (cấp + DamageLevelBonus), nhân DamageMult
+	DamageLevelBonus = 5,
+	DamageMult = 1.2,
+	-- Cân nặng boss: 10^10 .. 10^11 cân (bậc 11 của hệ cân nặng)
+	MinWeight = 1e10,
+	MaxWeight = 1e11,
+	BasePrice = 200, -- giá bán = BasePrice * Rarities[11].PriceMult * hệ số cân nặng (~0.5–2.3 triệu xu)
+	GutYield = 3, -- nguyên liệu boss (Material_11) khi mổ (+1 nếu may nhờ Sức Hút)
+	-- Quà cho mọi người có gây sát thương (kể cả khi boss bỏ đi). CHỈ xu + vật phẩm, KHÔNG ngọc trai.
+	-- xu = RewardBase * cấp ^ RewardLevelExponent * (RewardMin + (1 - RewardMin) * min(1, phần sát thương * số người))
+	RewardBase = 120,
+	RewardLevelExponent = 1.6,
+	RewardMin = 0.35,
+	LeftMult = 0.5, -- boss bỏ đi: quà nhân hệ số này
+	-- Vật phẩm: "{T}" thay bằng bậc theo cấp người chơi (ceil(cấp / 10), 1..10)
+	RewardItems = { Potion_Large = 3, ["Bait_{T}"] = 10, ["GroundBait_{T}"] = 5 },
+	TopCount = 5, -- số dòng bảng top sát thương trên HUD
+	-- Hiệu ứng: rung camera (FXKit.shake tự giới hạn, giảm khi bật "Giảm hiệu ứng")
+	ShakeIntensity = 1.2,
+	ShakeSeconds = 2.5,
+	SkyFadeSeconds = 8, -- bầu trời chuyển đỏ / trở lại trong chừng này giây
+}
+
 return Config

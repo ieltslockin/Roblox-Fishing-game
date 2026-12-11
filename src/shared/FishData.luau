@@ -21,6 +21,8 @@
 --   Glow     0..1 độ phát sáng (vây/hoa văn Neon, hạt sáng); độ hiếm >= 5 luôn phát sáng ít nhiều
 --   EyeColor màu mắt (độ hiếm >= 5 thì mắt phát sáng)      Skin  tên Enum.Material của da (mặc định SmoothPlastic)
 
+local Config = require(script.Parent.Config)
+
 local FishData = {}
 
 -- stylua: ignore start
@@ -804,5 +806,36 @@ for _, fish in list do
 	FishData.ByTier[fish.Tier] = FishData.ByTier[fish.Tier] or {}
 	table.insert(FishData.ByTier[fish.Tier], fish)
 end
+
+-- ===== Boss thế giới (bậc 11) =====
+-- KHÔNG nằm trong List / ByTier (không bao giờ cắn câu thường, vòng lặp theo bậc 1..10 giữ nguyên);
+-- chỉ có trong ById để giỏ cá, bán, mổ, sổ cá nhận ra. Chỉ WorldBossService tạo ra con cá này.
+local bossConfig = Config.WorldBoss
+local BOSS = {
+	Id = "WorldBoss",
+	Name = "Huyết Long Ngư Vương",
+	NameEn = "Crimson Leviathan King",
+	Tier = 11,
+	Boss = true,
+	BasePrice = bossConfig.BasePrice,
+	MinWeight = bossConfig.MinWeight,
+	MaxWeight = bossConfig.MaxWeight,
+	GutYield = bossConfig.GutYield,
+	Color = rgb(120, 12, 18),
+	Length = bossConfig.Length,
+	-- Hình ảnh: thân lớn đỏ đen, mắt đỏ phát sáng
+	Body = "Shark",
+	Belly = rgb(28, 10, 12),
+	Accent = rgb(12, 8, 10),
+	Pattern = "Bands",
+	Tail = "Flame",
+	Dorsal = "Spiky",
+	Features = { Fangs = true, Horns = true, Plates = true, Spikes = 9, Gills = true, BigMouth = true },
+	Glow = 1,
+	EyeColor = rgb(255, 30, 20),
+	Skin = "Slate",
+}
+FishData.Boss = BOSS
+FishData.ById[BOSS.Id] = BOSS
 
 return FishData

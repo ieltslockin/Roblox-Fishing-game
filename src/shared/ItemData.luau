@@ -445,6 +445,66 @@ add({
 	DescEn = "The sea favors whoever wears it.",
 })
 
+-- ===== Bậc 11: đồ từ BOSS THẾ GIỚI (chỉ chế tạo, không bán ở tiệm) =====
+-- ItemData.MaxTier vẫn là 10 cho mọi vòng lặp cũ; bậc 11 là khối riêng, Rarities[11] đọc qua metatable.
+ItemData.BossTier = 11
+add({
+	Id = "Material_11",
+	Name = "Huyết Lân Long Vương",
+	NameEn = "Leviathan Blood Scale",
+	Type = "Material",
+	Tier = 11,
+	Desc = "Mổ Boss Thế Giới để có. Dùng chế trang bị cấp 10–11 ở Bàn Chế Tạo.",
+	DescEn = "Gut the World Boss to get it. Crafts tier 10–11 gear at the Crafting Bench.",
+})
+add({
+	Id = "Rod_11",
+	Name = "Cần Huyết Long",
+	NameEn = "Crimson Leviathan Rod",
+	Type = "Rod",
+	Tier = 11,
+	ATK = 620,
+	ReelPower = 1.85,
+	TensionResist = 0.28,
+	RepairCost = 120000,
+	Stats = { STR = 85, LUK = 130 },
+	Desc = "Cần câu bậc 11 rèn từ vảy Boss Thế Giới.",
+	DescEn = "A tier 11 rod forged from World Boss scales.",
+})
+add({
+	Id = "Hook_11",
+	Name = "Móc Nanh Long Vương",
+	NameEn = "Leviathan Fang Hook",
+	Type = "Hook",
+	Tier = 11,
+	TensionResist = 0.34,
+	Stats = { END = 48 },
+	Desc = "Móc bậc 11: giữ chắc mọi loài cá.",
+	DescEn = "Tier 11 hook: holds any fish.",
+})
+add({
+	Id = "Armor_5",
+	Name = "Giáp Huyết Lân",
+	NameEn = "Blood Scale Armor",
+	Type = "Armor",
+	Tier = 11,
+	HP = 2000,
+	Defense = 150,
+	Stats = { VIT = 75 },
+	Desc = "Giáp bậc 11 ghép từ vảy Boss Thế Giới.",
+	DescEn = "Tier 11 armor pieced from World Boss scales.",
+})
+add({
+	Id = "Charm_5",
+	Name = "Bùa Mắt Long Vương",
+	NameEn = "Leviathan Eye Charm",
+	Type = "Charm",
+	Tier = 11,
+	Stats = { STR = 40, VIT = 40, END = 40, INT = 40, LUK = 40, CHA = 40 },
+	Desc = "+40 mọi chỉ số.",
+	DescEn = "+40 to all stats.",
+})
+
 -- ===== Bình máu =====
 add({
 	Id = "Potion_Small",
