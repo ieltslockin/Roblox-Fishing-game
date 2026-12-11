@@ -19,6 +19,7 @@ return {
 		vi = "Điểm %d • Tinh hoa %d • Trang bị %d • Rèn luyện +%d%%",
 		en = "Points %d • Essence %d • Gear %d • Training +%d%%",
 	},
+	TitleBonus = { vi = "(+%d từ danh hiệu)", en = "(+%d from title)" },
 	EffectSTR = { vi = "→ Sát thương %s", en = "→ Attack %s" },
 	EffectVIT = { vi = "→ Máu tối đa %s", en = "→ Max HP %s" },
 	EffectEND = { vi = "→ Độ bền kéo cá %s", en = "→ Reeling stamina %s" },

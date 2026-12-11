@@ -10,7 +10,7 @@ local RetentionData = {}
 RetentionData.CycleLength = #Config.Daily.Rewards
 
 -- Khối dữ liệu mặc định: Daily = { Last = ngày nhận gần nhất, Streak = ngày thứ mấy của chuỗi đã nhận },
--- Badges = { [tênHuyHiệu] = true }, BestWeight = cá nặng nhất (gram)
+-- Badges = { [tênHuyHiệu] = true }, BestWeight = cá nặng nhất (cân, số nguyên)
 function RetentionData.template()
 	return { Daily = { Last = 0, Streak = 0 }, Badges = {}, BestWeight = 0 }
 end

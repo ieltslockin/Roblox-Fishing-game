@@ -13,6 +13,8 @@ local RunService = game:GetService("RunService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
+local FishData = require(Shared.FishData)
+local Formulas = require(Shared.Formulas)
 local SkillData = require(Shared.SkillData)
 local Util = require(Shared.Util)
 local Locale = require(Shared.Locale)
@@ -24,7 +26,7 @@ local store = nil
 local pendingSaves = 0 -- số lần lưu đang chạy (BindToClose chờ về 0)
 
 -- Phiên bản dữ liệu hiện tại. Đổi cấu trúc bản lưu thì tăng số này và thêm bước vào Migrations.
-DataService.CURRENT_VERSION = 3
+DataService.CURRENT_VERSION = 4
 
 local function zeroStats()
 	local stats = {}
@@ -70,6 +72,7 @@ function DataService.makeTemplate()
 		Quests = { ChainIndex = 1, BountiesDone = 0 }, -- Active = { Id, Progress, Def? }
 		Records = { TotalCaught = 0, TotalDefeated = 0, BestTier = 0, CoinsEarned = 0 },
 		Codex = {}, -- [speciesId] = cân nặng lớn nhất
+		TitleTier = 0, -- danh hiệu = bậc cá cao nhất từng câu được (Config.Titles)
 		Receipts = {}, -- id giao dịch Robux đã xử lý
 		StarterPackBought = false, -- đã mua Gói Khởi Đầu (chỉ 1 lần)
 		-- Language = "vi" | "en" ("" = chưa đặt, server đoán theo máy), LanguageChosen = người chơi đã tự chọn
@@ -119,6 +122,32 @@ DataService.Migrations = {
 	[2] = function(data)
 		-- v2 -> v3: cờ Gói Khởi Đầu
 		data.StarterPackBought = data.StarterPackBought == true
+	end,
+	[3] = function(data)
+		-- v3 -> v4: cân nặng theo bậc (bậc t nặng 10^(t-1)..10^t cân), danh hiệu.
+		-- Cân nặng thang cũ không quy đổi được: kỷ lục sổ cá về mức nhẹ nhất của loài (vẫn tính đã gặp),
+		-- cá trong giỏ lấy cân nặng trung vị của loài (bán / mổ không thiệt), kỷ lục bảng xếp hạng tính lại.
+		local best = 0
+		if type(data.Codex) == "table" then
+			for speciesId in data.Codex do
+				local species = FishData.ById[speciesId]
+				data.Codex[speciesId] = species and species.MinWeight or nil
+				best = math.max(best, species and species.MinWeight or 0)
+			end
+		end
+		if type(data.FishBag) == "table" then
+			for _, fish in data.FishBag do
+				local species = type(fish) == "table" and FishData.ById[fish.Species]
+				if species then
+					fish.Weight = Util.round(Formulas.rollWeight(species, 0.5), 2)
+				end
+			end
+		end
+		if type(data.Retention) == "table" then
+			data.Retention.BestWeight = math.floor(best + 0.5)
+		end
+		local records = type(data.Records) == "table" and data.Records or {}
+		data.TitleTier = math.clamp(math.floor(tonumber(records.BestTier) or 0), 0, #Config.Titles)
 	end,
 }
 

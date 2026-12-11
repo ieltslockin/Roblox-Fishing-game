@@ -142,6 +142,34 @@ return function(test, check, Loader_)
 		end
 	end)
 
+	test("dữ liệu: v3 -> v4 cân nặng theo bậc + danh hiệu", function()
+		local DataService = makeServer(fakeStore(), "job-A").DataService
+		local FishData = Loader.shared("FishData")
+		local data = DataService.migrate({
+			Version = 3,
+			Codex = { Tuna = 42.5, Anchovy = 0.1, Gone = 3 },
+			FishBag = { { Species = "Tuna", Tier = 4, Weight = 30 } },
+			Records = { TotalCaught = 9, TotalDefeated = 2, BestTier = 4, CoinsEarned = 0 },
+			Retention = { Daily = { Last = 0, Streak = 1 }, Badges = {}, BestWeight = 60000 },
+		})
+		local tuna = FishData.ById.Tuna
+		check(
+			data.Codex.Tuna == tuna.MinWeight and data.Codex.Gone == nil,
+			"sổ cá về mức nhẹ nhất, bỏ loài lạ"
+		)
+		local fish = data.FishBag[1]
+		check(
+			fish.Weight >= tuna.MinWeight and fish.Weight <= tuna.MaxWeight,
+			"cá trong giỏ vào khoảng mới"
+		)
+		check(
+			data.Retention.BestWeight == tuna.MinWeight,
+			"kỷ lục bảng xếp hạng tính lại (cân)"
+		)
+		check(data.TitleTier == 4, "danh hiệu từ bậc cá cao nhất")
+		check(DataService.migrate({ Level = 1 }).TitleTier == 0, "bản lưu mới: chưa có danh hiệu")
+	end)
+
 	test("dữ liệu: server khác đang giữ khóa thì chờ rồi kick, không ghi đè", function()
 		local store = fakeStore()
 		store.Data[KEY] =

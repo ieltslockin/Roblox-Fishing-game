@@ -127,6 +127,10 @@ return {
 		en = "%s unlocked! Train %d times per day.",
 	},
 	LevelUp = { vi = "LÊN CẤP %d! +%d điểm chỉ số", en = "LEVEL UP %d! +%d stat points" },
+	TitleUnlocked = {
+		vi = "Danh hiệu mới: %s! +%d Sức Hút",
+		en = "New title: %s! +%d Charisma",
+	},
 	NotOwned = { vi = "Bạn chưa sở hữu %s", en = "You don't own %s yet" },
 	CantSwapRod = {
 		vi = "Không thể đổi cần khi đang câu hoặc giao tranh",

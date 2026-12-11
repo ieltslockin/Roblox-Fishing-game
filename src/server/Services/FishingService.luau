@@ -272,8 +272,21 @@ function FishingService:GiveFish(player, fish, defeated)
 	data.Records.TotalCaught += 1
 	data.Records.BestTier = math.max(data.Records.BestTier, fish.Tier)
 	data.Codex[species.Id] = math.max(data.Codex[species.Id] or 0, fish.Weight)
+	-- Danh hiệu: bậc cá cao nhất (cá phản kháng phải thắng giao tranh mới tính)
+	local titleTier = Formulas.nextTitleTier(data.TitleTier, fish.Tier, defeated)
+	local newTitle = titleTier > (data.TitleTier or 0)
+	data.TitleTier = titleTier
+	player:SetAttribute("TitleTier", titleTier)
 
-	playerService:Changed(player)
+	playerService:Changed(player, newTitle)
+	if newTitle then
+		local L = playerService:Lang(player)
+		notify(
+			player,
+			L.t("Server.TitleUnlocked", L.name(Config.Titles[titleTier]), Config.Titles[titleTier].CHA),
+			"Rare"
+		)
+	end
 	playerService.Events.FishCaught:Fire(player, entry, defeated)
 	return entry
 end
@@ -566,7 +579,7 @@ function FishingService:Bite(player, session)
 	local pool = FishData.ByTier[tier]
 	local species = pool[rng:NextInteger(1, #pool)]
 	local minLevel, maxLevel = Formulas.fishLevelRange(tier)
-	local weight = species.MinWeight + (species.MaxWeight - species.MinWeight) * rng:NextNumber() ^ 1.6
+	local weight = Formulas.rollWeight(species, rng:NextNumber())
 	session.Fish = {
 		Species = species.Id,
 		Tier = tier,
@@ -707,6 +720,11 @@ function FishingService:Init(allServices)
 	Net.onServerEvent("AutoFish", onAutoFish)
 	Net.onServerEvent("CancelFishing", onCancel)
 	Net.onServerEvent("ReelResult", onReelResult)
+	-- Danh hiệu hiện cho mọi client (tên trên đầu, NPC phản ứng)
+	services.PlayerService.Events.Loaded:Connect(function(player)
+		local data = services.PlayerService:GetData(player)
+		player:SetAttribute("TitleTier", data and data.TitleTier or 0)
+	end)
 end
 
 function FishingService:Start()

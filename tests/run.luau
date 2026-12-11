@@ -1720,6 +1720,91 @@ test("SettingsService: chỉ nhận khóa hợp lệ, kẹp giá trị", functio
 	check(data.Settings.SkipSkillCutscenes == true, "cờ cutscene được lưu")
 end)
 
+-- ===== Cân nặng theo bậc & danh hiệu =====
+do
+	local Util = Loader.shared("Util")
+	local Formulas = Loader.shared("Formulas")
+	local Config = Loader.shared("Config")
+
+	test("cân nặng: mọi loài nằm trong khoảng của bậc (10^(t-1)..10^t)", function()
+		for _, species in FishData.List do
+			local lo, hi = 10 ^ (species.Tier - 1), 10 ^ species.Tier
+			check(
+				species.MinWeight >= lo and species.MaxWeight <= hi and species.MinWeight < species.MaxWeight,
+				species.Id .. ": cân nặng lệch bậc"
+			)
+			for _, u in { 0, 0.3, 0.7, 1 } do
+				local w = Formulas.rollWeight(species, u)
+				check(
+					w >= species.MinWeight - 1e-6 and w <= species.MaxWeight + 1e-6,
+					species.Id .. ": tung lệch khoảng"
+				)
+			end
+			check(
+				Formulas.rollWeight(species, 0.5) < math.sqrt(species.MinWeight * species.MaxWeight),
+				"lệch về phía nhẹ"
+			)
+		end
+	end)
+
+	test("giá tăng theo cân nặng trong cùng loài, gutYield", function()
+		for _, species in FishData.List do
+			local light = Formulas.fishPrice(species, species.MinWeight, 1)
+			local mid = Formulas.fishPrice(species, Formulas.rollWeight(species, 0.6), 1)
+			local heavy = Formulas.fishPrice(species, species.MaxWeight, 1)
+			check(
+				light <= mid and mid <= heavy and light < heavy,
+				species.Id .. ": giá không tăng theo cân"
+			)
+			check(Formulas.gutYield(species, species.MinWeight) == 1, "cá nhẹ được 1")
+			check(Formulas.gutYield(species, species.MaxWeight) == 2, "cá nặng được 2")
+		end
+	end)
+
+	test("Util.formatWeight song ngữ", function()
+		local cases = {
+			{ 8.42, "8,4 cân", "8.4 kg" },
+			{ 3250, "3.250 cân", "3,250 kg" },
+			{ 12500, "12,5 nghìn cân", "12.5K kg" },
+			{ 3.2e6, "3,2 triệu cân", "3.2M kg" },
+			{ 1.5e9, "1,5 tỷ cân", "1.5B kg" },
+			{ 250000, "250 nghìn cân", "250K kg" },
+			{ 5, "5 cân", "5 kg" },
+		}
+		for _, case in cases do
+			local vi, en = Util.formatWeight(case[1], "vi"), Util.formatWeight(case[1], "en")
+			check(vi == case[2], "vi " .. case[1] .. " -> " .. vi)
+			check(en == case[3], "en " .. case[1] .. " -> " .. en)
+		end
+	end)
+
+	test("danh hiệu: chỉ tăng, cá phản kháng phải thắng", function()
+		check(#Config.Titles == 10, "cần 10 danh hiệu")
+		local last = 0
+		for tier, title in Config.Titles do
+			check(title.Name and title.NameEn and title.CHA > last, "danh hiệu " .. tier .. " sai")
+			last = title.CHA
+		end
+		check(Formulas.nextTitleTier(0, 2, false) == 2, "cá bậc 2 không cần giao tranh")
+		check(Formulas.nextTitleTier(2, 5, false) == 2, "cá bậc 5 chưa thắng thì không tính")
+		check(Formulas.nextTitleTier(2, 5, true) == 5, "thắng thì lên ngay")
+		check(Formulas.nextTitleTier(5, 1, false) == 5, "không bao giờ giảm")
+		check(Formulas.nextTitleTier(nil, 1, false) == 1, "bản lưu thiếu trường")
+	end)
+
+	test("danh hiệu cộng CHA vào bảng chỉ số", function()
+		local data = { Stats = { STR = 5, VIT = 5, END = 5, INT = 5, LUK = 5, CHA = 5 }, Equipped = {} }
+		local plain = Formulas.statBreakdown(data).CHA
+		data.TitleTier = 7
+		local titled = Formulas.statBreakdown(data)
+		check(titled.CHA.Title == Config.Titles[7].CHA, "nguồn Danh hiệu riêng")
+		check(titled.CHA.Total == plain.Total + Config.Titles[7].CHA, "cộng vào tổng CHA")
+		check(titled.STR.Title == 0, "chỉ cộng CHA")
+		local before = Formulas.derived({ Stats = data.Stats, Equipped = {} }).SellMultiplier
+		check(Formulas.derived(data).SellMultiplier > before, "CHA danh hiệu tăng giá bán")
+	end)
+end
+
 -- Kiếm tiền (Robux) & lưu dữ liệu: tests/monetize.luau
 require("./monetize")(test, check, Loader)
 

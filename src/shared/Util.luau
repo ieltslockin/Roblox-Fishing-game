@@ -42,14 +42,41 @@ function Util.formatNumber(n)
 	return (n < 0 and "-" or "") .. formatted
 end
 
--- lang: "vi" (mặc định) hoặc "en" — chỉ khác đơn vị tấn
-function Util.formatWeight(kg, lang)
-	if kg >= 1000 then
-		return string.format(if lang == "en" then "%.2f t" else "%.2f tấn", kg / 1000)
-	elseif kg >= 1 then
-		return string.format("%.2f kg", kg)
+-- Số có tối đa `decimals` chữ số lẻ, bỏ số 0 thừa, nhóm hàng nghìn.
+-- vi: "3.250,5" ; en: "3,250.5"
+local function groupDecimal(n, decimals, lang)
+	local text = string.format("%." .. decimals .. "f", n)
+	local whole, frac = text:match("^(%d+)%.?(%d*)$")
+	frac = (frac or ""):gsub("0+$", "")
+	local thousands, point = if lang == "en" then "," else ".", if lang == "en" then "." else ","
+	local grouped = (whole:reverse():gsub("(%d%d%d)", "%1" .. thousands)):reverse()
+	if grouped:sub(1, 1) == thousands then
+		grouped = grouped:sub(2)
 	end
-	return string.format("%d g", math.floor(kg * 1000 + 0.5))
+	return if frac ~= "" then grouped .. point .. frac else grouped
+end
+
+local WEIGHT_UNITS = {
+	{ 1e9, " tỷ", "B" },
+	{ 1e6, " triệu", "M" },
+	{ 1e4, " nghìn", "K", 1e3 },
+}
+
+-- Cân nặng dễ đọc (1 cân ≈ 1 kg). lang: "vi" (mặc định) hoặc "en".
+-- vi: "8,4 cân", "3.250 cân", "12,5 nghìn cân", "3,2 triệu cân", "1,5 tỷ cân"
+-- en: "8.4 kg", "3,250 kg", "12.5K kg", "3.2M kg", "1.5B kg"
+function Util.formatWeight(weight, lang)
+	weight = math.max(tonumber(weight) or 0, 0)
+	local en = lang == "en"
+	local unit = if en then " kg" else " cân"
+	for _, step in WEIGHT_UNITS do
+		if weight >= step[1] then
+			local value = weight / (step[4] or step[1])
+			local suffix = if en then step[3] else step[2]
+			return groupDecimal(value, if value < 100 then 1 else 0, lang) .. suffix .. unit
+		end
+	end
+	return groupDecimal(weight, if weight < 100 then 1 else 0, lang) .. unit
 end
 
 function Util.round(n, decimals)

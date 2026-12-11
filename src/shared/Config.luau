@@ -101,6 +101,11 @@ Config.Fishing = {
 	-- (= kinh nghiệm hạ cá * CatchXpMultiplier, tối thiểu 1; hệ số 0 thì không cho). Từ bậc FightMinTier trở lên
 	-- phải giao tranh thắng mới câu được.
 	FightMinTier = 3,
+	-- Cân nặng: vị trí log trong khoảng của loài = u ^ WeightSkew (lớn hơn 1 = cá nặng hiếm hơn)
+	WeightSkew = 1.5,
+	-- Hệ số giá theo cân nặng: con nhẹ nhất x WeightPriceMin, nặng nhất x WeightPriceMax
+	WeightPriceMin = 0.4,
+	WeightPriceMax = 1.75,
 	CatchXpMultiplier = 0.5, -- CHƯA được chủ game duyệt
 	-- cá hiếm hơn cấp móc: mỗi bậc chênh lệch làm cá khỏe thêm 0.5 bậc khi kéo. Nhẹ vừa đủ để người chơi
 	-- miễn phí (móc xu tối đa cấp 7) vẫn kéo được cá cấp 8–10 và lên cấp 100; móc ngọc cấp 8–10 thì dễ hơn hẳn.
@@ -379,6 +384,25 @@ Config.Daily = {
 		{ Coins = 400, Items = { Potion_Large = 3, GroundBait_3 = 5 } },
 		{ Coins = 2500, Items = { Potion_Large = 5, Bait_4 = 15, GroundBait_4 = 10 } },
 	},
+}
+
+-- Danh hiệu theo bậc cá cao nhất từng câu được (data.TitleTier). Cá bậc >= Fishing.FightMinTier phải thắng
+-- giao tranh mới tính. CHA: Sức Hút cộng thêm (nguồn "Danh hiệu" trong bảng chỉ số).
+Config.TitleNpc = {
+	RespectMin = 7, -- danh hiệu từ bậc này: NPC kính chào
+	ScornMax = 3, -- danh hiệu tới bậc này (kể cả chưa có): NPC khinh bỉ
+}
+Config.Titles = {
+	{ Name = "Tân Thủ Cầm Cần", NameEn = "Rookie Rod-Holder", CHA = 2 },
+	{ Name = "Ngư Phủ Làng Chài", NameEn = "Village Fisher", CHA = 4 },
+	{ Name = "Tay Câu Lão Luyện", NameEn = "Seasoned Angler", CHA = 7 },
+	{ Name = "Cao Thủ Ngàn Cân", NameEn = "Thousand-Catty Ace", CHA = 11 },
+	{ Name = "Hiệp Khách Biển Khơi", NameEn = "Knight of the Open Sea", CHA = 16 },
+	{ Name = "Đại Sư Câu Cá", NameEn = "Grandmaster Angler", CHA = 22 },
+	{ Name = "Tông Sư Đại Dương", NameEn = "Sage of the Ocean", CHA = 30 },
+	{ Name = "Ngư Vương", NameEn = "Fisher King", CHA = 40 },
+	{ Name = "Ngư Thánh", NameEn = "Saint of the Sea", CHA = 52 },
+	{ Name = "Thần Câu Vạn Cân", NameEn = "God of the Ten-Thousand Catty Catch", CHA = 66 },
 }
 
 -- Bảng xếp hạng toàn server (OrderedDataStore). Tên kho = StorePrefix .. tên bảng.

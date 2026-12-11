@@ -24,12 +24,15 @@ local lastWritten = {} -- [player] = { [bảng] = điểm đã ghi }
 local names = {} -- [userId] = tên
 local warned = false
 
+-- Tên OrderedDataStore riêng khi đổi đơn vị điểm (Weight: gram thang cũ -> cân thang mới)
+local STORE_NAMES = { Weight = "WeightCan" }
+
 local function getStore(board)
 	if stores[board] == nil then
 		local ok, store = pcall(
 			DataStoreService.GetOrderedDataStore,
 			DataStoreService,
-			Config.Leaderboard.StorePrefix .. board
+			Config.Leaderboard.StorePrefix .. (STORE_NAMES[board] or board)
 		)
 		stores[board] = if ok then store else false
 	end
@@ -57,8 +60,7 @@ local function formatValue(board, score)
 	if board == "Level" then
 		return "Lv." .. score
 	elseif board == "Weight" then
-		local kg = score / 1000
-		return if kg >= 1000 then string.format("%.2f t", kg / 1000) else string.format("%.1f kg", kg)
+		return Util.formatWeight(score, "vi")
 	end
 	return Util.formatNumber(score)
 end
@@ -151,12 +153,12 @@ end
 
 function LeaderboardService:Init(allServices)
 	services = allServices
-	-- Cá nặng nhất (gram) tính ở đây để mọi nguồn cá đều được tính
+	-- Cá nặng nhất (cân, làm tròn, tối thiểu 1) tính ở đây để mọi nguồn cá đều được tính
 	services.PlayerService.Events.FishCaught:Connect(function(player, entry)
 		local data = services.PlayerService:GetData(player)
 		if data and type(entry.Weight) == "number" then
 			local retention = RetentionData.ensure(data)
-			retention.BestWeight = math.max(retention.BestWeight, math.floor(entry.Weight * 1000))
+			retention.BestWeight = math.max(retention.BestWeight, math.max(1, math.floor(entry.Weight + 0.5)))
 		end
 	end)
 end
