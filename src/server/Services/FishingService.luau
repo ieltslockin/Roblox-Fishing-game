@@ -257,6 +257,9 @@ function FishingService:EndSession(player, reason, fishEntry, xp)
 	end
 	sessions[player] = nil
 	FishingVisuals.destroyVisuals(session.Visuals)
+	if (reason == "Escaped" or reason == "Snapped") and services.NpcFunService then
+		services.NpcFunService:OnMiss(player) -- Ông Tám Mỏ Hỗn chửi người câu hụt
+	end
 	services.PlayerService:SetRodInHand(player, false)
 	if player.Parent then
 		Net.fireClient("Fishing", player, "Ended", { Reason = reason, Fish = fishEntry, XP = xp })

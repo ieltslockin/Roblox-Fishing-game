@@ -25,6 +25,7 @@ local ORDER = {
 	"SettingsService",
 	"BadgeService",
 	"LeaderboardService",
+	"NpcFunService",
 	"DevService",
 }
 

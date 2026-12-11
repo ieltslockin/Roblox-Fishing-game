@@ -48,6 +48,23 @@ LOOKS.BoBin = {
 	Face = { Brow = "Lazy", Eyes = "Half", Mouth = "Flat", Stubble = true, Wrinkles = true },
 	Props = { "NoodleBowl" },
 }
+-- Ông Tám Mỏ Hỗn: ông già áo ba lỗ số 8, ria mép, miệng lúc nào cũng mở để chửi người câu cá
+LOOKS.OngTam = {
+	Skin = hex("#d99a6c"),
+	Hair = { Style = "Short", Color = hex("#a9a49e") },
+	Shirt = { Style = "Tank", Color = hex("#5f86b8"), Emblem = "8", EmblemColor = hex("#ffffff") },
+	Pants = { Style = "Shorts", Color = hex("#6b4a2e") },
+	Shoes = { Style = "Sandal", Color = hex("#2a2a2a") },
+	Face = {
+		Brow = "Angry",
+		BrowColor = hex("#e2e2e6"),
+		Eyes = "Normal",
+		Mouth = "Open",
+		Mustache = true,
+		Wrinkles = true,
+	},
+	Props = {},
+}
 -- Long thiếu gia: tóc vàng vuốt keo, áo lụa đỏ viền vàng, kính râm, dây chuyền vàng, cần mạ vàng
 LOOKS.Long = {
 	Skin = hex("#f3d2b0"),

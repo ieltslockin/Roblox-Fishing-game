@@ -26,6 +26,7 @@ local SkillFX = require(script.Parent:WaitForChild("SkillFX"))
 local MovementFX = require(script.Parent:WaitForChild("MovementFX"))
 local NpcReactions = require(script.Parent:WaitForChild("NpcReactions"))
 local TitleTags = require(script.Parent:WaitForChild("TitleTags"))
+local NpcFun = require(script.Parent:WaitForChild("NpcFun"))
 
 local CharacterFX = {}
 
@@ -1210,6 +1211,9 @@ function CharacterFX.onReelResult(reason, fish)
 		return
 	end
 	clearLoop()
+	if reason == "Snapped" or reason == "Escaped" then
+		NpcFun.fishTaunt(lastBobber) -- con cá nhảy lên trêu "Mẹo gì thế, mẹo mày bé"
+	end
 	local definition = RESULT_CLIPS[reason]
 	if not definition then
 		return
@@ -1636,6 +1640,8 @@ function CharacterFX.init(_context)
 	-- Danh hiệu trên đầu người chơi + NPC kính chào / khinh bỉ theo danh hiệu
 	TitleTags.start()
 	NpcReactions.start()
+	-- Ông Tám Mỏ Hỗn (đấm / đá được, chửi người câu hụt)
+	NpcFun.start()
 	-- Chiêu của người chơi khác (attribute SkillCast)
 	SkillFX.start({
 		hasAnimation = function(key)

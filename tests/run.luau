@@ -38,6 +38,7 @@ local MODULES = {
 	"RateLimit",
 	"RetentionData",
 	"MarketRules",
+	"NpcFunRules",
 }
 for _, name in MODULES do
 	test("nạp module " .. name, function()
@@ -813,7 +814,11 @@ test("ngọc trai chỉ có khi nạp Robux", function()
 	for _, file in fs.readDir("src/server/Services") do
 		local source = fs.readFile("src/server/Services/" .. file)
 		-- MarketService chỉ CHUYỂN ngọc giữa người chơi (tests/market.luau kiểm tổng ngọc không tăng)
-		if file ~= "MonetizationService.luau" and file ~= "PlayerService.luau" and file ~= "MarketService.luau" then
+		if
+			file ~= "MonetizationService.luau"
+			and file ~= "PlayerService.luau"
+			and file ~= "MarketService.luau"
+		then
 			check(
 				not string.find(source, "Pearls%s*%+=") and not string.find(source, 'Give%(player, "Pearls"'),
 				file .. " không được cộng ngọc trai"
@@ -2130,6 +2135,37 @@ do
 		check(calls[1] == "Summon" and calls[2] == "Skip", "admin gọi / bỏ qua boss")
 	end)
 end
+
+-- Ông Tám Mỏ Hỗn: bầm tím, hồi phục, chuỗi pha bị đá
+test("Ông Tám: đấm / đá / hồi bầm / pha bị đá", function()
+	local Rules = Loader.shared("NpcFunRules")
+	local bruise = 0
+	for _ = 1, 10 do
+		bruise = Rules.hit(bruise, "Punch")
+	end
+	check(bruise == 1, "bầm tối đa 1")
+	check(
+		Rules.hit(0, "Kick") > 0 and Rules.hit(0, "Kick") < Rules.hit(0, "Punch"),
+		"đá bầm ít hơn đấm"
+	)
+	check(Rules.recover(0.5, 1, 1) == 0.5, "vừa bị đánh thì chưa hồi")
+	local value, waited = 1, 0
+	while value > 0 and waited < 120 do
+		value = Rules.recover(value, Rules.RecoverDelay + waited, 0.5)
+		waited += 0.5
+	end
+	check(waited >= 20 and waited <= 30, "hồi hết bầm trong 20–30 giây, đo được " .. waited)
+	check(Rules.phaseAt(0) == "Flying", "vừa đá: đang bay")
+	check(Rules.phaseAt(Rules.kickDuration() - 0.01) == "Standing", "cuối chuỗi: đứng dậy")
+	check(Rules.phaseAt(Rules.kickDuration() + 0.01) == "Idle", "hết chuỗi: về chỗ")
+	local seen = {}
+	for t = 0, Rules.kickDuration(), 0.05 do
+		seen[(Rules.phaseAt(t))] = true
+	end
+	for _, phase in Rules.PHASES do
+		check(seen[phase.Name], "thiếu pha " .. phase.Name)
+	end
+end)
 
 -- Kiếm tiền (Robux) & lưu dữ liệu: tests/monetize.luau
 require("./monetize")(test, check, Loader)

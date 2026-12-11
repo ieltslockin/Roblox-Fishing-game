@@ -2036,7 +2036,10 @@ scenario(
 			a:fire("TutorialSkip")
 			b:fire("TutorialSkip")
 			a:wait(0.5)
-			check(a:data().Tutorial.Done and b:data().Tutorial.Done, "không bỏ qua được hướng dẫn")
+			check(
+				a:data().Tutorial.Done and b:data().Tutorial.Done,
+				"không bỏ qua được hướng dẫn"
+			)
 			a:go("Fishing_Harbor")
 			b:go("Fishing_Harbor")
 			check(stateFolder:GetAttribute("Phase") == "Idle", "12:20: chưa có boss")

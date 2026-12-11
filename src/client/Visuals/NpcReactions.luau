@@ -7,12 +7,14 @@
 -- NPC đang câu (có dây câu) hoặc ngồi ghế chỉ xoay đầu, không xoay cả người. Tay đang cầm đồ thì không đổi tư thế tay.
 -- ReduceEffects: không cử động, chỉ hiện bong bóng thoại.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Locale = require(Shared.Locale)
+local NpcFunRules = require(Shared.NpcFunRules)
 
 local FXKit = require(script.Parent:WaitForChild("FXKit"))
 
@@ -39,6 +41,7 @@ local activeCount = 0
 
 local function isNpc(model)
 	return model:IsA("Model")
+		and not CollectionService:HasTag(model, NpcFunRules.Tag) -- Ông Tám có hoạt cảnh riêng (NpcFun)
 		and model:FindFirstChild("RightArmUpper") ~= nil
 		and model:FindFirstChild("Torso") ~= nil
 		and model:FindFirstChild("Head") ~= nil

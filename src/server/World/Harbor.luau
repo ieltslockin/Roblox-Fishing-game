@@ -8,6 +8,7 @@ local CollectionService = game:GetService("CollectionService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local ZoneData = require(Shared.ZoneData)
+local NpcFunRules = require(Shared.NpcFunRules)
 
 local Kit = require(script.Parent.Kit)
 local Characters = require(script.Parent.Characters)
@@ -849,6 +850,46 @@ local function populate(parent)
 		Pose = "SitEat",
 		CFrame = facingOut(42.5, 1),
 	})
+	-- Ông Tám Mỏ Hỗn: đứng mép cầu tàu đối diện nhà Bin, quay lưng ra hồ, chửi người câu cá.
+	-- Người chơi đấm (E) / đá (R) được (Services/NpcFunService + client Visuals/NpcFun).
+	do
+		local position = Vector3.new(40, deck, -(half - 1.3))
+		local tam = Characters.build(npcs, {
+			Name = "OngTam",
+			DisplayName = "Ông Tám Mỏ Hỗn",
+			NameKey = "World.NameOngTam",
+			CardKey = "World.CardOngTam",
+			Card = "Chuyên gia chửi người câu cá",
+			CardColor = Color3.fromRGB(255, 150, 120),
+			Look = Characters.LOOKS.OngTam,
+			Pose = "Shout",
+			CFrame = CFrame.lookAt(position, position + Vector3.new(0, 0, 1)),
+			Tag = NpcFunRules.Tag,
+		})
+		tam:SetAttribute("Home", tam.PrimaryPart.CFrame)
+		tam:SetAttribute("WaterY", Harbor.WaterY)
+		tam:SetAttribute("SkinColor", Characters.LOOKS.OngTam.Skin)
+		local torso = tam:FindFirstChild("Torso")
+		for index, action in
+			{
+				{ "NpcPunch", "Đấm", Enum.KeyCode.E, Enum.KeyCode.ButtonX },
+				{ "NpcKick", "Đá", Enum.KeyCode.R, Enum.KeyCode.ButtonY },
+			}
+		do
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.Name = action[1]
+			prompt:SetAttribute("Interaction", action[1])
+			prompt.ActionText = action[2]
+			prompt.ObjectText = "Ông Tám Mỏ Hỗn"
+			prompt.KeyboardKeyCode = action[3]
+			prompt.GamepadKeyCode = action[4]
+			prompt.HoldDuration = 0
+			prompt.MaxActivationDistance = 9
+			prompt.RequiresLineOfSight = false
+			prompt.UIOffset = Vector2.new(0, (index - 1) * 72)
+			prompt.Parent = torso
+		end
+	end
 	umbrella(
 		npcs,
 		Vector3.new(40, deck, half - 3.2),
