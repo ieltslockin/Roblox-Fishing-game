@@ -125,8 +125,8 @@ Config.Combat = {
 
 -- Cân bằng tiến trình (mục tiêu: ~2000 giờ để max mọi thứ — xem tests/balance.luau)
 Config.Balance = {
-	XpBase = 30, -- kinh nghiệm cần để lên cấp L = XpBase * L ^ XpExponent
-	XpExponent = 3.2,
+	XpBase = 46, -- kinh nghiệm cần để lên cấp L = XpBase * L ^ XpExponent (tests/balance: ~2000 giờ lên cấp 100)
+	XpExponent = 2.6,
 	FishXpBase = 8, -- kinh nghiệm khi giết cá cấp F = FishXpBase * F ^ FishXpExponent
 	FishXpExponent = 1.3,
 	FishHpBase = 40, -- máu cá = FishHpBase * cấp ^ FishHpExponent
@@ -241,11 +241,12 @@ Config.Crafting = {
 -- Cửa hàng & NPC
 Config.InteractDistance = 22
 Config.EssenceBaseCost = 20 -- ngọc trai cho 1 tinh hoa (+5 chỉ số), giá tăng dần
-Config.EssenceCostStep = 3
+Config.EssenceCostStep = 10
 Config.EssenceAmount = 5
 Config.EssenceMaxPerStat = 40 -- tối đa 40 tinh hoa mỗi chỉ số (+200)
 Config.SkillMaxLevel = 20
 Config.SkillBonusPerLevel = 0.08
+Config.SkillUpgradeCostExponent = 3.6 -- giá nâng kỹ năng (xu) = UpgradeBaseCost * cấp hiện tại ^ số mũ
 
 -- Gói ngọc trai mua bằng Robux (Developer Products).
 -- Tạo sản phẩm trong Creator Dashboard rồi dán ProductId vào đây. Id = 0 thì gói bị ẩn.

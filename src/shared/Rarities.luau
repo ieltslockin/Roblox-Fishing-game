@@ -72,7 +72,7 @@ local Rarities = {
 		Color = Color3.fromRGB(255, 70, 70),
 		Weight = 5,
 		PriceMult = 190,
-		PearlBonus = 2,
+		PearlBonus = 1,
 	},
 	{
 		Tier = 8,
@@ -82,7 +82,7 @@ local Rarities = {
 		Color = Color3.fromRGB(255, 215, 0),
 		Weight = 2,
 		PriceMult = 460,
-		PearlBonus = 5,
+		PearlBonus = 2,
 	},
 	{
 		Tier = 9,
@@ -92,7 +92,7 @@ local Rarities = {
 		Color = Color3.fromRGB(255, 130, 220),
 		Weight = 0.8,
 		PriceMult = 1100,
-		PearlBonus = 10,
+		PearlBonus = 3,
 	},
 	{
 		Tier = 10,
@@ -102,7 +102,7 @@ local Rarities = {
 		Color = Color3.fromRGB(255, 255, 255),
 		Weight = 0.3,
 		PriceMult = 2650,
-		PearlBonus = 25,
+		PearlBonus = 5,
 	},
 }
 

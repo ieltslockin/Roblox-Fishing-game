@@ -241,7 +241,7 @@ end
 -- Chi phí nâng kỹ năng từ cấp hiện tại lên cấp kế tiếp (xu)
 function Formulas.skillUpgradeCost(skillId, currentLevel)
 	local skill = SkillData.ById[skillId]
-	return math.floor(skill.UpgradeBaseCost * currentLevel ^ 1.6)
+	return math.floor(skill.UpgradeBaseCost * currentLevel ^ Config.SkillUpgradeCostExponent)
 end
 
 function Formulas.skillLevelMultiplier(skillLevel)

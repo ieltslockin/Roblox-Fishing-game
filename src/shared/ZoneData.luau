@@ -4,8 +4,8 @@
 
 local ZoneData = {
 	Harbor = { Id = "Harbor", Name = "Bến Cảng", NameEn = "Harbor", MaxTier = 4, RequiredLevel = 1 },
-	OpenSea = { Id = "OpenSea", Name = "Biển Khơi", NameEn = "Open Sea", MaxTier = 7, RequiredLevel = 25 },
-	Abyss = { Id = "Abyss", Name = "Vực Thẳm", NameEn = "The Abyss", MaxTier = 10, RequiredLevel = 55 },
+	OpenSea = { Id = "OpenSea", Name = "Biển Khơi", NameEn = "Open Sea", MaxTier = 7, RequiredLevel = 20 },
+	Abyss = { Id = "Abyss", Name = "Vực Thẳm", NameEn = "The Abyss", MaxTier = 10, RequiredLevel = 50 },
 }
 
 return ZoneData

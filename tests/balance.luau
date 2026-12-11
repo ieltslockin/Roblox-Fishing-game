@@ -22,6 +22,32 @@ local QuestData = Loader.shared("QuestData")
 
 local process = require("@lune/process")
 local quiet = table.find(process.args, "--quiet") ~= nil
+local summary = table.find(process.args, "--summary") ~= nil
+
+-- Thử nhanh một thông số mà không sửa Config:
+--   lune run tests/balance -- --summary --set Balance.XpExponent=2.6 --set EssenceCostStep=2
+for index, arg in process.args do
+	if arg == "--set" then
+		local path, value = string.match(process.args[index + 1] or "", "^([%w_%.]+)=(.+)$")
+		assert(path, "--set cần dạng Khóa=GiáTrị")
+		-- Gốc mặc định là Config; "Rarities.10.PearlBonus=5" để sửa bảng Rarities
+		local keys = string.split(path, ".")
+		local roots = { Rarities = Rarities, ZoneData = ZoneData }
+		local container = Config
+		if roots[keys[1]] then
+			container = roots[table.remove(keys, 1)]
+		end
+		local function key(k)
+			return tonumber(k) or k
+		end
+		for i = 1, #keys - 1 do
+			container = container[key(keys[i])]
+			assert(type(container) == "table", "không có " .. path)
+		end
+		assert(container[key(keys[#keys])] ~= nil, "không có " .. path)
+		container[key(keys[#keys])] = tonumber(value) or value
+	end
+end
 
 -- ===== Giả định về người chơi =====
 local ASSUME = {
@@ -644,7 +670,21 @@ local function fmt(n)
 	return string.format("%.0f", n)
 end
 
-if not quiet then
+if summary then
+	local parts = {}
+	for _, entry in timeline do
+		if entry.Level % 10 == 0 or entry.Level == 5 or entry.Level == 25 or entry.Level == 55 then
+			table.insert(parts, string.format("L%d=%.0f", entry.Level, entry.Hours))
+		end
+	end
+	print(table.concat(parts, " "))
+	local marks = {}
+	for _, name in { "Cấp 100", "Đủ trang bị", "6 kỹ năng cấp 20", "Đầy tinh hoa", "Đầy rèn luyện", "MAX MỌI THỨ" } do
+		table.insert(marks, string.format("%s=%s", name, if milestones[name] then string.format("%.0f", milestones[name]) else "—"))
+	end
+	print(table.concat(marks, " | "))
+	print(string.format("Xu %s (cá) + %s (truy nã); Ngọc %s + %s", fmt(totals.CoinsFromFish), fmt(totals.CoinsFromBounty), fmt(totals.PearlsFromFish), fmt(totals.PearlsFromBounty)))
+elseif not quiet then
 	print("=== Tiến trình theo cấp (giờ chơi) ===")
 	for _, entry in timeline do
 		print(string.format("  Cấp %3d: %7.1f giờ  %s", entry.Level, entry.Hours, entry.Info or ""))

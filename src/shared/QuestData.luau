@@ -12,6 +12,8 @@
 --   Train         { Count }                      hoàn thành buổi tập (gym / võ đường / ngồi thiền)
 -- Lưu ý: nhiệm vụ KHÔNG thưởng kinh nghiệm — muốn lên cấp phải đánh chết cá mạnh.
 
+local ZoneData = require(script.Parent.ZoneData)
+
 local QuestData = {}
 
 QuestData.Chain = {
@@ -136,9 +138,9 @@ QuestData.Chain = {
 		Id = "Q14",
 		Title = "Ra Khơi",
 		TitleEn = "Setting Sail",
-		Desc = "Đạt cấp 25 để được câu ở vùng Biển Khơi.",
-		DescEn = "Reach level 25 to fish in the Open Sea.",
-		Objective = { Type = "ReachLevel", Level = 25 },
+		Desc = string.format("Đạt cấp %d để được câu ở vùng Biển Khơi.", ZoneData.OpenSea.RequiredLevel),
+		DescEn = string.format("Reach level %d to fish in the Open Sea.", ZoneData.OpenSea.RequiredLevel),
+		Objective = { Type = "ReachLevel", Level = ZoneData.OpenSea.RequiredLevel },
 		Reward = { Coins = 10000, Pearls = 15 },
 	},
 	{
@@ -163,9 +165,9 @@ QuestData.Chain = {
 		Id = "Q17",
 		Title = "Xuống Vực Thẳm",
 		TitleEn = "Into the Abyss",
-		Desc = "Đạt cấp 55 để được câu ở Vực Thẳm.",
-		DescEn = "Reach level 55 to fish in the Abyss.",
-		Objective = { Type = "ReachLevel", Level = 55 },
+		Desc = string.format("Đạt cấp %d để được câu ở Vực Thẳm.", ZoneData.Abyss.RequiredLevel),
+		DescEn = string.format("Reach level %d to fish in the Abyss.", ZoneData.Abyss.RequiredLevel),
+		Objective = { Type = "ReachLevel", Level = ZoneData.Abyss.RequiredLevel },
 		Reward = { Coins = 200000, Pearls = 50 },
 	},
 	{
