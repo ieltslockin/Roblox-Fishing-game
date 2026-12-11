@@ -683,6 +683,27 @@ test("song ngữ: mọi khóa dùng trong mã nguồn đều tồn tại", funct
 			if Locale.has("Common.Type" .. item.Type) then nil else "Common.Type" .. item.Type
 		)
 	end
+	-- Chữ trong thế giới 3D và huy hiệu (thiếu thì hiện nguyên khóa / tiếng Việt cho người chơi tiếng Anh)
+	local dynamicKeys = {}
+	for zoneId, zone in Loader.shared("ZoneData") do
+		if type(zone) == "table" then
+			table.insert(dynamicKeys, "World.Gate" .. zoneId)
+		end
+	end
+	for _, species in FishData.List do
+		table.insert(dynamicKeys, "World.Fish_" .. species.Id)
+	end
+	for tier = 1, #Rarities do
+		table.insert(dynamicKeys, "World.Rarity_" .. tier)
+	end
+	for badge in Config.Badges or {} do
+		table.insert(dynamicKeys, "Retention.Badge" .. badge)
+	end
+	for _, key in dynamicKeys do
+		if not Locale.has(key) then
+			table.insert(missing, key)
+		end
+	end
 	check(#missing == 0, "Khóa chưa khai báo:\n" .. table.concat(missing, "\n"))
 end)
 
