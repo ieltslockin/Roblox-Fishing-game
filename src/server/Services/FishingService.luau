@@ -500,24 +500,28 @@ local function onAutoFish(player, target, groundBaitId, baitId)
 	if not data then
 		return
 	end
+	-- Fishing "AutoStopped" { Reason }: báo client tắt đồng hồ "Đang chuẩn bị..." khi tự câu dừng
+	-- giữa chừng mà không có sự kiện Fishing nào khác (docs/REQUESTS_FROM_UI.md mục 1)
+	-- Reason: "Busy" (giao tranh / đi cầu / đang kéo cá), "NoCharacter", "CastProblem", "Interrupted"
+	local function stopped(reason)
+		if player.Parent then
+			Net.fireClient("Fishing", player, "AutoStopped", { Reason = reason })
+		end
+	end
 	-- Đang chờ cá cắn: chạm lần nữa = thu câu
 	local current = sessions[player]
 	if current then
 		if current.State == "Waiting" then
 			FishingService:EndSession(player, "Cancelled")
+		else
+			-- Đang kéo / đang chấm kết quả (client có thể đã về Idle vì mất ReelResult): trả lời để
+			-- client không treo đồng hồ "Đang chuẩn bị..."
+			stopped("Busy")
 		end
 		return
 	end
 	if autoTokens[player] then
 		return -- đang tự câu: client vẫn chờ lần đó
-	end
-	-- Fishing "AutoStopped" { Reason }: báo client tắt đồng hồ "Đang chuẩn bị..." khi tự câu dừng
-	-- giữa chừng mà không có sự kiện Fishing nào khác (docs/REQUESTS_FROM_UI.md mục 1)
-	-- Reason: "Busy" (giao tranh / đi cầu), "NoCharacter", "CastProblem", "Interrupted"
-	local function stopped(reason)
-		if player.Parent then
-			Net.fireClient("Fishing", player, "AutoStopped", { Reason = reason })
-		end
 	end
 	if services.CombatService:IsFighting(player) or services.CraftingService:IsBusy(player) then
 		stopped("Busy")

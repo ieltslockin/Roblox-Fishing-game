@@ -1765,16 +1765,13 @@ scenario("giỏ cá đầy khi có và không có Game Pass Túi Cá Lớn", fun
 		local function fill(target, count)
 			local bag = target:data().FishBag
 			while #bag < count do
-				table.insert(
-					bag,
-					{
-						Uid = "f" .. #bag .. target.Player.Name,
-						Species = species,
-						Tier = 1,
-						Level = 1,
-						Weight = 1,
-					}
-				)
+				table.insert(bag, {
+					Uid = "f" .. #bag .. target.Player.Name,
+					Species = species,
+					Tier = 1,
+					Level = 1,
+					Weight = 1,
+				})
 			end
 		end
 		fill(plain, Config.FishBagCapacity)
@@ -1916,6 +1913,39 @@ scenario(
 			end
 		end
 		server.Errors = errors
+		return server, bot
+	end
+)
+
+scenario(
+	"chạm mặt nước lúc server vẫn đang kéo cá (client mất ReelResult) thì có trả lời",
+	function()
+		local server = newServer()
+		local bot = Bot.new(server)
+		server:run(function()
+			bot:go("Fishing_Harbor")
+			bot.Reel = "ignore" -- giả lập ReelResult bị mất: server vẫn ở trạng thái kéo
+			local since = server.Now
+			bot:fire("AutoFish")
+			check(
+				server:waitFor(function()
+					return server:lastMessage(bot.Player, "Fishing", "Bite", since) ~= nil
+				end, 30),
+				"cá không cắn"
+			)
+			bot:wait(7) -- client tự về Idle sau 6 giây
+			since = server.Now
+			bot:fire("AutoFish")
+			check(
+				server:waitFor(function()
+					return server:lastMessage(bot.Player, "Fishing", "AutoStopped", since) ~= nil
+				end, 2),
+				"AutoFish lúc server đang kéo phải trả lời AutoStopped (client treo 'Đang chuẩn bị')"
+			)
+			bot.Reel = "win"
+			bot:wait(60)
+			checkReleased(server, bot, "mất ReelResult")
+		end, 600)
 		return server, bot
 	end
 )
