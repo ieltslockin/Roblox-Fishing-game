@@ -67,8 +67,7 @@ local TYPE_ICON = {
 	Charm = "Charm",
 	Potion = "Potion",
 }
-local ID_ICON = { Waste = "Waste", Wheat = "Wheat" }
-local ID_EMOJI = { Junk_Shoe = "👟" }
+local ID_ICON = { Waste = "Waste", Wheat = "Wheat", Junk_Shoe = "Shoe" }
 
 local NEUTRAL = Color3.fromRGB(150, 160, 175)
 
@@ -147,11 +146,6 @@ function ItemIcons.make(itemId, props)
 		label.Image = "rbxassetid://" .. ItemIcons.AtlasId
 		label.ImageRectOffset = offset
 		label.ImageRectSize = size
-	elseif item and ID_EMOJI[item.Id] then
-		label = Instance.new("TextLabel")
-		label.BackgroundTransparency = 1
-		label.TextScaled = true
-		label.Text = ID_EMOJI[item.Id]
 	else
 		local iconName = item and (ID_ICON[ItemIcons.baseId(itemId)] or TYPE_ICON[item.Type]) or "Info"
 		label = Icons.make(iconName)

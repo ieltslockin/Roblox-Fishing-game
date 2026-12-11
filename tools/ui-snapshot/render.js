@@ -746,6 +746,11 @@
 		div.className = "img";
 		var alpha = 1 - (p.ImageTransparency || 0);
 		div.style.opacity = String(alpha);
+		var r = cornerRadius(node);
+		if (r > 0) {
+			div.style.borderRadius = r + "px";
+			div.style.overflow = "hidden";
+		}
 		if (/rbxthumb|AvatarHeadShot/i.test(img)) {
 			div.classList.add("avatar");
 		} else {
@@ -879,7 +884,8 @@
 
 	function postChecks(node, chain, meta) {
 		var nextChain = chain.concat([node]);
-		if (node._text && node._text.text !== "" && node._textAlpha > 0.5) {
+		var decorative = /IconShapes/.test(node._path || "");
+		if (!decorative && node._text && node._text.text !== "" && node._textAlpha > 0.5) {
 			var minPx = meta.touch ? 11 : 12;
 			if (node._effectiveText < minPx - 0.01 && node._text.text.replace(/\s/g, "").length > 1) {
 				issue("text-tiny", node, "chữ " + node._effectiveText.toFixed(1) + "px trên màn hình: \"" + node._text.text.slice(0, 40) + "\"");

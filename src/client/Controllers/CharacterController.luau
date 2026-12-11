@@ -922,7 +922,7 @@ local function skillsPage(page)
 				local active = unlocked and formIndex == currentForm
 				local formCard = UIKit.create("Frame", {
 					BackgroundColor3 = if active
-						then Theme.Header
+						then Theme.PanelLight
 						elseif unlocked then Theme.Panel
 						else Theme.PanelDark,
 					BorderSizePixel = 0,
@@ -949,7 +949,7 @@ local function skillsPage(page)
 						then (if active then Locale.T("Character.FormActive") else "✔")
 						else "🔒 " .. Locale.T("Character.FormUnlock", form.UnlockSkillLevel),
 					TextSize = 13,
-					TextColor3 = if unlocked then Theme.Good else Theme.Warn,
+					TextColor3 = if active then Theme.Accent elseif unlocked then Theme.Good else Theme.Warn,
 					TextXAlignment = Enum.TextXAlignment.Right,
 					AnchorPoint = Vector2.new(1, 0),
 					Position = UDim2.new(1, -8, 0, 7),

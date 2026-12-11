@@ -217,11 +217,13 @@ function Motion.windowOpen(frame, content)
 		frame.GroupTransparency = 1
 		Motion.tween(frame, Motion.OpenTime * 0.8, { GroupTransparency = 0 })
 	end
+	-- FitScale: cửa sổ đã được thu nhỏ cho vừa màn hình nhỏ (UIKit.window)
+	local target = frame:GetAttribute("FitScale") or 1
 	if Motion.reduced() then
-		scale.Scale = 1
+		scale.Scale = target
 	else
-		scale.Scale = 0.82
-		Motion.tween(scale, Motion.OpenTime, { Scale = 1 }, Enum.EasingStyle.Back)
+		scale.Scale = 0.82 * target
+		Motion.tween(scale, Motion.OpenTime, { Scale = target }, Enum.EasingStyle.Back)
 		Motion.stagger(content)
 	end
 	Motion.sound("Open")
@@ -244,7 +246,7 @@ function Motion.windowClose(frame, done)
 		Motion.tween(
 			scale,
 			Motion.CloseTime,
-			{ Scale = 0.88 },
+			{ Scale = 0.88 * (frame:GetAttribute("FitScale") or 1) },
 			Enum.EasingStyle.Quad,
 			Enum.EasingDirection.In
 		)
@@ -253,7 +255,7 @@ function Motion.windowClose(frame, done)
 	task.delay(Motion.CloseTime, function()
 		if tokens[frame] == token then
 			frame.Visible = false
-			scale.Scale = 1
+			scale.Scale = frame:GetAttribute("FitScale") or 1
 			if done then
 				done()
 			end

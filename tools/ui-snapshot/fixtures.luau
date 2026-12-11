@@ -115,6 +115,8 @@ function Fixtures.build(Runtime, profile)
 			data.Quests.Active = { Id = chainQuest.Id, Progress = 0 }
 		end
 		data.Training = { Day = Formulas.dayIndex(now), Used = 1, Sessions = 6 }
+		-- Quà ngày: đã nhận 3 ngày liên tiếp, hôm nay chưa nhận
+		data.Retention = { Daily = { Last = Formulas.dayIndex(now) - 1, Streak = 3 }, Badges = {}, BestWeight = 0 }
 	end
 
 	local totals = Formulas.statTotals(data)
@@ -125,6 +127,7 @@ function Fixtures.build(Runtime, profile)
 		Totals = totals,
 		XPToNext = Formulas.xpToNext(data.Level),
 		Premium = false,
+		GamePasses = if profile == "new" then {} else { BigBag = true },
 		ServerTime = now,
 		BountyOptions = if QuestData.bountyUnlocked(data.Quests) and not data.Quests.Active
 			then QuestData.bountyOptions(data.Level)

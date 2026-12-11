@@ -116,7 +116,7 @@ local ctx = {
 fs.writeDir(outDir)
 local index = {}
 for _, scene in Scenes.list(profile) do
-	if not filter or string.find(scene.Name, filter) then
+	if not filter or string.find(scene.Name, filter, 1, true) then
 		local before = #Runtime.Log
 		if not scene.KeepOpen then
 			ctx.UIKit.closeAllWindows()

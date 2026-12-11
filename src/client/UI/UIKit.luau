@@ -39,6 +39,36 @@ function UIKit.create(className, props, children)
 	return instance
 end
 
+-- Gradient "nổi" dùng chung: sáng ở trên, có một dải tối ở đáy làm chân nút / thẻ (kiểu 3D hoạt hình).
+-- UIGradient nhân với màu nền nên dùng được cho mọi màu nút.
+local function liftGradient(lip)
+	lip = lip or 0.82
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+		ColorSequenceKeypoint.new(lip - 0.02, Color3.fromRGB(232, 236, 244)),
+		ColorSequenceKeypoint.new(lip, Color3.fromRGB(176, 184, 204)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(162, 170, 192)),
+	})
+end
+UIKit.liftGradient = liftGradient
+
+-- Bỏ biểu tượng / emoji ở đầu chữ (vd. tiêu đề "👤 Nhân Vật" khi cửa sổ đã có biểu tượng riêng)
+function UIKit.stripIcon(text)
+	if type(text) ~= "string" then
+		return text
+	end
+	local start = 1
+	for position, code in utf8.codes(text) do
+		-- emoji, ký hiệu, khoảng trắng, ký tự nối / biến thể; chữ tiếng Việt đều < U+2000
+		if code >= 0x2000 or code == 0x20 or code == 0xA0 then
+			start = position + #utf8.char(code)
+		else
+			break
+		end
+	end
+	return string.sub(text, start)
+end
+
 local function withDefaults(props, defaults)
 	for key, value in defaults do
 		if props[key] == nil then
@@ -48,11 +78,27 @@ local function withDefaults(props, defaults)
 	return props
 end
 
+-- Bo góc. Gọi lại trên cùng một phần tử thì đổi bán kính của UICorner đã có (Roblox chỉ dùng một UICorner;
+-- trước đây nút tròn bị tạo 2 UICorner nên có máy hiện vuông).
 function UIKit.corner(parent, radius)
+	local existing = parent:FindFirstChildOfClass("UICorner")
+	if existing then
+		existing.CornerRadius = UDim.new(0, radius or 8)
+		return existing
+	end
 	return UIKit.create("UICorner", { CornerRadius = UDim.new(0, radius or 8), Parent = parent })
 end
 
+-- Viền khung. Gọi lại trên cùng phần tử thì đổi viền đã có (Roblox chỉ vẽ một UIStroke viền khung).
 function UIKit.stroke(parent, color, thickness, transparency)
+	for _, child in parent:GetChildren() do
+		if child:IsA("UIStroke") and child.ApplyStrokeMode == Enum.ApplyStrokeMode.Border then
+			child.Color = color or Theme.Stroke
+			child.Thickness = thickness or 1.5
+			child.Transparency = transparency or 0
+			return child
+		end
+	end
 	return UIKit.create("UIStroke", {
 		Color = color or Theme.Stroke,
 		Thickness = thickness or 1.5,
@@ -93,7 +139,13 @@ function UIKit.panel(props)
 	)
 	local frame = UIKit.create("Frame", props)
 	UIKit.corner(frame, Theme.Radius)
-	UIKit.stroke(frame, Theme.Outline, Theme.OutlineThickness, 0.1)
+	UIKit.stroke(frame, Theme.Outline, Theme.OutlineThickness, 0.05)
+	UIKit.create("UIGradient", {
+		Name = "Shade",
+		Rotation = 90,
+		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(214, 222, 236)),
+		Parent = frame,
+	})
 	return frame
 end
 
@@ -106,12 +158,26 @@ function UIKit.card(props)
 	})
 	local frame = UIKit.create("Frame", props)
 	UIKit.corner(frame, 14)
-	UIKit.stroke(frame, Theme.Outline, 2, 0.35)
+	UIKit.stroke(frame, Theme.Outline, 2, 0.25)
+	UIKit.create("UIGradient", {
+		Name = "Shade",
+		Rotation = 90,
+		Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(222, 230, 242)),
+		Parent = frame,
+	})
 	return frame
 end
 
 -- Viền chữ tối cho chữ nổi trên nền sáng / thế giới 3D
 function UIKit.textStroke(label, thickness)
+	for _, child in label:GetChildren() do
+		if child:IsA("UIStroke") and child.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual then
+			child.Color = Theme.Outline
+			child.Thickness = thickness or 2
+			child.Transparency = 0
+			return child
+		end
+	end
 	return UIKit.create("UIStroke", {
 		Color = Theme.Outline,
 		Thickness = thickness or 2,
@@ -129,7 +195,22 @@ function UIKit.label(props)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.new(1, 0, 0, 20),
 	})
-	return UIKit.create("TextLabel", props)
+	local label = UIKit.create("TextLabel", props)
+	-- Viền chữ mảnh mặc định cho chữ sáng: chữ màu (vàng, xanh lá...) vẫn đọc rõ trên nền xanh biển.
+	-- Chữ tối (trên huy hiệu vàng, nhãn phím) thì không viền.
+	local color = label.TextColor3
+	if 0.299 * color.R + 0.587 * color.G + 0.114 * color.B < 0.5 then
+		return label
+	end
+	UIKit.create("UIStroke", {
+		Name = "TextOutline",
+		Color = Theme.Outline,
+		Thickness = 1,
+		Transparency = 0.45,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+		Parent = label,
+	})
+	return label
 end
 
 -- Nút bấm. Đặt attribute "Disabled" = true để chặn bấm (UIKit.setEnabled).
@@ -146,21 +227,28 @@ function UIKit.button(props, onClick)
 	})
 	local button = UIKit.create("TextButton", props)
 	UIKit.corner(button, Theme.ButtonRadius)
-	UIKit.stroke(button, Theme.Outline, 2.5, 0.05)
+	UIKit.stroke(button, Theme.Outline, 2.5, 0)
 	UIKit.create("UIGradient", {
 		Name = "Shade",
 		Rotation = 90,
-		Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 205, 215)),
+		Color = liftGradient(),
 		Parent = button,
 	})
 	if button.Text ~= "" or props.TextKey then
 		UIKit.create("UIStroke", {
 			Color = Theme.Outline,
-			Thickness = 1.5,
-			Transparency = 0.35,
+			Thickness = 2,
+			Transparency = 0.15,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
 			Parent = button,
 		})
+		-- Chữ nút không bao giờ tràn: tự thu nhỏ khi chữ dài (vd. "Đang dùng", "Bán tất cả")
+		if props.AutomaticSize == nil and not props.TextScaled then
+			local maxSize = button.TextSize
+			button.TextScaled = true
+			button.TextWrapped = true
+			UIKit.create("UITextSizeConstraint", { MaxTextSize = maxSize, MinTextSize = 9, Parent = button })
+		end
 	end
 	Motion.press(button)
 	if onClick then
@@ -176,7 +264,8 @@ end
 function UIKit.setEnabled(button, enabled, enabledColor)
 	button:SetAttribute("Disabled", not enabled)
 	button.BackgroundColor3 = if enabled then (enabledColor or Theme.Button) else Theme.ButtonDisabled
-	button.TextTransparency = if enabled then 0 else 0.35
+	button.TextTransparency = if enabled then 0 else 0.25
+	button.AutoButtonColor = false
 end
 
 -- Nút vuông lớn có biểu tượng (và chữ ngắn bên dưới nếu có captionKey).
@@ -250,12 +339,12 @@ function UIKit.bar(props)
 		Size = props.Size,
 		Position = props.Position or UDim2.new(),
 		AnchorPoint = props.AnchorPoint or Vector2.zero,
-		BackgroundColor3 = props.Background or Color3.fromRGB(12, 18, 28),
+		BackgroundColor3 = props.Background or Color3.fromRGB(12, 32, 64),
 		BorderSizePixel = 0,
 		LayoutOrder = props.LayoutOrder or 0,
 		Parent = props.Parent,
 	})
-	UIKit.corner(frame, 6)
+	UIKit.corner(frame, 8)
 	local fill = UIKit.create("Frame", {
 		Name = "Fill",
 		Size = UDim2.fromScale(0, 1),
@@ -263,13 +352,23 @@ function UIKit.bar(props)
 		BorderSizePixel = 0,
 		Parent = frame,
 	})
-	UIKit.corner(fill, 6)
+	UIKit.corner(fill, 8)
+	-- Vệt sáng trên thanh đầy (trông bóng, tươi hơn)
+	UIKit.create("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+			ColorSequenceKeypoint.new(0.45, Color3.fromRGB(245, 245, 245)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 205, 215)),
+		}),
+		Parent = fill,
+	})
 	local text = UIKit.label({
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Font = Theme.FontBold,
 		TextSize = props.TextSize or 13,
-		TextStrokeTransparency = 0.4,
+		TextStrokeTransparency = 0.25,
 		ZIndex = 2,
 		Text = "",
 		Parent = frame,
@@ -503,6 +602,7 @@ end
 -- Mọi cửa sổ có nút ✕; bấm ra ngoài cửa sổ (vào lớp nền mờ) cũng đóng — người chơi không bao giờ bị kẹt.
 -- Mở: nảy Back-Out ~240 ms, các phần tử con hiện lần lượt; đóng: thu nhỏ + mờ ~150 ms (Motion).
 local windows = {}
+local resizeHandlers = {} -- gọi lại khi kích thước vùng giao diện đổi (UIKit.scaledRoot)
 local backdrops = {} -- [parent] = lớp nền mờ phía sau cửa sổ
 
 local function anyOpen(predicate)
@@ -514,7 +614,7 @@ local function anyOpen(predicate)
 	return false
 end
 
-local BACKDROP_TRANSPARENCY = 0.55
+local BACKDROP_TRANSPARENCY = 0.45
 
 local function refreshBackdrops()
 	for parent, backdrop in backdrops do
@@ -598,47 +698,93 @@ function UIKit.window(parent, title, width, height, options)
 	})
 	UIKit.corner(frame, Theme.Radius + 4)
 	UIKit.stroke(frame, Theme.Outline, Theme.OutlineThickness + 1, 0)
-	UIKit.create("UIGradient", {
-		Rotation = 90,
-		Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 196, 210)),
-		Parent = frame,
-	})
+	if options.Plain then
+		-- Frame thường: gradient chỉ tô nền (với CanvasGroup gradient sẽ nhuộm cả nội dung nên không dùng)
+		UIKit.create("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(222, 230, 242)),
+			Parent = frame,
+		})
+	end
+	-- Dải tiêu đề gỗ ấm: góc trên bo theo cửa sổ, đáy phẳng, có vệt sáng và gờ tối ở đáy
+	local headerColor = options.HeaderColor or Theme.Header
 	local headerBand = UIKit.create("Frame", {
 		Name = "Header",
-		BackgroundColor3 = options.HeaderColor or Theme.Header,
+		BackgroundColor3 = headerColor,
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, 60),
 		Parent = frame,
 	})
-	if options.Plain then
-		UIKit.corner(headerBand, Theme.Radius + 4)
-	end
-	UIKit.create("UIGradient", {
-		Rotation = 90,
-		Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 180, 200)),
+	UIKit.corner(headerBand, Theme.Radius + 4)
+	local headerFill = UIKit.create("Frame", {
+		Name = "HeaderFill",
+		BackgroundColor3 = headerColor,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, Theme.Radius + 6),
+		Parent = headerBand,
+	})
+	-- Controller đổi màu dải tiêu đề (vd. theo độ hiếm) thì phần lấp góc đổi theo
+	headerBand:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+		headerFill.BackgroundColor3 = headerBand.BackgroundColor3
+	end)
+	UIKit.create("Frame", {
+		Name = "HeaderShine",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.86,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(10, 6),
+		Size = UDim2.new(1, -20, 0, 16),
+		ZIndex = 2,
+		Parent = headerBand,
+	}, { UIKit.create("UICorner", { CornerRadius = UDim.new(0.5, 0) }) })
+	UIKit.create("Frame", {
+		Name = "HeaderEdge",
+		BackgroundColor3 = Theme.Outline,
+		BackgroundTransparency = 0.55,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Size = UDim2.new(1, 0, 0, 4),
+		ZIndex = 2,
 		Parent = headerBand,
 	})
 	local titleX = 20
 	local headerIcon
 	if options.Icon then
 		headerIcon = Icons.make(options.Icon, {
-			Position = UDim2.fromOffset(14, 8),
-			Size = UDim2.fromOffset(44, 44),
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 12, 0.5, -1),
+			Size = UDim2.fromOffset(46, 46),
+			ZIndex = 3,
 			Parent = headerBand,
 		})
 		titleX = 66
 	end
+	-- Tiêu đề: chữ to có viền, tự thu nhỏ (không cắt "…") khi dài; bỏ emoji ở đầu chuỗi (đã có biểu tượng)
 	local header = UIKit.label({
 		TextKey = title,
 		Font = Theme.FontBlack,
 		TextSize = Theme.TitleSize,
+		TextScaled = true,
 		TextColor3 = Theme.Text,
-		Position = UDim2.fromOffset(titleX, 0),
-		Size = UDim2.new(1, -titleX - 80, 1, 0),
-		TextTruncate = Enum.TextTruncate.AtEnd,
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, titleX, 0.5, -1),
+		Size = UDim2.new(1, -titleX - 76, 0, 38),
+		ZIndex = 3,
 		Parent = headerBand,
 	})
-	UIKit.textStroke(header, 2.5)
+	UIKit.create("UITextSizeConstraint", { MaxTextSize = Theme.TitleSize, MinTextSize = 16, Parent = header })
+	UIKit.textStroke(header, 3)
+	local function cleanTitle()
+		local clean = UIKit.stripIcon(header.Text)
+		if clean ~= header.Text then
+			header.Text = clean
+		end
+	end
+	header:GetPropertyChangedSignal("Text"):Connect(cleanTitle)
+	cleanTitle()
 	local content = UIKit.create("Frame", {
 		Name = "Content",
 		BackgroundTransparency = 1,
@@ -711,13 +857,35 @@ function UIKit.window(parent, title, width, height, options)
 	end
 	local closeButton = UIKit.iconButton("Close", {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -12, 0, 30),
+		Position = UDim2.new(1, -10, 0, 30),
 		Size = UDim2.fromOffset(46, 46),
 		BackgroundColor3 = Theme.Bad,
+		ZIndex = 4,
 		Parent = frame,
 	}, function()
 		window:Close()
 	end)
+	UIKit.corner(closeButton, 23)
+	-- Vừa màn hình: cửa sổ lớn hơn vùng hiển thị (điện thoại) thì thu nhỏ cả cửa sổ (Motion dùng FitScale)
+	local function refit()
+		local logical = UIKit.LogicalSize
+		local fit = 1
+		if logical then
+			local size = frame.Size
+			fit = math.min(
+				1,
+				(logical.X - 24) / math.max(1, size.X.Offset),
+				(logical.Y - 20) / math.max(1, size.Y.Offset)
+			)
+		end
+		frame:SetAttribute("FitScale", fit)
+		if isOpen then
+			Motion.scaleOf(frame).Scale = fit
+		end
+	end
+	table.insert(resizeHandlers, refit)
+	frame:GetPropertyChangedSignal("Size"):Connect(refit)
+	refit()
 	closeButton.Name = "CloseButton"
 	closeButton:SetAttribute("Sound", "None")
 	window.CloseButton = closeButton
@@ -735,7 +903,13 @@ function UIKit.anyWindowOpen()
 	return anyOpen()
 end
 
--- Khung gốc tự co giãn theo kích thước màn hình (điện thoại / máy tính)
+-- Khung gốc tự co giãn theo kích thước màn hình (điện thoại / máy tính).
+-- Thiết kế cho 1280 x 760. Màn hình thấp (điện thoại ngang, cao < 500 điểm) phóng to thêm để chữ đọc được;
+-- cửa sổ to hơn vùng còn lại thì tự thu nhỏ (UIKit.window -> FitScale).
+-- UIKit.Scale = tỉ lệ hiện tại, UIKit.LogicalSize = kích thước vùng giao diện tính theo đơn vị thiết kế,
+-- UIKit.Compact = true khi màn hình thấp (controller dùng để xếp HUD gọn hơn).
+UIKit.Scale = 1
+UIKit.Compact = false
 function UIKit.scaledRoot(screenGui)
 	local root = UIKit.create("Frame", {
 		Name = "Root",
@@ -745,15 +919,35 @@ function UIKit.scaledRoot(screenGui)
 	})
 	local scale = UIKit.create("UIScale", { Parent = root })
 	local camera = workspace.CurrentCamera
+	local GuiService = game:GetService("GuiService")
 	local function update()
 		local viewport = camera.ViewportSize
-		local value = math.clamp(math.min(viewport.X / 1280, viewport.Y / 760), 0.5, 1.25)
+		local inset = if screenGui.IgnoreGuiInset then 0 else GuiService:GetGuiInset().Y
+		local usable = Vector2.new(viewport.X, math.max(1, viewport.Y - inset))
+		local value = math.min(viewport.X / 1280, viewport.Y / 760)
+		local compact = viewport.Y < 500
+		if compact then
+			value *= 1.3
+		end
+		value = math.clamp(value, 0.55, 1.25)
 		scale.Scale = value
 		root.Size = UDim2.fromScale(1 / value, 1 / value)
+		UIKit.Scale = value
+		UIKit.Compact = compact
+		UIKit.LogicalSize = usable / value
+		for _, handler in resizeHandlers do
+			task.spawn(handler)
+		end
 	end
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(update)
 	update()
 	return root
+end
+
+-- Gọi handler mỗi khi vùng giao diện đổi kích thước (xoay máy, đổi cửa sổ). Gọi ngay một lần.
+function UIKit.onResize(handler)
+	table.insert(resizeHandlers, handler)
+	task.spawn(handler)
 end
 
 -- Định dạng tiền
