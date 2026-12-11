@@ -8,12 +8,21 @@ return {
 		vi = "%s\nChọn %d chỉ số, trả xu rồi ở gần đây %d phút: mỗi chỉ số +%d%% (tối đa +%d%% mỗi chỉ số).\nRèn luyện tăng theo %%, lên cấp tăng theo điểm.",
 		en = "%s\nPick %d stats, pay coins, then stay nearby for %d minutes: each stat +%d%% (up to +%d%% per stat).\nTraining adds a %%, leveling up adds flat points.",
 	},
-	DailyStatus = { vi = "Hôm nay: %d / %d buổi%s • lượt mới sau %dh%02d", en = "Today: %d / %d sessions%s • resets in %dh%02d" },
+	DailyStatus = {
+		vi = "Hôm nay: %d / %d buổi%s • lượt mới sau %dh%02d",
+		en = "Today: %d / %d sessions%s • resets in %dh%02d",
+	},
 	PremiumTag = { vi = " (Premium)", en = " (Premium)" },
-	PremiumHint = { vi = " — Premium / gói tháng: %d buổi", en = " — Premium / monthly pass: %d sessions" },
+	PremiumHint = {
+		vi = " — Premium / gói tháng: %d buổi",
+		en = " — Premium / monthly pass: %d sessions",
+	},
 	Active = { vi = "Đang tập: %s", en = "Training: %s" },
 	Remaining = { vi = "Còn lại %s / %s", en = "%s / %s left" },
-	ElsewhereWarning = { vi = "\n⚠ Buổi tập này ở %s — hãy tới đó để tiếp tục.", en = "\n⚠ This session is at the %s — go there to continue." },
+	ElsewhereWarning = {
+		vi = "\n⚠ Buổi tập này ở %s — hãy tới đó để tiếp tục.",
+		en = "\n⚠ This session is at the %s — go there to continue.",
+	},
 	GoThere = { vi = "📍 Tới đó", en = "📍 Go there" },
 	CancelButton = { vi = "Hủy buổi tập", en = "Cancel session" },
 	StatRow = { vi = "%s %s: %d", en = "%s %s: %d" },
@@ -34,23 +43,38 @@ return {
 	HudRemaining = { vi = "còn %s", en = "%s left" },
 
 	-- Thông báo (server)
-	AlreadyActive = { vi = "Bạn đang có một buổi tập chưa xong", en = "You already have a session in progress" },
+	AlreadyActive = {
+		vi = "Bạn đang có một buổi tập chưa xong",
+		en = "You already have a session in progress",
+	},
 	GoToFacility = { vi = "Hãy tới %s để tập", en = "Go to the %s to train" },
-	BusyFishing = { vi = "Không thể tập khi đang câu cá hoặc giao tranh", en = "Can't train while fishing or fighting" },
+	BusyFishing = {
+		vi = "Không thể tập khi đang câu cá hoặc giao tranh",
+		en = "Can't train while fishing or fighting",
+	},
 	StatMaxed = { vi = "%s đã tập tối đa", en = "%s is fully trained" },
 	PickTwoDifferent = { vi = "Hãy chọn 2 chỉ số khác nhau", en = "Pick 2 different stats" },
 	DailyLimit = {
 		vi = "Hôm nay bạn đã tập đủ %d/%d buổi. Quay lại sau khoảng %d giờ.",
 		en = "You've used %d/%d sessions today. Come back in about %d hours.",
 	},
-	DailyLimitPremium = { vi = " Premium / gói tháng được tập %d lần/ngày.", en = " Premium / monthly pass gets %d sessions a day." },
+	DailyLimitPremium = {
+		vi = " Premium / gói tháng được tập %d lần/ngày.",
+		en = " Premium / monthly pass gets %d sessions a day.",
+	},
 	NotEnoughCoins = { vi = "Cần %s xu cho một buổi tập", en = "A session costs %s coins" },
 	Started = {
 		vi = "Bắt đầu tập ở %s: %s & %s. Ở gần đây %d phút nhé!",
 		en = "Training started at the %s: %s & %s. Stay nearby for %d minutes!",
 	},
-	Cancelled = { vi = "Đã hủy buổi tập (không hoàn lại xu và lượt tập)", en = "Session cancelled (coins and session not refunded)" },
+	Cancelled = {
+		vi = "Đã hủy buổi tập (không hoàn lại xu và lượt tập)",
+		en = "Session cancelled (coins and session not refunded)",
+	},
 	Completed = { vi = "Hoàn thành buổi tập ở %s: %s!", en = "Session complete at the %s: %s!" },
 	StatGain = { vi = "%s +%d%%", en = "%s +%d%%" },
-	LeftArea = { vi = "Bạn đã rời nơi tập — đồng hồ tập tạm dừng", en = "You left the training area — the timer is paused" },
+	LeftArea = {
+		vi = "Bạn đã rời nơi tập — đồng hồ tập tạm dừng",
+		en = "You left the training area — the timer is paused",
+	},
 }

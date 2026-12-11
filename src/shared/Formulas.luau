@@ -75,8 +75,12 @@ function Formulas.derived(data, totals)
 	local defense = armor and armor.Defense or 0
 
 	return {
-		MaxHP = math.floor(d.HpBase + level * d.HpPerLevel + totals.VIT * d.HpPerVIT + (armor and armor.HP or 0)),
-		ATK = math.floor(d.AtkBase + level * d.AtkPerLevel + totals.STR * d.AtkPerSTR + (rod and rod.ATK or 0)),
+		MaxHP = math.floor(
+			d.HpBase + level * d.HpPerLevel + totals.VIT * d.HpPerVIT + (armor and armor.HP or 0)
+		),
+		ATK = math.floor(
+			d.AtkBase + level * d.AtkPerLevel + totals.STR * d.AtkPerSTR + (rod and rod.ATK or 0)
+		),
 		MaxStamina = math.floor(d.StaminaBase + totals.END * d.StaminaPerEND),
 		MaxMana = math.floor(d.ManaBase + totals.INT * d.ManaPerINT),
 		ManaRegen = d.ManaRegenBase + totals.INT * d.ManaRegenPerINT,
@@ -171,7 +175,10 @@ function Formulas.fishPrice(species, weight, sellMultiplier)
 	local rarity = Rarities[species.Tier]
 	local averageWeight = (species.MinWeight + species.MaxWeight) / 2
 	local weightFactor = 0.6 + 0.4 * (weight / averageWeight)
-	return math.max(1, math.floor(species.BasePrice * rarity.PriceMult * weightFactor * (sellMultiplier or 1)))
+	return math.max(
+		1,
+		math.floor(species.BasePrice * rarity.PriceMult * weightFactor * (sellMultiplier or 1))
+	)
 end
 
 -- Số nguyên liệu cơ bản khi mổ cá (1-2, cá to hơn trung bình được 2).
@@ -209,7 +216,8 @@ function Formulas.reelDifficulty(fishTier, hookTier)
 end
 
 function Formulas.biteTime(biteSpeed, rng)
-	local base = Config.Fishing.BiteTimeMin + (Config.Fishing.BiteTimeMax - Config.Fishing.BiteTimeMin) * rng()
+	local base = Config.Fishing.BiteTimeMin
+		+ (Config.Fishing.BiteTimeMax - Config.Fishing.BiteTimeMin) * rng()
 	return base * (1 - math.clamp(biteSpeed, 0, Config.Fishing.MaxBiteSpeed))
 end
 

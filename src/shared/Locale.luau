@@ -61,7 +61,9 @@ end
 
 -- Đoán ngôn ngữ từ LocaleId của Roblox: tiếng Việt nếu máy đặt tiếng Việt, còn lại tiếng Anh
 function Locale.guess(localeId)
-	return if type(localeId) == "string" and string.lower(string.sub(localeId, 1, 2)) == "vi" then "vi" else "en"
+	return if type(localeId) == "string" and string.lower(string.sub(localeId, 1, 2)) == "vi"
+		then "vi"
+		else "en"
 end
 
 function Locale.has(key)

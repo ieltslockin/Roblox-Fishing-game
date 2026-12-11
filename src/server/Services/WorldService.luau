@@ -35,10 +35,30 @@ WorldService.Tags = {
 local INTERACTIONS = {
 	ShopNPC = { Interaction = "Shop", ActionText = "Mua bán" },
 	QuestNPC = { Interaction = "Quest", ActionText = "Nhận nhiệm vụ" },
-	CraftStation = { Interaction = "Craft", ActionText = "Chế tạo / Mổ cá", ObjectText = "Bàn Chế Tạo" },
-	Outhouse = { Interaction = "Outhouse", ActionText = "Thu phân thải", ObjectText = "Nhà Xí", HoldDuration = 1.2 },
-	Wheat = { Interaction = "Wheat", ActionText = "Gặt lúa mì", ObjectText = "Lúa Mì", HoldDuration = 0.5, Distance = 8 },
-	TrainingFacility = { Interaction = "Training", ActionText = "Tập luyện", ObjectText = "Nơi tập luyện", Distance = 14 },
+	CraftStation = {
+		Interaction = "Craft",
+		ActionText = "Chế tạo / Mổ cá",
+		ObjectText = "Bàn Chế Tạo",
+	},
+	Outhouse = {
+		Interaction = "Outhouse",
+		ActionText = "Thu phân thải",
+		ObjectText = "Nhà Xí",
+		HoldDuration = 1.2,
+	},
+	Wheat = {
+		Interaction = "Wheat",
+		ActionText = "Gặt lúa mì",
+		ObjectText = "Lúa Mì",
+		HoldDuration = 0.5,
+		Distance = 8,
+	},
+	TrainingFacility = {
+		Interaction = "Training",
+		ActionText = "Tập luyện",
+		ObjectText = "Nơi tập luyện",
+		Distance = 14,
+	},
 }
 
 local function ensurePrompt(model, tag)
@@ -48,15 +68,19 @@ local function ensurePrompt(model, tag)
 			return
 		end
 	end
-	local anchor = (model:IsA("Model") and (model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)))
-		or (model:IsA("BasePart") and model)
+	local anchor = (
+		model:IsA("Model") and (model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true))
+	) or (model:IsA("BasePart") and model)
 	if not anchor then
 		return
 	end
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = settings.ActionText
-	prompt.ObjectText = humanoid and humanoid.DisplayName or model:GetAttribute("DisplayName") or settings.ObjectText or model.Name
+	prompt.ObjectText = humanoid and humanoid.DisplayName
+		or model:GetAttribute("DisplayName")
+		or settings.ObjectText
+		or model.Name
 	prompt.KeyboardKeyCode = Enum.KeyCode.F -- phím E dành cho thả câu
 	prompt.HoldDuration = settings.HoldDuration or 0
 	prompt.MaxActivationDistance = settings.Distance or 12
@@ -150,7 +174,9 @@ function WorldService:Start()
 	end
 
 	if #CollectionService:GetTagged(self.Tags.Zone) == 0 then
-		warn("[WorldService] Không có Part nào gắn tag FishingZone — người chơi sẽ không câu được cá.")
+		warn(
+			"[WorldService] Không có Part nào gắn tag FishingZone — người chơi sẽ không câu được cá."
+		)
 	end
 
 	-- Người chơi rơi xuống nước sâu ngoài khơi thì đưa về thị trấn (map mẫu không có bờ ngoài khơi)

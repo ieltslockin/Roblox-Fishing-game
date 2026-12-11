@@ -26,8 +26,20 @@ local FADE_OUT = 0.35
 local TIMEOUT = 2
 
 local function tweenFade(transparency, duration)
-	TweenService:Create(fade, TweenInfo.new(duration, Enum.EasingStyle.Quad), { BackgroundTransparency = transparency }):Play()
-	TweenService:Create(fadeLabel, TweenInfo.new(duration, Enum.EasingStyle.Quad), { TextTransparency = transparency }):Play()
+	TweenService
+		:Create(
+			fade,
+			TweenInfo.new(duration, Enum.EasingStyle.Quad),
+			{ BackgroundTransparency = transparency }
+		)
+		:Play()
+	TweenService
+		:Create(
+			fadeLabel,
+			TweenInfo.new(duration, Enum.EasingStyle.Quad),
+			{ TextTransparency = transparency }
+		)
+		:Play()
 end
 
 local function finish()

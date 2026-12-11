@@ -94,7 +94,16 @@ local function processReceipt(receiptInfo)
 	else
 		local days = math.ceil((data.MonthlyPassUntil - os.time()) / DAY)
 		local L = playerService:Lang(player)
-		playerService:Notify(player, L.t("Server.MonthlyPassActivated", L.field(Config.Premium, "MonthlyPassName"), days, Config.Training.DailyPremium), "Rare")
+		playerService:Notify(
+			player,
+			L.t(
+				"Server.MonthlyPassActivated",
+				L.field(Config.Premium, "MonthlyPassName"),
+				days,
+				Config.Training.DailyPremium
+			),
+			"Rare"
+		)
 	end
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
@@ -104,7 +113,8 @@ local function refreshVip(player)
 	if passId == 0 then
 		return
 	end
-	local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, passId)
+	local ok, owns =
+		pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, passId)
 	if ok and owns then
 		vipOwners[player] = true
 		services.PlayerService:Changed(player)
@@ -123,7 +133,11 @@ function MonetizationService:Start()
 			vipOwners[player] = true
 			services.PlayerService:Changed(player)
 			local L = services.PlayerService:Lang(player)
-			services.PlayerService:Notify(player, L.t("Server.VipUnlocked", L.field(Config.Premium, "VipName"), Config.Training.DailyPremium), "Rare")
+			services.PlayerService:Notify(
+				player,
+				L.t("Server.VipUnlocked", L.field(Config.Premium, "VipName"), Config.Training.DailyPremium),
+				"Rare"
+			)
 		end
 	end)
 	Players.PlayerMembershipChanged:Connect(function(player)

@@ -31,7 +31,12 @@ local TABS = {
 	{ Id = "Materials", Key = "Crafting.TabMaterials" },
 }
 -- Tên tab cũ (tiếng Việt) vẫn mở được
-local LEGACY_TABS = { ["Mồi nền"] = "GroundBait", ["Mồi câu"] = "Bait", ["Mổ cá"] = "Gut", ["Nguyên liệu"] = "Materials" }
+local LEGACY_TABS = {
+	["Mồi nền"] = "GroundBait",
+	["Mồi câu"] = "Bait",
+	["Mổ cá"] = "Gut",
+	["Nguyên liệu"] = "Materials",
+}
 
 local function count(itemId)
 	return ctx.StateController:ItemCount(itemId)
@@ -55,7 +60,8 @@ local function sourceButton(itemId, width)
 	elseif itemId == "Wheat" then
 		text, destination = Locale.T("Teleport.GoGetWheat"), "Wheat"
 	elseif item.Type == "Material" and item.Tier then
-		text, destination, arg = Locale.T("Teleport.GoGetMaterial", Locale.N(Rarities[item.Tier])), "Fishing", item.Tier
+		text, destination, arg =
+			Locale.T("Teleport.GoGetMaterial", Locale.N(Rarities[item.Tier])), "Fishing", item.Tier
 	else
 		return nil
 	end
@@ -105,7 +111,12 @@ end
 
 local function qualityInfoRow(order)
 	local fine, perfect = Formulas.craftQualityChances(derived().Luck or 0)
-	UIKit.infoRow(list, order, Locale.T("Crafting.QualityInfo", percent(fine), percent(perfect)), Theme.SubText)
+	UIKit.infoRow(
+		list,
+		order,
+		Locale.T("Crafting.QualityInfo", percent(fine), percent(perfect)),
+		Theme.SubText
+	)
 end
 
 local function recipeRows(outputType)
@@ -119,7 +130,15 @@ local function recipeRows(outputType)
 			local firstMissing
 			for _, input in recipe.Inputs do
 				local have = count(input.ItemId)
-				table.insert(inputs, Locale.T("Crafting.RecipeInput", input.Count, itemName(input.ItemId), Util.formatNumber(have)))
+				table.insert(
+					inputs,
+					Locale.T(
+						"Crafting.RecipeInput",
+						input.Count,
+						itemName(input.ItemId),
+						Util.formatNumber(have)
+					)
+				)
 				if have < input.Count and not firstMissing and sourceButton(input.ItemId) then
 					firstMissing = input.ItemId
 				end
@@ -131,14 +150,29 @@ local function recipeRows(outputType)
 			end
 			if output.MaxFishTier then
 				local minTier = Formulas.catchTierRange(10, output.MaxFishTier)
-				table.insert(details, Locale.T("Crafting.DetailTierRange", Locale.N(Rarities[minTier]), Locale.N(Rarities[output.MaxFishTier])))
+				table.insert(
+					details,
+					Locale.T(
+						"Crafting.DetailTierRange",
+						Locale.N(Rarities[minTier]),
+						Locale.N(Rarities[output.MaxFishTier])
+					)
+				)
 			end
-			local description = Locale.T("Crafting.RecipeDesc", table.concat(inputs, " + "), recipe.Output.Count, table.concat(details, " • "))
+			local description = Locale.T(
+				"Crafting.RecipeDesc",
+				table.concat(inputs, " + "),
+				recipe.Output.Count,
+				table.concat(details, " • ")
+			)
 			local buttons = {}
 			if possible < 1 and firstMissing then
 				-- Thiếu nguyên liệu: nút 📍 tới nơi lấy món còn thiếu đầu tiên
 				table.insert(buttons, sourceButton(firstMissing, 170))
-				table.insert(buttons, { Text = Locale.T("Crafting.CraftTimes", 1), Width = 90, Enabled = false })
+				table.insert(
+					buttons,
+					{ Text = Locale.T("Crafting.CraftTimes", 1), Width = 90, Enabled = false }
+				)
 			else
 				for _, times in { 1, 5 } do
 					table.insert(buttons, {
@@ -160,7 +194,12 @@ local function recipeRows(outputType)
 					end,
 				})
 			end
-			local title = Locale.T("Crafting.RecipeTitle", output.Tier or 1, Locale.N(output), qualityCountText(output.BaseId or output.Id))
+			local title = Locale.T(
+				"Crafting.RecipeTitle",
+				output.Tier or 1,
+				Locale.N(output),
+				qualityCountText(output.BaseId or output.Id)
+			)
 			UIKit.itemRow(list, order, title, Rarities[output.Tier or 1].Color, description, buttons)
 		end
 	end
@@ -176,18 +215,30 @@ local function gutRows(data)
 		end
 		return a.Weight > b.Weight
 	end)
-	UIKit.infoRow(list, 0, Locale.T("Crafting.GutInfo", percent(derived().GutBonusChance or 0)), Theme.SubText)
-	UIKit.itemRow(list, 1, Locale.T("Crafting.BagRow", #fishes, Config.FishBagCapacity), Theme.Accent, Locale.T("Crafting.BagRowDesc"), {
+	UIKit.infoRow(
+		list,
+		0,
+		Locale.T("Crafting.GutInfo", percent(derived().GutBonusChance or 0)),
+		Theme.SubText
+	)
+	UIKit.itemRow(
+		list,
+		1,
+		Locale.T("Crafting.BagRow", #fishes, Config.FishBagCapacity),
+		Theme.Accent,
+		Locale.T("Crafting.BagRowDesc"),
 		{
-			Text = Locale.T("Crafting.GutAll"),
-			Width = 150,
-			Color = Theme.Warn,
-			Enabled = #fishes > 0,
-			OnClick = function()
-				Net.fireServer("GutFish", "ALL")
-			end,
-		},
-	})
+			{
+				Text = Locale.T("Crafting.GutAll"),
+				Width = 150,
+				Color = Theme.Warn,
+				Enabled = #fishes > 0,
+				OnClick = function()
+					Net.fireServer("GutFish", "ALL")
+				end,
+			},
+		}
+	)
 	-- Mổ nhanh theo độ hiếm
 	local byTier = {}
 	for _, fish in fishes do
@@ -198,15 +249,22 @@ local function gutRows(data)
 		if byTier[tier] then
 			order += 1
 			local rarity = Rarities[tier]
-			UIKit.itemRow(list, order, Locale.T("Crafting.TierRow", Locale.N(rarity), byTier[tier]), rarity.Color, "→ " .. itemName(ItemData.materialFor(tier)), {
+			UIKit.itemRow(
+				list,
+				order,
+				Locale.T("Crafting.TierRow", Locale.N(rarity), byTier[tier]),
+				rarity.Color,
+				"→ " .. itemName(ItemData.materialFor(tier)),
 				{
-					Text = Locale.T("Crafting.GutTier"),
-					Width = 110,
-					OnClick = function()
-						Net.fireServer("GutFish", tier)
-					end,
-				},
-			})
+					{
+						Text = Locale.T("Crafting.GutTier"),
+						Width = 110,
+						OnClick = function()
+							Net.fireServer("GutFish", tier)
+						end,
+					},
+				}
+			)
 		end
 	end
 	for index, fish in fishes do
@@ -219,7 +277,12 @@ local function gutRows(data)
 			100 + index,
 			Locale.T("Crafting.FishRow", species and Locale.N(species) or "?", Locale.N(rarity)),
 			rarity.Color,
-			Locale.T("Crafting.FishDesc", fish.Level, Util.formatWeight(fish.Weight, Locale.Current), Util.formatNumber(price)),
+			Locale.T(
+				"Crafting.FishDesc",
+				fish.Level,
+				Util.formatWeight(fish.Weight, Locale.Current),
+				Util.formatNumber(price)
+			),
 			{
 				{
 					Text = Locale.T("Crafting.GutOne", yield, itemName(ItemData.materialFor(fish.Tier))),
@@ -239,7 +302,14 @@ local function materialRows()
 	for _, itemId in { "Waste", "Wheat" } do
 		order += 1
 		local item = ItemData.ById[itemId]
-		UIKit.itemRow(list, order, Locale.T("Crafting.MaterialRow", Locale.N(item), Util.formatNumber(count(itemId))), Theme.Text, Locale.D(item), { sourceButton(itemId, 170) })
+		UIKit.itemRow(
+			list,
+			order,
+			Locale.T("Crafting.MaterialRow", Locale.N(item), Util.formatNumber(count(itemId))),
+			Theme.Text,
+			Locale.D(item),
+			{ sourceButton(itemId, 170) }
+		)
 	end
 	for tier = 1, 10 do
 		order += 1
@@ -319,11 +389,12 @@ local function onPoop(payload)
 		end)
 	end
 	UIKit.closeAllWindows()
-	local played = ctx.CutsceneController and ctx.CutsceneController:Play("Poop", {
-		Duration = duration,
-		Outhouse = payload.Outhouse,
-		Position = payload.Position,
-	})
+	local played = ctx.CutsceneController
+		and ctx.CutsceneController:Play("Poop", {
+			Duration = duration,
+			Outhouse = payload.Outhouse,
+			Position = payload.Position,
+		})
 	if not played then
 		-- Chưa có cutscene (bên đồ họa chưa làm) -> chỉ báo bằng chữ
 		ctx.HudController:Toast(Locale.T("Gather.PoopFallback", duration), "Info")
@@ -381,7 +452,11 @@ function CraftingController:Init(context)
 		list.CanvasPosition = Vector2.zero
 		render()
 	end)
-	list = UIKit.scroll({ Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -40), Parent = window.Content })
+	list = UIKit.scroll({
+		Position = UDim2.fromOffset(0, 40),
+		Size = UDim2.new(1, 0, 1, -40),
+		Parent = window.Content,
+	})
 	Net.onClientEvent("World", onWorldEvent)
 end
 

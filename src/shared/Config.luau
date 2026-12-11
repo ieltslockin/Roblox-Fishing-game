@@ -211,7 +211,14 @@ Config.Training = {
 	FacilityOrder = { "Gym", "Dojo", "Meditation" },
 	-- Nơi tập gợi ý cho từng chỉ số (nút [+] trong bảng Nhân Vật dịch chuyển tới đây).
 	-- Ở nơi nào cũng tập được 2 chỉ số bất kỳ.
-	StatFacility = { STR = "Gym", VIT = "Gym", END = "Dojo", CHA = "Dojo", INT = "Meditation", LUK = "Meditation" },
+	StatFacility = {
+		STR = "Gym",
+		VIT = "Gym",
+		END = "Dojo",
+		CHA = "Dojo",
+		INT = "Meditation",
+		LUK = "Meditation",
+	},
 }
 
 -- Premium: tăng giới hạn tập luyện mỗi ngày lên Config.Training.DailyPremium.

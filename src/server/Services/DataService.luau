@@ -68,7 +68,8 @@ function DataService.makeTemplate()
 end
 
 -- Chỉ bổ sung các trường có cấu trúc cố định; KHÔNG bổ sung túi đồ để tránh tặng lại đồ khởi đầu.
-local RECONCILE_NESTED = { "Stats", "Trained", "Essence", "SkillLevels", "Quests", "Records", "Training", "Settings" }
+local RECONCILE_NESTED =
+	{ "Stats", "Trained", "Essence", "SkillLevels", "Quests", "Records", "Training", "Settings" }
 
 local function reconcile(data)
 	local template = DataService.makeTemplate()
@@ -98,7 +99,10 @@ function DataService:Init()
 	if ok then
 		store = result
 	else
-		warn("[DataService] Không mở được DataStore, dữ liệu sẽ không được lưu: " .. tostring(result))
+		warn(
+			"[DataService] Không mở được DataStore, dữ liệu sẽ không được lưu: "
+				.. tostring(result)
+		)
 	end
 end
 
@@ -112,14 +116,25 @@ function DataService:LoadProfile(player)
 				canSave = true
 				break
 			end
-			warn(string.format("[DataService] Tải dữ liệu %s thất bại (lần %d): %s", player.Name, attempt, tostring(result)))
+			warn(
+				string.format(
+					"[DataService] Tải dữ liệu %s thất bại (lần %d): %s",
+					player.Name,
+					attempt,
+					tostring(result)
+				)
+			)
 			task.wait(attempt * 1.5)
 		end
 	end
 	if not data then
 		data = DataService.makeTemplate()
 		if store then
-			warn("[DataService] Dùng dữ liệu tạm cho " .. player.Name .. " (sẽ không lưu để tránh ghi đè).")
+			warn(
+				"[DataService] Dùng dữ liệu tạm cho "
+					.. player.Name
+					.. " (sẽ không lưu để tránh ghi đè)."
+			)
 		end
 	end
 	local profile = { Data = data, CanSave = canSave }
@@ -145,7 +160,14 @@ function DataService:SaveProfile(player)
 		if ok then
 			return true
 		end
-		warn(string.format("[DataService] Lưu dữ liệu %s thất bại (lần %d): %s", player.Name, attempt, tostring(err)))
+		warn(
+			string.format(
+				"[DataService] Lưu dữ liệu %s thất bại (lần %d): %s",
+				player.Name,
+				attempt,
+				tostring(err)
+			)
+		)
 		task.wait(attempt)
 	end
 	return false

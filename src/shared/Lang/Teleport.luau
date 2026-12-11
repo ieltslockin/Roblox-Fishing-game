@@ -1,8 +1,14 @@
 -- Chuỗi song ngữ cho dịch chuyển nhanh. Khóa đầy đủ: "Teleport.<Khóa>" (xem shared/Locale.luau).
 
 return {
-	Cooldown = { vi = "Chờ %d giây để dịch chuyển tiếp", en = "Wait %ds before teleporting again" },
-	Busy = { vi = "Không thể dịch chuyển khi đang kéo cá hoặc giao tranh", en = "Can't teleport while reeling or fighting" },
+	Cooldown = {
+		vi = "Chờ %d giây để dịch chuyển tiếp",
+		en = "Wait %ds before teleporting again",
+	},
+	Busy = {
+		vi = "Không thể dịch chuyển khi đang kéo cá hoặc giao tranh",
+		en = "Can't teleport while reeling or fighting",
+	},
 	NotFound = { vi = "Không tìm thấy nơi này trên bản đồ", en = "That place isn't on the map" },
 
 	ArrivedFishing = {
@@ -21,11 +27,26 @@ return {
 		vi = "📍 %s %s — nhấn F gặp huấn luyện viên để bắt đầu buổi tập.",
 		en = "📍 %s %s — press F to talk to the trainer and start a session.",
 	},
-	ArrivedOuthouse = { vi = "📍 Nhà xí — giữ F để thu phân thải 💩", en = "📍 Outhouse — hold F to collect waste 💩" },
-	ArrivedWheat = { vi = "📍 Ruộng lúa mì — giữ F ở từng khóm lúa để gặt 🌾", en = "📍 Wheat field — hold F at each plant to harvest 🌾" },
-	ArrivedShop = { vi = "📍 Tiệm của Ông Tư — nhấn F để mua bán", en = "📍 Old Tu's store — press F to trade" },
-	ArrivedQuest = { vi = "📍 Bà Năm — nhấn F để nhận nhiệm vụ", en = "📍 Granny Nam — press F for quests" },
-	ArrivedCraft = { vi = "📍 Bàn Chế Tạo — nhấn F để chế tạo / mổ cá", en = "📍 Crafting Bench — press F to craft / gut fish" },
+	ArrivedOuthouse = {
+		vi = "📍 Nhà xí — giữ F để thu phân thải 💩",
+		en = "📍 Outhouse — hold F to collect waste 💩",
+	},
+	ArrivedWheat = {
+		vi = "📍 Ruộng lúa mì — giữ F ở từng khóm lúa để gặt 🌾",
+		en = "📍 Wheat field — hold F at each plant to harvest 🌾",
+	},
+	ArrivedShop = {
+		vi = "📍 Tiệm của Ông Tư — nhấn F để mua bán",
+		en = "📍 Old Tu's store — press F to trade",
+	},
+	ArrivedQuest = {
+		vi = "📍 Bà Năm — nhấn F để nhận nhiệm vụ",
+		en = "📍 Granny Nam — press F for quests",
+	},
+	ArrivedCraft = {
+		vi = "📍 Bàn Chế Tạo — nhấn F để chế tạo / mổ cá",
+		en = "📍 Crafting Bench — press F to craft / gut fish",
+	},
 
 	-- Client
 	Fading = { vi = "Đang dịch chuyển...", en = "Teleporting..." },

@@ -2,7 +2,10 @@
 
 return {
 	-- Cửa sổ
-	WindowTitle = { vi = "🔨 Bàn Chế Tạo & Thớt Mổ Cá", en = "🔨 Crafting Bench & Gutting Board" },
+	WindowTitle = {
+		vi = "🔨 Bàn Chế Tạo & Thớt Mổ Cá",
+		en = "🔨 Crafting Bench & Gutting Board",
+	},
 	TabGroundBait = { vi = "Mồi nền", en = "Ground bait" },
 	TabBait = { vi = "Mồi câu", en = "Bait" },
 	TabGut = { vi = "Mổ cá", en = "Gut fish" },
@@ -50,7 +53,10 @@ return {
 	MaterialTierRow = { vi = "[Cấp %d] %s  x%s", en = "[Tier %d] %s  x%s" },
 
 	-- Server
-	GoToStation = { vi = "Hãy đến Bàn Chế Tạo cạnh bãi biển", en = "Go to the Crafting Bench by the beach" },
+	GoToStation = {
+		vi = "Hãy đến Bàn Chế Tạo cạnh bãi biển",
+		en = "Go to the Crafting Bench by the beach",
+	},
 	GutDone = { vi = "Đã mổ %d con cá: +%s%s", en = "Gutted %d fish: +%s%s" },
 	GutBonus = { vi = " (Sức Hút: +%d)", en = " (Charisma: +%d)" },
 	Missing = { vi = "Thiếu nguyên liệu: %s", en = "Missing materials: %s" },

@@ -73,7 +73,9 @@ local function render()
 		end
 	else
 		el.Progress.Text = ""
-		el.Greeting.Text = if offer.Id == "Bounty" then Locale.T("Quest.GreetingBounty") else Locale.T("Quest.GreetingOffer")
+		el.Greeting.Text = if offer.Id == "Bounty"
+			then Locale.T("Quest.GreetingBounty")
+			else Locale.T("Quest.GreetingOffer")
 		button.Text = Locale.T("Quest.Accept")
 		UIKit.setEnabled(button, true, Theme.Button)
 	end
@@ -89,23 +91,74 @@ function QuestController:Init(context)
 	window = UIKit.window(ctx.Gui, "Quest.Title", 540, 400)
 	local content = window.Content
 	UIKit.list(content, Enum.FillDirection.Vertical, 8)
-	el.Greeting = UIKit.label({ Text = "", TextSize = 15, TextColor3 = Theme.SubText, Font = Theme.Font, TextWrapped = true, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 1, Parent = content })
-	el.Title = UIKit.label({ Text = "", Font = Theme.FontBold, TextSize = 22, TextColor3 = Theme.Accent, Size = UDim2.new(1, 0, 0, 28), LayoutOrder = 2, Parent = content })
-	el.Desc = UIKit.label({ Text = "", TextSize = 16, TextWrapped = true, Size = UDim2.new(1, 0, 0, 60), TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 3, Parent = content })
-	el.Progress = UIKit.label({ Text = "", Font = Theme.FontBold, TextSize = 16, TextColor3 = Theme.XP, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 4, Parent = content })
-	el.Reward = UIKit.label({ Text = "", TextSize = 15, TextColor3 = Theme.Coin, TextWrapped = true, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 5, Parent = content })
-	el.Action = UIKit.button({ Text = "", Size = UDim2.fromOffset(220, 44), TextSize = 18, LayoutOrder = 6, Parent = content }, function()
-		local data = ctx.StateController:Data()
-		if not data then
-			return
+	el.Greeting = UIKit.label({
+		Text = "",
+		TextSize = 15,
+		TextColor3 = Theme.SubText,
+		Font = Theme.Font,
+		TextWrapped = true,
+		Size = UDim2.new(1, 0, 0, 40),
+		LayoutOrder = 1,
+		Parent = content,
+	})
+	el.Title = UIKit.label({
+		Text = "",
+		Font = Theme.FontBold,
+		TextSize = 22,
+		TextColor3 = Theme.Accent,
+		Size = UDim2.new(1, 0, 0, 28),
+		LayoutOrder = 2,
+		Parent = content,
+	})
+	el.Desc = UIKit.label({
+		Text = "",
+		TextSize = 16,
+		TextWrapped = true,
+		Size = UDim2.new(1, 0, 0, 60),
+		TextYAlignment = Enum.TextYAlignment.Top,
+		LayoutOrder = 3,
+		Parent = content,
+	})
+	el.Progress = UIKit.label({
+		Text = "",
+		Font = Theme.FontBold,
+		TextSize = 16,
+		TextColor3 = Theme.XP,
+		Size = UDim2.new(1, 0, 0, 22),
+		LayoutOrder = 4,
+		Parent = content,
+	})
+	el.Reward = UIKit.label({
+		Text = "",
+		TextSize = 15,
+		TextColor3 = Theme.Coin,
+		TextWrapped = true,
+		Size = UDim2.new(1, 0, 0, 40),
+		LayoutOrder = 5,
+		Parent = content,
+	})
+	el.Action = UIKit.button(
+		{ Text = "", Size = UDim2.fromOffset(220, 44), TextSize = 18, LayoutOrder = 6, Parent = content },
+		function()
+			local data = ctx.StateController:Data()
+			if not data then
+				return
+			end
+			if data.Quests.Active then
+				Net.fireServer("TurnInQuest")
+			else
+				Net.fireServer("AcceptQuest")
+			end
 		end
-		if data.Quests.Active then
-			Net.fireServer("TurnInQuest")
-		else
-			Net.fireServer("AcceptQuest")
-		end
-	end)
-	el.Chain = UIKit.label({ Text = "", TextSize = 13, TextColor3 = Theme.SubText, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 7, Parent = content })
+	)
+	el.Chain = UIKit.label({
+		Text = "",
+		TextSize = 13,
+		TextColor3 = Theme.SubText,
+		Size = UDim2.new(1, 0, 0, 20),
+		LayoutOrder = 7,
+		Parent = content,
+	})
 end
 
 function QuestController:Start()

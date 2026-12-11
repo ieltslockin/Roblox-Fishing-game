@@ -313,7 +313,8 @@ local function onCast(player)
 
 	if not chum then
 		-- Không có bọt nước: chỉ câu được rác
-		local waitTime = Config.Fishing.JunkTimeMin + (Config.Fishing.JunkTimeMax - Config.Fishing.JunkTimeMin) * rng:NextNumber()
+		local waitTime = Config.Fishing.JunkTimeMin
+			+ (Config.Fishing.JunkTimeMax - Config.Fishing.JunkTimeMin) * rng:NextNumber()
 		task.delay(waitTime, function()
 			if sessions[player] == session and session.State == "Waiting" then
 				playerService:AddItem(player, "Junk_Shoe", 1)
@@ -367,7 +368,8 @@ function FishingService:Bite(player, session)
 	local difficulty = Formulas.reelDifficulty(tier, derived.HookTier)
 	session.State = "Reeling"
 	session.Seed = rng:NextInteger(1, 2147483646)
-	session.Params = ReelSim.makeParams(difficulty, derived.ReelPower, derived.TensionResist, derived.MaxStamina)
+	session.Params =
+		ReelSim.makeParams(difficulty, derived.ReelPower, derived.TensionResist, derived.MaxStamina)
 	session.BiteAt = os.clock()
 
 	Net.fireClient("Fishing", player, "Bite", {
@@ -381,9 +383,15 @@ function FishingService:Bite(player, session)
 
 	local bobber = session.Visuals and session.Visuals.Bobber
 	if bobber then
-		TweenService:Create(bobber, TweenInfo.new(0.25, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
-			Position = session.BobberPosition - Vector3.new(0, 0.6, 0),
-		}):Play()
+		TweenService
+			:Create(
+				bobber,
+				TweenInfo.new(0.25, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+				{
+					Position = session.BobberPosition - Vector3.new(0, 0.6, 0),
+				}
+			)
+			:Play()
 	end
 
 	local timeout = Config.Fishing.ReelIntroDelay + session.Params.MaxSeconds + 8
@@ -414,7 +422,14 @@ local function onReelResult(player, sessionId, toggles)
 		local elapsed = os.clock() - session.BiteAt
 		local simulated = steps * ReelSim.DT + Config.Fishing.ReelIntroDelay
 		if elapsed + Config.Fishing.ReelTimingSlack < simulated then
-			warn(string.format("[FishingService] %s gửi kết quả kéo cá quá sớm (%.2fs < %.2fs)", player.Name, elapsed, simulated))
+			warn(
+				string.format(
+					"[FishingService] %s gửi kết quả kéo cá quá sớm (%.2fs < %.2fs)",
+					player.Name,
+					elapsed,
+					simulated
+				)
+			)
 			result = "Escaped"
 		end
 	end
@@ -484,7 +499,10 @@ function FishingService:Start()
 		for player, session in sessions do
 			if session.State == "Waiting" or session.State == "Reeling" then
 				local root = getRoot(player)
-				if not root or (root.Position - session.Origin).Magnitude > Config.Fishing.MaxDistanceFromCast then
+				if
+					not root
+					or (root.Position - session.Origin).Magnitude > Config.Fishing.MaxDistanceFromCast
+				then
 					self:EndSession(player, "Interrupted")
 				end
 			end
