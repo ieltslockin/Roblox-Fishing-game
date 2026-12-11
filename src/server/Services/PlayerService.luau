@@ -9,6 +9,7 @@ local ItemData = require(Shared.ItemData)
 local Formulas = require(Shared.Formulas)
 local Guard = require(Shared.Guard)
 local Locale = require(Shared.Locale)
+local QuestData = require(Shared.QuestData)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 
@@ -138,6 +139,10 @@ local function buildPayload(player)
 		XPToNext = Formulas.xpToNext(data.Level),
 		Premium = premium,
 		ServerTime = os.time(),
+		-- (tùy chọn) 10 lựa chọn truy nã khi đã mở truy nã và không làm dở nhiệm vụ nào
+		BountyOptions = if QuestData.bountyUnlocked(data.Quests) and not data.Quests.Active
+			then QuestData.bountyOptions(data.Level)
+			else nil,
 	}
 end
 
