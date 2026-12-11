@@ -2234,6 +2234,57 @@ scenario("nạp Robux: sản phẩm chưa khai báo không cộng ngọc", funct
 	return server, bot
 end)
 
+scenario(
+	"chợ ngọc: đăng bán, xem, mua qua remote, hủy; tổng ngọc chỉ giảm phần thuế",
+	function()
+		local server = newServer()
+		local a = Bot.new(server, { Name = "A" })
+		local b = Bot.new(server, { Name = "B" })
+		server.AllowPearls = true -- người bán nhận ngọc từ người mua (kiểm tổng ở dưới)
+		server:run(function()
+			local MarketRules = server:require("src/shared/MarketRules")
+			a:data().Inventory.Bait_3 = 10
+			b:data().Pearls = 500
+			a:fire("MarketPost", "Bait_3", 5, 100)
+			server:waitFor(function()
+				local _, entry = next(a:data().Market.Listings)
+				return entry ~= nil and entry.State == "Active"
+			end, 30)
+			local id = next(a:data().Market.Listings)
+			check(id and a:count("Bait_3") == 5, "đăng bán: ký quỹ 5 mồi")
+			b:fire("MarketBrowse", "Bait", nil, nil, nil, 1, "PriceAsc")
+			check(
+				server:waitFor(function()
+					return #server:messages(b.Player, "Market", "Browse") > 0
+				end, 10),
+				"không nhận được danh sách tin"
+			)
+			b:fire("MarketBuy", id, 100)
+			server:waitFor(function()
+				return a:data().Pearls > 0
+			end, 30)
+			check(b:count("Bait_3") == 5 and b:data().Pearls == 400, "người mua: +5 mồi, -100 ngọc")
+			check(a:data().Pearls == MarketRules.payout(100), "người bán nhận ngọc trừ thuế")
+			check(
+				a:data().Pearls + b:data().Pearls == 500 - MarketRules.tax(100),
+				"tổng ngọc chỉ giảm phần thuế"
+			)
+			a:wait(2)
+			a:fire("MarketPost", "Bait_3", 5, 50)
+			server:waitFor(function()
+				return next(a:data().Market.Listings) ~= nil
+			end, 30)
+			a:wait(2)
+			a:fire("MarketCancel", (next(a:data().Market.Listings)))
+			server:waitFor(function()
+				return next(a:data().Market.Listings) == nil
+			end, 30)
+			check(a:count("Bait_3") == 5, "hủy tin: đồ về túi")
+		end, 600)
+		return server, a
+	end
+)
+
 -- ================================================================
 local results = { Passed = 0, Failed = 0, Names = {} }
 for _, entry in scenarios do
