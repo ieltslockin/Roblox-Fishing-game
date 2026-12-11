@@ -51,6 +51,38 @@ lune run tests/run
 | 1-6 | Kỹ năng. Kỹ năng 1 là "Quất Cần" (mặc định); kỹ năng mạnh có cutscene |
 | H | Uống bình máu |
 | C / B / I | Bảng nhân vật / Giỏ cá / Túi đồ |
+| 🌐 | Đổi ngôn ngữ Tiếng Việt / English (lần đầu vào game sẽ hỏi chọn) |
+
+Mọi cửa sổ có nút ✕. Bấm ra ngoài cửa sổ cũng đóng.
+
+Trong bảng nhân vật, nút **＋** cuối mỗi chỉ số cho 2 lựa chọn:
+
+- **Lên cấp** (cộng đơn vị): dịch chuyển tới bãi câu.
+- **Rèn luyện** (cộng %): dịch chuyển tới nơi tập.
+
+Trong cửa sổ chế tạo, nút **📍** đưa tới nơi lấy nguyên liệu còn thiếu.
+
+Luật chơi và các con số cân bằng: xem [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md).
+
+## Song ngữ
+
+- Chữ giao diện nằm trong `src/shared/Lang/<Phần>.luau`, mỗi khóa có dạng `{ vi = "...", en = "..." }`.
+  - Client: dùng `Locale.T("Phần.Khóa", ...)`.
+  - Server: dùng `PlayerService:Lang(player).t(...)`, vì mỗi người chơi có thể chọn một ngôn ngữ khác nhau.
+- Dữ liệu dùng trường `Name` / `NameEn`, `Desc` / `DescEn`.
+- Chữ trong thế giới 3D: gắn attribute `LocKey` lên TextLabel hoặc Humanoid. Khóa của phần này nằm ở `Lang/World.luau`.
+- `lune run tests/run` báo lỗi nếu:
+  - một khóa thiếu bản dịch,
+  - hai bản dịch khác ký hiệu `%d` / `%s`,
+  - code dùng một khóa chưa khai báo.
+
+## Cân bằng
+
+`lune run tests/balance` mô phỏng một người chơi điển hình và in số giờ cần để đạt từng mốc. Mục tiêu là khoảng 2000 giờ để max mọi thứ. Muốn thử một thông số mà không sửa code:
+
+```bash
+lune run tests/balance -- --summary --set Balance.XpExponent=2.5
+```
 
 ## Cấu trúc
 
@@ -78,7 +110,7 @@ Hai phiên làm song song. Để tránh sửa đè lên nhau, mỗi phiên chỉ
 | Phần | Ai làm | File |
 | --- | --- | --- |
 | **Hệ thống**: chỉ số, cân bằng, câu cá, giao tranh, chế tạo, cửa hàng, nhiệm vụ, tập luyện, tiền tệ, lưu dữ liệu, giao diện (UI) | phiên hệ thống, nhánh `main` | `src/shared/*` (trừ phần hình ảnh của `FishData`), `src/server/Services/*`, `src/client/Controllers/*` (trừ `CutsceneController`), `src/client/UI/*`, `tests/*` |
-| **Đồ họa**: thị trấn/map, mô hình cá, hiệu ứng, animation, cutscene, các loài cá | phiên đồ họa, nhánh `graphics` | `src/server/World/*`, `src/server/Visuals/*`, `src/client/Visuals/*`, `src/client/Controllers/CutsceneController.luau`, danh sách loài & trường hình ảnh trong `src/shared/FishData.luau`, `assets/*` (nếu thêm) |
+| **Đồ họa**: thị trấn/map, mô hình cá, hiệu ứng, animation, cutscene, các loài cá | phiên đồ họa, nhánh `graphics` | `src/server/World/*`, `src/server/Visuals/*`, `src/client/Visuals/*`, `src/client/Controllers/CutsceneController.luau`, `src/shared/Lang/World.luau`, danh sách loài & trường hình ảnh trong `src/shared/FishData.luau`, `assets/*` (nếu thêm) |
 
 **Hợp đồng giữa hai phần**: tag, attribute và chữ ký các hàm hình ảnh. Chi tiết ở đầu các file `World/MapBuilder.luau`, `Visuals/*.luau` và `CutsceneController.luau`. Logic chỉ gọi các hàm đó; phần hình ảnh không được đổi luật chơi.
 

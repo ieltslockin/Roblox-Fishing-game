@@ -25,6 +25,7 @@ local context = {
 local Controllers = script.Parent:WaitForChild("Controllers")
 local ORDER = {
 	"StateController",
+	"LanguageController",
 	"HudController",
 	"FishingController",
 	"CutsceneController",
@@ -34,6 +35,7 @@ local ORDER = {
 	"CharacterController",
 	"CraftingController",
 	"TrainingController",
+	"TeleportController",
 }
 
 for _, name in ORDER do

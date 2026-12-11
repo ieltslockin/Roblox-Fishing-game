@@ -18,13 +18,18 @@ local fakeEnvGlobals = {
 	UDim2 = roblox.UDim2,
 }
 
-local function makeScript(name)
-	local parent = setmetatable({}, {
+-- Proxy cho một đường dẫn trong src/shared: proxy.Lang.Common -> "Lang/Common"
+local function pathProxy(path)
+	return setmetatable({ __module = path }, {
 		__index = function(_, key)
-			return { __module = key }
+			return pathProxy(if path == "" then key else path .. "/" .. key)
 		end,
 	})
-	return { Name = name, Parent = parent }
+end
+
+local function makeScript(name)
+	local folder = string.match(name, "^(.*)/[^/]+$") or ""
+	return { Name = string.match(name, "([^/]+)$"), Parent = pathProxy(folder) }
 end
 
 function Loader.shared(name)

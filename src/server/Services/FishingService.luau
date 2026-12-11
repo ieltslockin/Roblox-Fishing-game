@@ -96,14 +96,15 @@ local function onThrowGroundBait(player, itemId)
 	if not root then
 		return
 	end
+	local L = playerService:Lang(player)
 	if playerService:GetItemCount(player, itemId) <= 0 then
-		notify(player, "Hết " .. item.Name .. ". Chế tạo thêm ở Bàn Chế Tạo.", "Error")
+		notify(player, L.t("Server.OutOfGroundBait", L.name(item)), "Error")
 		return
 	end
 	local target = root.Position + flatLook(root) * Config.Fishing.GroundBaitThrowDistance
 	local _, zone, waterY = services.WorldService:FindZoneAt(target)
 	if not zone then
-		notify(player, "Hãy quay mặt ra biển để rải mồi nền", "Error")
+		notify(player, L.t("Server.FaceSeaGroundBait"), "Error")
 		return
 	end
 	if not playerService:RemoveItem(player, itemId, 1) then
@@ -118,10 +119,14 @@ local function onThrowGroundBait(player, itemId)
 		Item = item,
 		Part = FishingVisuals.createBubbles(position, item, player.Name),
 	}
-	local maxTier = math.min(item.MaxFishTier, zone.MaxTier)
-	notify(player, string.format("Đã rải %s — bọt nước nổi lên! Cá tới độ hiếm %s kéo đến.", item.Name, Rarities[maxTier].Name), "Success")
+	local minTier, maxTier = Formulas.catchTierRange(zone.MaxTier, item.MaxFishTier)
+	local tierText = L.name(Rarities[maxTier])
+	if minTier ~= maxTier then
+		tierText = L.name(Rarities[minTier]) .. " – " .. tierText
+	end
+	notify(player, L.t("Server.GroundBaitThrown", L.name(item), tierText), "Success")
 	if item.MaxFishTier > zone.MaxTier then
-		notify(player, string.format("%s chỉ có cá tới độ hiếm %s. Ra xa hơn để gặp cá hiếm hơn.", zone.Name, Rarities[zone.MaxTier].Name), "Info")
+		notify(player, L.t("Server.ZoneTierCap", L.name(zone), L.name(Rarities[zone.MaxTier])), "Info")
 	end
 	Net.fireClient("Fishing", player, "GroundBait", {
 		ItemId = itemId,
@@ -140,16 +145,17 @@ local function onAttachBait(player, baitId)
 	if not data or not item or item.Type ~= "Bait" then
 		return
 	end
+	local L = playerService:Lang(player)
 	if sessions[player] or services.CombatService:IsFighting(player) then
-		notify(player, "Không thể thay mồi lúc này", "Error")
+		notify(player, L.t("Server.CantSwapBait"), "Error")
 		return
 	end
 	if data.AttachedBait == baitId then
-		notify(player, item.Name .. " đã được gắn trên cần", "Info")
+		notify(player, L.t("Server.BaitAlreadyAttached", L.name(item)), "Info")
 		return
 	end
 	if playerService:GetItemCount(player, baitId) <= 0 then
-		notify(player, "Hết " .. item.Name .. ". Mua ở tiệm Ông Tư hoặc chế tạo.", "Error")
+		notify(player, L.t("Server.OutOfBait", L.name(item)), "Error")
 		return
 	end
 	-- Trả mồi cũ về túi
@@ -159,12 +165,27 @@ local function onAttachBait(player, baitId)
 	playerService:RemoveItem(player, baitId, 1)
 	data.AttachedBait = baitId
 	playerService:Changed(player)
-	notify(player, "Đã gắn " .. item.Name .. " vào cần", "Success")
+	notify(player, L.t("Server.BaitAttached", L.name(item)), "Success")
 end
 
 -- ===== Thả câu =====
 function FishingService:IsBusy(player)
 	return sessions[player] ~= nil or services.CombatService:IsFighting(player)
+end
+
+-- Dịch chuyển: hủy phiên câu đang chờ cá cắn. Trả về false nếu đang kéo cá hoặc đang giao tranh.
+function FishingService:CancelForTeleport(player)
+	if services.CombatService:IsFighting(player) then
+		return false
+	end
+	local session = sessions[player]
+	if session then
+		if session.State ~= "Waiting" then
+			return false
+		end
+		self:EndSession(player, "Cancelled")
+	end
+	return true
 end
 
 function FishingService:EndSession(player, reason, fishEntry)
@@ -202,7 +223,8 @@ function FishingService:GiveFish(player, fish, defeated)
 	local rarity = Rarities[fish.Tier]
 	if rarity.PearlBonus > 0 then
 		data.Pearls += rarity.PearlBonus
-		notify(player, string.format("Cá %s! Thưởng +%d ngọc trai", rarity.Name, rarity.PearlBonus), "Rare")
+		local L = playerService:Lang(player)
+		notify(player, L.t("Server.RarityPearlBonus", L.name(rarity), rarity.PearlBonus), "Rare")
 	end
 	playerService:Changed(player)
 	playerService.Events.FishCaught:Fire(player, entry, defeated)
@@ -215,6 +237,7 @@ local function onCast(player)
 	if not data then
 		return
 	end
+	local L = playerService:Lang(player)
 	-- Nhấn E khi đang chờ cá = thu câu lại (mồi vẫn còn trên cần)
 	local current = sessions[player]
 	if current then
@@ -233,34 +256,34 @@ local function onCast(player)
 
 	local rodId = data.Equipped.Rod
 	if not rodId or not ItemData.ById[rodId] then
-		notify(player, "Bạn chưa trang bị cần câu", "Error")
+		notify(player, L.t("Server.NoRodEquipped"), "Error")
 		return
 	end
 	if data.BrokenRods[rodId] then
-		notify(player, "Cần câu đã GÃY! Về tiệm Ông Tư để sửa.", "Error")
+		notify(player, L.t("Server.RodBroken"), "Error")
 		return
 	end
 	if data.AttachedBait == "" or not ItemData.ById[data.AttachedBait] then
-		notify(player, "Chưa gắn mồi! Nhấn R để gắn mồi vào cần.", "Error")
+		notify(player, L.t("Server.NoBaitAttached"), "Error")
 		return
 	end
 	if #data.FishBag >= Config.FishBagCapacity then
-		notify(player, "Giỏ cá đã đầy! Hãy bán hoặc mổ bớt cá.", "Error")
+		notify(player, L.t("Server.FishBagFull"), "Error")
 		return
 	end
 
 	local castTarget = root.Position + flatLook(root) * Config.Fishing.CastDistance
 	local _, zone, waterY = services.WorldService:FindZoneAt(castTarget)
 	if not zone then
-		notify(player, "Hãy ra mép nước và quay mặt ra biển để thả câu", "Error")
+		notify(player, L.t("Server.FaceSeaToCast"), "Error")
 		return
 	end
 	if math.abs(root.Position.Y - waterY) > Config.Fishing.MaxWaterHeightDiff then
-		notify(player, "Bạn đứng quá cao hoặc quá thấp so với mặt nước", "Error")
+		notify(player, L.t("Server.BadWaterHeight"), "Error")
 		return
 	end
 	if data.Level < zone.RequiredLevel then
-		notify(player, string.format("Cần đạt cấp %d để câu ở %s", zone.RequiredLevel, zone.Name), "Error")
+		notify(player, L.t("Server.ZoneNeedLevel", zone.RequiredLevel, L.name(zone)), "Error")
 		return
 	end
 
@@ -283,6 +306,7 @@ local function onCast(player)
 	Net.fireClient("Fishing", player, "Casted", {
 		SessionId = session.Id,
 		ZoneName = zone.Name,
+		ZoneId = zone.Id,
 		BobberPosition = bobberPosition,
 		InBubbles = chum ~= nil,
 	})
@@ -293,7 +317,7 @@ local function onCast(player)
 		task.delay(waitTime, function()
 			if sessions[player] == session and session.State == "Waiting" then
 				playerService:AddItem(player, "Junk_Shoe", 1)
-				notify(player, "Chỉ câu được GIÀY RÁCH! Thiếu mồi nền — nhấn G rải mồi nền tạo bọt nước rồi thả câu vào bọt.", "Error")
+				notify(player, L.t("Server.JunkOnly"), "Error")
 				FishingService:EndSession(player, "Junk")
 			end
 		end)
@@ -322,9 +346,9 @@ function FishingService:Bite(player, session)
 	local bait = ItemData.ById[session.Bait]
 	local groundBait = session.Chum.Item
 	local luck = derived.Luck + (bait and bait.Luck or 0) + groundBait.Luck
-	local maxTier = math.min(zone.MaxTier, groundBait.MaxFishTier)
+	local minTier, maxTier = Formulas.catchTierRange(zone.MaxTier, groundBait.MaxFishTier)
 
-	local tier = Formulas.rollTier(luck, 1, maxTier, random01)
+	local tier = Formulas.rollTier(luck, minTier, maxTier, random01)
 	local pool = FishData.ByTier[tier]
 	local species = pool[rng:NextInteger(1, #pool)]
 	local minLevel, maxLevel = Formulas.fishLevelRange(tier)
@@ -407,7 +431,7 @@ local function onReelResult(player, sessionId, toggles)
 			FishingService:EndSession(player, "Caught", entry)
 		end
 	elseif result == "Exhausted" then
-		notify(player, "Hết độ bền — nhân vật buông cần, cá thoát mất! Tăng Bền Bỉ hoặc nhả tay sớm hơn để hồi sức.", "Error")
+		notify(player, playerService:Lang(player).t("Server.Exhausted"), "Error")
 		FishingService:EndSession(player, "Exhausted")
 	elseif result == "Snapped" then
 		data.BrokenRods[data.Equipped.Rod] = true
@@ -470,7 +494,7 @@ function FishingService:Start()
 			if now > chum.ExpiresAt then
 				clearChum(player)
 				if player.Parent then
-					notify(player, "Bọt nước đã tan. Rải mồi nền mới để tiếp tục câu cá.", "Info")
+					notify(player, services.PlayerService:Lang(player).t("Server.BubblesFaded"), "Info")
 					Net.fireClient("Fishing", player, "GroundBaitExpired", {})
 				end
 			end

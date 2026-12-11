@@ -90,10 +90,11 @@ local function processReceipt(receiptInfo)
 
 	playerService:Changed(player)
 	if pearlProduct then
-		playerService:Notify(player, string.format("Cảm ơn bạn! +%d ngọc trai", pearlProduct.Pearls), "Rare")
+		playerService:NotifyT(player, "Rare", "Server.ThanksPearls", pearlProduct.Pearls)
 	else
 		local days = math.ceil((data.MonthlyPassUntil - os.time()) / DAY)
-		playerService:Notify(player, string.format("Đã kích hoạt %s! Premium còn %d ngày — tập luyện %d lần/ngày.", Config.Premium.MonthlyPassName, days, Config.Training.DailyPremium), "Rare")
+		local L = playerService:Lang(player)
+		playerService:Notify(player, L.t("Server.MonthlyPassActivated", L.field(Config.Premium, "MonthlyPassName"), days, Config.Training.DailyPremium), "Rare")
 	end
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
@@ -121,7 +122,8 @@ function MonetizationService:Start()
 		if purchased and passId == Config.Premium.VipGamePassId and passId ~= 0 then
 			vipOwners[player] = true
 			services.PlayerService:Changed(player)
-			services.PlayerService:Notify(player, string.format("Đã mở %s! Tập luyện %d lần/ngày.", Config.Premium.VipName, Config.Training.DailyPremium), "Rare")
+			local L = services.PlayerService:Lang(player)
+			services.PlayerService:Notify(player, L.t("Server.VipUnlocked", L.field(Config.Premium, "VipName"), Config.Training.DailyPremium), "Rare")
 		end
 	end)
 	Players.PlayerMembershipChanged:Connect(function(player)

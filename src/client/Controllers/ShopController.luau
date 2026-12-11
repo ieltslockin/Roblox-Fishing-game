@@ -9,6 +9,7 @@ local Config = require(Shared.Config)
 local FishData = require(Shared.FishData)
 local Formulas = require(Shared.Formulas)
 local ItemData = require(Shared.ItemData)
+local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
 local Rarities = require(Shared.Rarities)
 local SkillData = require(Shared.SkillData)
@@ -22,7 +23,16 @@ local ShopController = {}
 
 local ctx
 local window, tabs, list
-local TAB_NAMES = { "Cần câu", "Móc câu", "Trang bị", "Mồi & Thuốc", "Bán", "Tinh hoa", "Kỹ năng", "Robux" }
+local TAB_ENTRIES = {
+	{ Id = "Rod", Key = "Shop.TabRod" },
+	{ Id = "Hook", Key = "Shop.TabHook" },
+	{ Id = "Gear", Key = "Shop.TabGear" },
+	{ Id = "Consumables", Key = "Shop.TabConsumables" },
+	{ Id = "Sell", Key = "Shop.TabSell" },
+	{ Id = "Essence", Key = "Shop.TabEssence" },
+	{ Id = "Skills", Key = "Shop.TabSkills" },
+	{ Id = "Robux", Key = "Shop.TabRobux" },
+}
 
 local function price(currency, amount)
 	return UIKit.priceText(currency, amount, Util.formatNumber)
@@ -35,30 +45,30 @@ end
 local function statsText(item)
 	local parts = {}
 	if item.ATK then
-		table.insert(parts, "Công +" .. item.ATK)
+		table.insert(parts, Locale.T("Shop.StatAtk", item.ATK))
 	end
 	if item.ReelPower and item.ReelPower ~= 1 then
-		table.insert(parts, string.format("Kéo x%.2f", item.ReelPower))
+		table.insert(parts, Locale.T("Shop.StatReel", item.ReelPower))
 	end
 	if item.TensionResist and item.TensionResist > 0 then
-		table.insert(parts, string.format("Chống căng %d%%", math.floor(item.TensionResist * 100 + 0.5)))
+		table.insert(parts, Locale.T("Shop.StatTension", math.floor(item.TensionResist * 100 + 0.5)))
 	end
 	if item.Type == "Hook" then
-		table.insert(parts, "Kéo dễ cá tới độ hiếm " .. Rarities[item.Tier].Name)
+		table.insert(parts, Locale.T("Shop.StatHook", Locale.N(Rarities[item.Tier])))
 	end
 	if item.Luck then
-		table.insert(parts, "May mắn +" .. item.Luck)
+		table.insert(parts, Locale.T("Shop.StatLuck", item.Luck))
 	end
 	if item.BiteSpeed then
-		table.insert(parts, string.format("Cắn nhanh +%d%%", math.floor(item.BiteSpeed * 100 + 0.5)))
+		table.insert(parts, Locale.T("Shop.StatBite", math.floor(item.BiteSpeed * 100 + 0.5)))
 	end
 	if item.HP and item.HP > 0 then
-		table.insert(parts, "Máu +" .. item.HP)
+		table.insert(parts, Locale.T("Shop.StatHP", item.HP))
 	end
 	for _, stat in Config.StatOrder do
 		local value = item.Stats and item.Stats[stat]
 		if value then
-			table.insert(parts, string.format("%s +%d", Config.StatInfo[stat].Name, value))
+			table.insert(parts, Locale.T("Shop.StatBonus", Locale.N(Config.StatInfo[stat]), value))
 		end
 	end
 	return table.concat(parts, " • ")
@@ -78,9 +88,9 @@ local function repairBanner(data)
 	if not rod or not data.BrokenRods[rodId] then
 		return
 	end
-	itemRow(-1, "⚠ " .. rod.Name .. " đã GÃY", Theme.Bad, "Sửa cần để tiếp tục câu cá.", {
+	itemRow(-1, Locale.T("Shop.RodBroken", Locale.N(rod)), Theme.Bad, Locale.T("Shop.RodBrokenDesc"), {
 		{
-			Text = if rod.RepairCost > 0 then "Sửa " .. price("Coins", rod.RepairCost) else "Sửa miễn phí",
+			Text = if rod.RepairCost > 0 then Locale.T("Shop.Repair", price("Coins", rod.RepairCost)) else Locale.T("Shop.RepairFree"),
 			Width = 150,
 			Color = Theme.Warn,
 			Enabled = canAfford(data, "Coins", rod.RepairCost),
@@ -100,10 +110,10 @@ local function gearRows(data, types)
 			local equipped = data.Equipped[item.Type] == item.Id
 			local button
 			if equipped then
-				button = { Text = "Đang dùng", Enabled = false }
+				button = { Text = Locale.T("Shop.InUse"), Enabled = false }
 			elseif owned then
 				button = {
-					Text = "Trang bị",
+					Text = Locale.T("Shop.Equip"),
 					Color = Theme.Good,
 					OnClick = function()
 						Net.fireServer("EquipItem", item.Id)
@@ -111,7 +121,7 @@ local function gearRows(data, types)
 				}
 			else
 				button = {
-					Text = if item.Price == 0 then "Nhận miễn phí" else price(item.Currency, item.Price),
+					Text = if item.Price == 0 then Locale.T("Shop.GetFree") else price(item.Currency, item.Price),
 					Enabled = canAfford(data, item.Currency, item.Price),
 					Color = if item.Currency == "Pearls" then Color3.fromRGB(120, 80, 190) else nil,
 					OnClick = function()
@@ -120,14 +130,14 @@ local function gearRows(data, types)
 				}
 			end
 			local titleColor = if item.Currency == "Pearls" then Theme.Pearl else Theme.Text
-			local title = if item.Tier then string.format("[Cấp %d] %s", item.Tier, item.Name) else item.Name
-			itemRow(order, title, titleColor, item.Desc .. "\n" .. statsText(item), { button })
+			local title = if item.Tier then Locale.T("Shop.TierName", item.Tier, Locale.N(item)) else Locale.N(item)
+			itemRow(order, title, titleColor, Locale.D(item) .. "\n" .. statsText(item), { button })
 		end
 	end
 end
 
 local function consumableRows(data)
-	infoRow(0, "Mồi nền KHÔNG bán ở tiệm — tự chế tạo ở Bàn Chế Tạo cạnh bãi biển\n(cấp 1: phân thải ở nhà xí + lúa mì ngoài ruộng; cấp 2+: nguyên liệu mổ cá + lúa mì).", Theme.Warn)
+	infoRow(0, Locale.T("Shop.GroundBaitNote"), Theme.Warn)
 	local order = 0
 	for _, item in ItemData.List do
 		if ItemData.isConsumable(item) and ItemData.isSoldInShop(item) then
@@ -138,7 +148,7 @@ local function consumableRows(data)
 				local buttons = {}
 				for _, quantity in { 1, 10 } do
 					table.insert(buttons, {
-						Text = string.format("x%d  %s", quantity, price(item.Currency, item.Price * quantity)),
+						Text = Locale.T("Shop.BuyQuantity", quantity, price(item.Currency, item.Price * quantity)),
 						Enabled = canAfford(data, item.Currency, item.Price * quantity),
 						Color = if item.Currency == "Pearls" then Color3.fromRGB(120, 80, 190) else nil,
 						OnClick = function()
@@ -146,13 +156,13 @@ local function consumableRows(data)
 						end,
 					})
 				end
-				local title = if item.Tier then string.format("[Cấp %d] %s", item.Tier, item.Name) else item.Name
-				local description = item.Desc
+				local title = if item.Tier then Locale.T("Shop.TierName", item.Tier, Locale.N(item)) else Locale.N(item)
+				local description = Locale.D(item)
 				local stats = statsText(item)
 				if stats ~= "" then
 					description ..= "\n" .. stats
 				end
-				itemRow(order, string.format("%s  (đang có %d)", title, have), titleColor, description, buttons)
+				itemRow(order, Locale.T("Shop.OwnedTitle", title, have), titleColor, description, buttons)
 			end
 		end
 	end
@@ -176,9 +186,9 @@ local function sellRows(data)
 	for _, item in ItemData.List do
 		local have = data.Inventory[item.Id] or 0
 		if item.SellPrice and have > 0 then
-			itemRow(junkOrder, string.format("%s  x%d", item.Name, have), Theme.SubText, item.Desc, {
+			itemRow(junkOrder, Locale.T("Shop.ItemCount", Locale.N(item), have), Theme.SubText, Locale.D(item), {
 				{
-					Text = "Bán hết " .. price("Coins", math.floor(item.SellPrice * have * sellMultiplier)),
+					Text = Locale.T("Shop.SellAll", price("Coins", math.floor(item.SellPrice * have * sellMultiplier))),
 					Width = 170,
 					OnClick = function()
 						Net.fireServer("SellItem", item.Id, "ALL")
@@ -187,9 +197,9 @@ local function sellRows(data)
 			})
 		end
 	end
-	itemRow(0, string.format("Giỏ cá: %d / %d con", #fishes, Config.FishBagCapacity), Theme.Accent, string.format("Tổng giá trị: %s  (Sức Hút: giá x%.2f)\nMuốn lấy nguyên liệu thì mổ cá ở Bàn Chế Tạo thay vì bán", price("Coins", total), sellMultiplier), {
+	itemRow(0, Locale.T("Shop.BasketTitle", #fishes, Config.FishBagCapacity), Theme.Accent, Locale.T("Shop.BasketDesc", price("Coins", total), sellMultiplier), {
 		{
-			Text = "Bán tất cả",
+			Text = Locale.T("Shop.SellEverything"),
 			Width = 150,
 			Color = Theme.Good,
 			Enabled = #fishes > 0,
@@ -201,9 +211,9 @@ local function sellRows(data)
 	for index, fish in fishes do
 		local species = FishData.ById[fish.Species]
 		local rarity = Rarities[fish.Tier]
-		itemRow(index, string.format("%s  [%s]", species and species.Name or "?", rarity.Name), rarity.Color, string.format("Lv.%d • %s", fish.Level, Util.formatWeight(fish.Weight)), {
+		itemRow(index, Locale.T("Shop.FishRowTitle", species and Locale.N(species) or "?", Locale.N(rarity)), rarity.Color, Locale.T("Shop.FishRowDesc", fish.Level, Util.formatWeight(fish.Weight, Locale.Current)), {
 			{
-				Text = "Bán " .. price("Coins", fish._Price),
+				Text = Locale.T("Shop.Sell", price("Coins", fish._Price)),
 				Width = 150,
 				OnClick = function()
 					Net.fireServer("SellFish", fish.Uid)
@@ -215,20 +225,17 @@ end
 
 local function essenceRows(data)
 	local essenceCost = Formulas.essenceCost(data.EssenceCount)
-	infoRow(0, string.format(
-		"Tinh hoa đại dương (NGỌC TRAI): +%d chỉ số mỗi lần — tăng sức mạnh mạnh, giá tăng dần.\nMuốn tăng chỉ số bằng XU: tới Phòng Gym, Võ Đường Quyền Pháp hoặc Chỗ Ngồi Thiền trong thị trấn.",
-		Config.EssenceAmount
-	), Theme.Pearl)
+	infoRow(0, Locale.T("Shop.EssenceInfo", Config.EssenceAmount), Theme.Pearl)
 	local totals = ctx.StateController.State.Totals
 	local essenceCap = Config.EssenceMaxPerStat * Config.EssenceAmount
 	for index, stat in Config.StatOrder do
 		local info = Config.StatInfo[stat]
 		local essence = data.Essence[stat] or 0
 		local maxed = essence >= essenceCap
-		local description = string.format("%s\nTinh hoa %d/%d", info.Desc, essence, essenceCap)
-		itemRow(index, string.format("%s %s: %d", info.Icon or "", info.Name, totals[stat] or 0), Theme.Text, description, {
+		local description = Locale.T("Shop.EssenceStatDesc", Locale.D(info), essence, essenceCap)
+		itemRow(index, Locale.T("Shop.EssenceStatTitle", info.Icon or "", Locale.N(info), totals[stat] or 0), Theme.Text, description, {
 			{
-				Text = if maxed then "Tối đa" else "+" .. Config.EssenceAmount .. "  " .. price("Pearls", essenceCost),
+				Text = if maxed then Locale.T("Shop.MaxedOut") else Locale.T("Shop.EssenceBuy", Config.EssenceAmount, price("Pearls", essenceCost)),
 				Width = 150,
 				Enabled = not maxed and canAfford(data, "Pearls", essenceCost),
 				Color = Color3.fromRGB(120, 80, 190),
@@ -246,13 +253,13 @@ local function skillRows(data)
 		local locked = data.Level < skill.UnlockLevel
 		local button
 		if locked then
-			button = { Text = "Mở ở cấp " .. skill.UnlockLevel, Enabled = false }
+			button = { Text = Locale.T("Shop.SkillUnlock", skill.UnlockLevel), Enabled = false }
 		elseif level >= Config.SkillMaxLevel then
-			button = { Text = "Tối đa", Enabled = false }
+			button = { Text = Locale.T("Shop.MaxedOut"), Enabled = false }
 		else
 			local cost = Formulas.skillUpgradeCost(skill.Id, level)
 			button = {
-				Text = "Nâng cấp " .. price("Coins", cost),
+				Text = Locale.T("Shop.SkillUpgrade", price("Coins", cost)),
 				Width = 160,
 				Enabled = canAfford(data, "Coins", cost),
 				OnClick = function()
@@ -261,19 +268,19 @@ local function skillRows(data)
 			}
 		end
 		local bonus = math.floor((Formulas.skillLevelMultiplier(level) - 1) * 100 + 0.5)
-		itemRow(index, string.format("[%d] %s — cấp %d/%d", index, skill.Name, level, Config.SkillMaxLevel), Theme.Text, string.format("%s (hiệu quả +%d%%)", skill.Desc, bonus), { button })
+		itemRow(index, Locale.T("Shop.SkillTitle", index, Locale.N(skill), level, Config.SkillMaxLevel), Theme.Text, Locale.T("Shop.SkillDesc", Locale.D(skill), bonus), { button })
 	end
 end
 
 local function pearlRows()
-	infoRow(0, "Ngọc trai là tiền cứng (tăng sức mạnh mạnh): cần & móc cấp 8-10, giáp/bùa cao cấp, Tinh hoa (+5 chỉ số).\nNhận miễn phí qua nhiệm vụ, mỗi 5 cấp, hoặc khi câu được cá từ độ hiếm Truyền Thuyết trở lên.", Theme.Pearl)
+	infoRow(0, Locale.T("Shop.PearlInfo"), Theme.Pearl)
 	local any = false
 	for index, product in Config.DeveloperProducts do
 		if product.ProductId ~= 0 then
 			any = true
-			itemRow(index, product.Name, Theme.Pearl, string.format("+%d ngọc trai", product.Pearls), {
+			itemRow(index, Locale.N(product), Theme.Pearl, Locale.T("Shop.PearlPack", product.Pearls), {
 				{
-					Text = "Mua bằng Robux",
+					Text = Locale.T("Shop.BuyRobux"),
 					Width = 160,
 					Color = Color3.fromRGB(40, 160, 90),
 					OnClick = function()
@@ -284,28 +291,28 @@ local function pearlRows()
 		end
 	end
 	if not any then
-		infoRow(10, "Gói ngọc trai bằng Robux chưa mở bán (chủ game cần điền ProductId trong Config.DeveloperProducts).")
+		infoRow(10, Locale.T("Shop.NoProducts"))
 	end
 
 	-- Premium: tăng số buổi tập luyện mỗi ngày
 	local state = ctx.StateController.State
 	local data = state and state.Data
-	local premiumText = string.format(
-		"PREMIUM: tập luyện %d lần/ngày thay vì %d. Có Premium nếu: có Roblox Premium, sở hữu %s, hoặc %s còn hạn.",
-		Config.Training.DailyPremium,
-		Config.Training.DailyFree,
-		Config.Premium.VipName,
-		Config.Premium.MonthlyPassName
-	)
+	local premiumText = Locale.T(
+			"Shop.PremiumInfo",
+			Config.Training.DailyPremium,
+			Config.Training.DailyFree,
+			Locale.F(Config.Premium, "VipName"),
+			Locale.F(Config.Premium, "MonthlyPassName")
+		)
 	if state and state.Premium then
 		local remaining = (data and data.MonthlyPassUntil or 0) - workspace:GetServerTimeNow()
-		premiumText ..= if remaining > 0 then string.format("\n✅ Bạn đang có Premium (gói tháng còn %d ngày).", math.ceil(remaining / 86400)) else "\n✅ Bạn đang có Premium."
+		premiumText ..= if remaining > 0 then Locale.T("Shop.PremiumActiveDays", math.ceil(remaining / 86400)) else Locale.T("Shop.PremiumActive")
 	end
 	infoRow(20, premiumText, Theme.Accent)
 	if Config.Premium.MonthlyPassProductId ~= 0 then
-		itemRow(21, Config.Premium.MonthlyPassName, Theme.Accent, string.format("+%d ngày Premium (mua thêm để cộng dồn)", Config.Premium.MonthlyPassDays), {
+		itemRow(21, Locale.F(Config.Premium, "MonthlyPassName"), Theme.Accent, Locale.T("Shop.MonthlyDesc", Config.Premium.MonthlyPassDays), {
 			{
-				Text = "Mua bằng Robux",
+				Text = Locale.T("Shop.BuyRobux"),
 				Width = 160,
 				Color = Color3.fromRGB(40, 160, 90),
 				OnClick = function()
@@ -315,9 +322,9 @@ local function pearlRows()
 		})
 	end
 	if Config.Premium.VipGamePassId ~= 0 then
-		itemRow(22, Config.Premium.VipName, Theme.Accent, "Premium vĩnh viễn (Game Pass)", {
+		itemRow(22, Locale.F(Config.Premium, "VipName"), Theme.Accent, Locale.T("Shop.VipDesc"), {
 			{
-				Text = "Mua bằng Robux",
+				Text = Locale.T("Shop.BuyRobux"),
 				Width = 160,
 				Color = Color3.fromRGB(40, 160, 90),
 				OnClick = function()
@@ -340,20 +347,20 @@ local function render()
 	UIKit.clear(list)
 	repairBanner(data)
 	local tab = tabs.Current
-	if tab == "Cần câu" then
+	if tab == "Rod" then
 		gearRows(data, { "Rod" })
-	elseif tab == "Móc câu" then
-		infoRow(0, "Móc câu yếu hơn độ hiếm của cá thì cá giãy mạnh hơn nhiều khi kéo. Móc tốt còn giúp dây chịu căng hơn.")
+	elseif tab == "Hook" then
+		infoRow(0, Locale.T("Shop.HookHint"))
 		gearRows(data, { "Hook" })
-	elseif tab == "Trang bị" then
+	elseif tab == "Gear" then
 		gearRows(data, { "Armor", "Charm" })
-	elseif tab == "Mồi & Thuốc" then
+	elseif tab == "Consumables" then
 		consumableRows(data)
-	elseif tab == "Bán" then
+	elseif tab == "Sell" then
 		sellRows(data)
-	elseif tab == "Tinh hoa" then
+	elseif tab == "Essence" then
 		essenceRows(data)
-	elseif tab == "Kỹ năng" then
+	elseif tab == "Skills" then
 		skillRows(data)
 	elseif tab == "Robux" then
 		pearlRows()
@@ -368,8 +375,8 @@ end
 
 function ShopController:Init(context)
 	ctx = context
-	window = UIKit.window(ctx.Gui, "🏪 Tiệm Tạp Hóa Ông Tư", 880, 520)
-	tabs = UIKit.tabs(window.Content, TAB_NAMES, function()
+	window = UIKit.window(ctx.Gui, "Shop.Title", 880, 520)
+	tabs = UIKit.tabs(window.Content, TAB_ENTRIES, function()
 		list.CanvasPosition = Vector2.zero
 		render()
 	end)
@@ -378,6 +385,7 @@ end
 
 function ShopController:Start()
 	ctx.StateController.Changed:Connect(render)
+	Locale.Changed:Connect(render)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)
 		if prompt:GetAttribute("Interaction") == "Shop" then
 			self:Open()

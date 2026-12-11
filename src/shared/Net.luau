@@ -34,6 +34,8 @@ Net.ClientToServer = {
 	RepairRod = 3,
 	AcceptQuest = 3,
 	TurnInQuest = 3,
+	SetLanguage = 3,
+	Teleport = 2,
 }
 
 -- Server -> Client

@@ -43,7 +43,7 @@ function DataService.makeTemplate()
 		XP = 0,
 		StatPoints = 0,
 		Stats = baseStats, -- chỉ số gốc + điểm đã cộng
-		Trained = zeroStats(), -- cộng thêm từ tập luyện (phòng gym / võ đường / ngồi thiền) bằng xu
+		Trained = zeroStats(), -- % cộng thêm từ rèn luyện (phòng gym / võ đường / ngồi thiền)
 		Essence = zeroStats(), -- cộng thêm từ tinh hoa bằng ngọc trai
 		EssenceCount = 0,
 		-- Tập luyện: Day = ngày của lần đếm gần nhất, Used = số buổi đã bắt đầu hôm đó,
@@ -62,11 +62,13 @@ function DataService.makeTemplate()
 		Records = { TotalCaught = 0, TotalDefeated = 0, BestTier = 0, CoinsEarned = 0 },
 		Codex = {}, -- [speciesId] = cân nặng lớn nhất
 		Receipts = {}, -- id giao dịch Robux đã xử lý
+		-- Language = "vi" | "en" ("" = chưa đặt, server đoán theo máy), LanguageChosen = người chơi đã tự chọn
+		Settings = { Language = "", LanguageChosen = false },
 	}
 end
 
 -- Chỉ bổ sung các trường có cấu trúc cố định; KHÔNG bổ sung túi đồ để tránh tặng lại đồ khởi đầu.
-local RECONCILE_NESTED = { "Stats", "Trained", "Essence", "SkillLevels", "Quests", "Records", "Training" }
+local RECONCILE_NESTED = { "Stats", "Trained", "Essence", "SkillLevels", "Quests", "Records", "Training", "Settings" }
 
 local function reconcile(data)
 	local template = DataService.makeTemplate()

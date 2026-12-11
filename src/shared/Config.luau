@@ -14,13 +14,50 @@ Config.PearlMilestoneAmount = 5
 
 -- 6 chỉ số cơ bản (thứ tự hiển thị). Mỗi chỉ số quyết định đúng một mặt của nhân vật.
 Config.StatOrder = { "STR", "VIT", "END", "INT", "LUK", "CHA" }
+-- Name/Desc: tiếng Việt, NameEn/DescEn: tiếng Anh (xem shared/Locale.luau)
 Config.StatInfo = {
-	STR = { Name = "Sức Mạnh", Icon = "⚔", Desc = "Sát thương khi đánh cá (+2.5 công mỗi điểm)" },
-	VIT = { Name = "Sinh Lực", Icon = "❤", Desc = "Máu tối đa (+12 mỗi điểm) — để chịu các đòn diện rộng không né được" },
-	END = { Name = "Bền Bỉ", Icon = "💪", Desc = "Độ bền khi kéo cá (+3 mỗi điểm). Hết độ bền nhân vật sẽ buông cần" },
-	INT = { Name = "Tinh Thần", Icon = "🔮", Desc = "Mana tối đa (+3 mỗi điểm) và hồi mana — mana để dùng kỹ năng" },
-	LUK = { Name = "May Mắn", Icon = "🍀", Desc = "Câu được cá hiếm hơn, chế tạo ra đồ chất lượng cao hơn" },
-	CHA = { Name = "Sức Hút", Icon = "✨", Desc = "Bán cá giá cao hơn, mổ cá được nhiều nguyên liệu hơn" },
+	STR = {
+		Name = "Sức Mạnh",
+		NameEn = "Strength",
+		Icon = "⚔",
+		Desc = "Sát thương khi đánh cá (+2.5 công mỗi điểm)",
+		DescEn = "Damage dealt to fish (+2.5 attack per point)",
+	},
+	VIT = {
+		Name = "Sinh Lực",
+		NameEn = "Vitality",
+		Icon = "❤",
+		Desc = "Máu tối đa (+12 mỗi điểm) — để chịu các đòn diện rộng không né được",
+		DescEn = "Max HP (+12 per point) — to tank area attacks that cannot be dodged",
+	},
+	END = {
+		Name = "Bền Bỉ",
+		NameEn = "Endurance",
+		Icon = "💪",
+		Desc = "Độ bền khi kéo cá (+3 mỗi điểm). Hết độ bền nhân vật sẽ buông cần",
+		DescEn = "Stamina while reeling (+3 per point). Run out and you drop the rod",
+	},
+	INT = {
+		Name = "Tinh Thần",
+		NameEn = "Spirit",
+		Icon = "🔮",
+		Desc = "Mana tối đa (+3 mỗi điểm) và hồi mana — mana để dùng kỹ năng",
+		DescEn = "Max mana (+3 per point) and mana regen — mana powers your skills",
+	},
+	LUK = {
+		Name = "May Mắn",
+		NameEn = "Luck",
+		Icon = "🍀",
+		Desc = "Câu được cá hiếm hơn, chế tạo ra đồ chất lượng cao hơn",
+		DescEn = "Rarer fish bite, crafting yields higher quality items",
+	},
+	CHA = {
+		Name = "Sức Hút",
+		NameEn = "Charisma",
+		Icon = "✨",
+		Desc = "Bán cá giá cao hơn, mổ cá được nhiều nguyên liệu hơn",
+		DescEn = "Fish sell for more, gutting yields more materials",
+	},
 }
 
 -- Khởi đầu
@@ -52,14 +89,21 @@ Config.Fishing = {
 	GroundBaitDuration = 90, -- bọt nước tồn tại bao lâu (giây)
 	GroundBaitRadius = 18, -- phao phải rơi trong bán kính này quanh bọt nước
 	GroundBaitThrowDistance = 18,
+	GroundBaitTierWindow = 3, -- mồi nền cấp N kéo cá độ hiếm từ N-3 tới N (cá quá thường không tới bọt nước xịn)
 	FightLevelThreshold = 6, -- cá từ cấp này trở lên sẽ phản kháng
 	HookOvertierPenalty = 1.5, -- cá hiếm hơn cấp móc: mỗi bậc chênh lệch làm cá khỏe thêm 1.5 bậc khi kéo
 }
 
 -- Thu thập nguyên liệu thô & chế tạo
 Config.Gathering = {
-	OuthouseCooldown = 20, -- giây giữa 2 lần thu phân (mỗi người chơi)
+	-- Nhà xí KHÔNG phải lúc nào cũng có phân: thu xong thì trống OuthouseCooldown giây (mỗi người chơi).
+	-- Lúc trống mà vẫn vào nhà xí -> cutscene nhân vật tự "đi cầu" (PoopDuration giây) được PoopYield phân thải,
+	-- sau đó phải chờ PoopCooldown giây mới "mắc" lại.
+	OuthouseCooldown = 45,
 	OuthouseYield = 3,
+	PoopDuration = 7,
+	PoopYield = 2,
+	PoopCooldown = 40,
 	WheatRegrow = 30, -- giây để một khóm lúa mọc lại (mỗi người chơi)
 	WheatYield = 3,
 }
@@ -81,8 +125,8 @@ Config.Combat = {
 
 -- Cân bằng tiến trình (mục tiêu: ~2000 giờ để max mọi thứ — xem tests/balance.luau)
 Config.Balance = {
-	XpBase = 30, -- kinh nghiệm cần để lên cấp L = XpBase * L ^ XpExponent
-	XpExponent = 3.2,
+	XpBase = 46, -- kinh nghiệm cần để lên cấp L = XpBase * L ^ XpExponent (tests/balance: ~2000 giờ lên cấp 100)
+	XpExponent = 2.6,
 	FishXpBase = 8, -- kinh nghiệm khi giết cá cấp F = FishXpBase * F ^ FishXpExponent
 	FishXpExponent = 1.3,
 	FishHpBase = 40, -- máu cá = FishHpBase * cấp ^ FishHpExponent
@@ -126,25 +170,48 @@ Config.Derived = {
 }
 
 -- Tập luyện bằng xu: phòng gym / võ đường quyền pháp / ngồi thiền.
--- Treo máy Duration giây ở gần nơi tập -> +StatGain vào 2 chỉ số tự chọn.
+-- Treo máy Duration giây ở gần nơi tập -> +PercentPerSession % cho 2 chỉ số tự chọn.
 -- Mỗi ngày (theo giờ Việt Nam) được tập DailyFree lần, có Premium / gói tháng được DailyPremium lần.
 Config.Training = {
 	Duration = 15 * 60,
 	Radius = 26, -- phải ở trong bán kính này quanh nơi tập thì thời gian mới chạy
 	StatsPerSession = 2,
-	StatGain = 2,
-	MaxPerStat = 100, -- tối đa +100 mỗi chỉ số từ tập luyện
+	-- Rèn luyện tăng theo PHẦN TRĂM (nhân với tổng điểm, tinh hoa và trang bị của chỉ số đó),
+	-- còn lên cấp cho điểm cộng thẳng (đơn vị).
+	PercentPerSession = 1, -- mỗi buổi: +1% cho mỗi chỉ số đã chọn
+	MaxPercent = 50, -- tối đa +50% mỗi chỉ số
 	CostBase = 300, -- giá một buổi = CostBase * cấp ^ CostExponent (xu)
 	CostExponent = 1.9,
 	DailyFree = 1,
 	DailyPremium = 2,
 	ResetUtcOffsetHours = 7, -- ngày mới bắt đầu lúc 0h giờ Việt Nam
 	Facilities = {
-		Gym = { Name = "Phòng Gym", Icon = "🏋", Desc = "Nâng tạ, chạy bộ cho cơ bắp cuồn cuộn." },
-		Dojo = { Name = "Võ Đường Quyền Pháp", Icon = "🥋", Desc = "Luyện quyền với cọc gỗ, rèn thân và ý chí." },
-		Meditation = { Name = "Chỗ Ngồi Thiền", Icon = "🧘", Desc = "Ngồi thiền dưới tán cây, tĩnh tâm dưỡng khí." },
+		Gym = {
+			Name = "Phòng Gym",
+			NameEn = "Gym",
+			Icon = "🏋",
+			Desc = "Nâng tạ, chạy bộ cho cơ bắp cuồn cuộn.",
+			DescEn = "Lift weights and run laps for bulging muscles.",
+		},
+		Dojo = {
+			Name = "Võ Đường Quyền Pháp",
+			NameEn = "Martial Arts Dojo",
+			Icon = "🥋",
+			Desc = "Luyện quyền với cọc gỗ, rèn thân và ý chí.",
+			DescEn = "Spar with wooden dummies to temper body and will.",
+		},
+		Meditation = {
+			Name = "Chỗ Ngồi Thiền",
+			NameEn = "Meditation Spot",
+			Icon = "🧘",
+			Desc = "Ngồi thiền dưới tán cây, tĩnh tâm dưỡng khí.",
+			DescEn = "Meditate under the tree to calm the mind.",
+		},
 	},
 	FacilityOrder = { "Gym", "Dojo", "Meditation" },
+	-- Nơi tập gợi ý cho từng chỉ số (nút [+] trong bảng Nhân Vật dịch chuyển tới đây).
+	-- Ở nơi nào cũng tập được 2 chỉ số bất kỳ.
+	StatFacility = { STR = "Gym", VIT = "Gym", END = "Dojo", CHA = "Dojo", INT = "Meditation", LUK = "Meditation" },
 }
 
 -- Premium: tăng giới hạn tập luyện mỗi ngày lên Config.Training.DailyPremium.
@@ -154,9 +221,11 @@ Config.Premium = {
 	RobloxPremiumCounts = true,
 	VipGamePassId = 0,
 	VipName = "Thẻ VIP Ngư Dân",
+	VipNameEn = "Angler VIP Card",
 	MonthlyPassProductId = 0,
 	MonthlyPassDays = 30,
 	MonthlyPassName = "Gói Tháng Ngư Dân",
+	MonthlyPassNameEn = "Angler Monthly Pass",
 }
 
 -- Chế tạo: May Mắn tăng tỉ lệ ra đồ chất lượng cao hơn (xem Formulas.craftQualityChances)
@@ -172,19 +241,30 @@ Config.Crafting = {
 -- Cửa hàng & NPC
 Config.InteractDistance = 22
 Config.EssenceBaseCost = 20 -- ngọc trai cho 1 tinh hoa (+5 chỉ số), giá tăng dần
-Config.EssenceCostStep = 3
+Config.EssenceCostStep = 10
 Config.EssenceAmount = 5
 Config.EssenceMaxPerStat = 40 -- tối đa 40 tinh hoa mỗi chỉ số (+200)
 Config.SkillMaxLevel = 20
 Config.SkillBonusPerLevel = 0.08
+Config.SkillUpgradeCostExponent = 3.6 -- giá nâng kỹ năng (xu) = UpgradeBaseCost * cấp hiện tại ^ số mũ
 
 -- Gói ngọc trai mua bằng Robux (Developer Products).
 -- Tạo sản phẩm trong Creator Dashboard rồi dán ProductId vào đây. Id = 0 thì gói bị ẩn.
 Config.DeveloperProducts = {
-	{ ProductId = 0, Pearls = 50, Name = "Túi Ngọc Nhỏ" },
-	{ ProductId = 0, Pearls = 300, Name = "Rương Ngọc" },
-	{ ProductId = 0, Pearls = 1000, Name = "Kho Báu Đại Dương" },
+	{ ProductId = 0, Pearls = 50, Name = "Túi Ngọc Nhỏ", NameEn = "Small Pearl Pouch" },
+	{ ProductId = 0, Pearls = 300, Name = "Rương Ngọc", NameEn = "Pearl Chest" },
+	{ ProductId = 0, Pearls = 1000, Name = "Kho Báu Đại Dương", NameEn = "Ocean Treasure" },
 }
+
+-- Dịch chuyển nhanh (nút [+] trong bảng Nhân Vật, nút 📍 ở Bàn Chế Tạo)
+Config.Teleport = {
+	Cooldown = 3, -- giây giữa 2 lần dịch chuyển
+	-- Điểm đến ưu tiên: Part gắn tag "TeleportPoint" với attribute Destination (xem TeleportService).
+	-- Không có thì tự tìm chỗ đứng cạnh vật thể đích.
+}
+
+-- Ngôn ngữ mặc định khi không đoán được từ máy người chơi ("vi" | "en")
+Config.DefaultLanguage = "vi"
 
 -- Thế giới: tự dựng map mẫu nếu Workspace chưa có Model tên "Map"
 Config.World = {
