@@ -109,4 +109,18 @@ return {
 	CodexInfo = { vi = "Đã khám phá %d / %d loài cá.", en = "Discovered %d / %d fish species." },
 	CodexBest = { vi = "Con nặng nhất: %s", en = "Heaviest: %s" },
 	CodexUnknown = { vi = "Chưa câu được loài này.", en = "Not caught yet." },
+
+	-- Bảng nhân vật mới (to, ít chữ)
+	OptionLevel = { vi = "Lên cấp", en = "Level up" },
+	OptionTrain = { vi = "Rèn luyện", en = "Training" },
+	PointsLeft = { vi = "%d điểm", en = "%d points" },
+	TodayShort = { vi = "Hôm nay: %d / %d", en = "Today: %d / %d" },
+	GearEmpty = { vi = "Chưa có. Mua ở cửa hàng!", en = "None yet. Buy at the shop!" },
+	SkillLevelShort = { vi = "Cấp %d", en = "Lv. %d" },
+	FormActive = { vi = "Đang dùng", en = "Active" },
+	FormUnlock = { vi = "cấp %d", en = "Lv. %d" },
+	UpgradeSkills = { vi = "Nâng cấp kỹ năng ở cửa hàng", en = "Upgrade skills at the shop" },
+	SellShort = { vi = "Bán", en = "Sell" },
+	GutShort = { vi = "Mổ", en = "Gut" },
+	ItemsEmptyShort = { vi = "Túi trống.", en = "Bag is empty." },
 }
