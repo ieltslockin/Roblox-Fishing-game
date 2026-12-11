@@ -299,7 +299,7 @@ local function onCast(player)
 		WaterY = waterY,
 		Bait = data.AttachedBait,
 		Chum = chum,
-		Visuals = FishingVisuals.createVisuals(character, bobberPosition),
+		Visuals = FishingVisuals.createVisuals(character, bobberPosition, rodId),
 	}
 	sessions[player] = session
 

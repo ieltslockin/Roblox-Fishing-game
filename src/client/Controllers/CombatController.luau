@@ -479,6 +479,7 @@ local function cutsceneInfo(extra)
 		FishName = fight.Species and Locale.N(fight.Species) or fight.FishName,
 		Level = fight.Level,
 		RarityName = Locale.N(Rarities[fight.Tier]),
+		Tier = fight.Tier,
 		LeapHeight = fight.LeapHeight,
 	}
 	for key, value in extra do
