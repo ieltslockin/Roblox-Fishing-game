@@ -1,6 +1,7 @@
 -- DevService: bảng thử cho chủ game. CHỈ dùng được trong Studio hoặc với UserId trong Config.Dev.Admins.
 -- Server kiểm lại quyền ở MỌI lệnh (client chỉ ẩn / hiện nút cho gọn, không phải lớp bảo vệ).
--- Lệnh: Coins, Level, Items, FinishTraining, SkipTutorial, Reset.
+-- Lệnh: Coins, Level, Items, FinishTraining, SkipTutorial, Reset, BossNow (gọi Boss Thế Giới ngay),
+-- BossSkip (boss đang có thì cho bỏ đi, chưa có thì bỏ qua lần kế tiếp).
 
 local RunService = game:GetService("RunService")
 
@@ -63,6 +64,20 @@ function commands.SkipTutorial(player, data)
 	tutorial.Step = #TutorialData.Steps + 1
 	services.PlayerService:Changed(player)
 	Net.fireClient("World", player, "TutorialStep", { Step = tutorial.Step, Done = true })
+end
+
+function commands.BossNow(player)
+	if not services.WorldBossService:DevSummon() then
+		services.PlayerService:NotifyT(player, "Info", "WorldBoss.Appeared")
+		return false
+	end
+end
+
+function commands.BossSkip(player)
+	if not services.WorldBossService:DevSkip() then
+		services.PlayerService:NotifyT(player, "Error", "WorldBoss.DevNotActive")
+		return false
+	end
 end
 
 -- Đặt lại dữ liệu về như người mới (giữ lịch sử giao dịch Robux và cài đặt)

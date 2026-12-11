@@ -37,6 +37,7 @@ local progressStrip, progressFill, progressIcon
 local TABS = {
 	{ Id = "GroundBait", Key = "Crafting.TabGroundBait", Icon = "GroundBait" },
 	{ Id = "Bait", Key = "Crafting.TabBait", Icon = "Bait" },
+	{ Id = "Gear", Key = "WorldBoss.TabGear", Icon = "Rod" }, -- trang bị cấp 10–11 từ nguyên liệu boss
 	{ Id = "Gut", Key = "Crafting.TabGut", Icon = "Knife" },
 	{ Id = "Materials", Key = "Crafting.TabMaterials", Icon = "Scale" },
 }
@@ -74,8 +75,8 @@ local function sourceOf(itemId)
 		return "Outhouse"
 	elseif itemId == "Wheat" then
 		return "Wheat"
-	elseif item and item.Type == "Material" and item.Tier then
-		return "Fishing", item.Tier
+	elseif item and item.Type == "Material" and item.Tier and item.Tier <= ItemData.MaxTier then
+		return "Fishing", item.Tier -- nguyên liệu boss (bậc 11) chỉ có từ Boss Thế Giới
 	end
 	return nil
 end
@@ -517,18 +518,21 @@ local function recipeCard(order, recipe, output)
 	)
 end
 
+-- outputType: "GroundBait" | "Bait" | "Gear" (mọi trang bị: cần, móc, giáp, bùa — không có chất lượng)
 local function recipeCards(outputType)
 	local fine, perfect = Formulas.craftQualityChances(derived().Luck or 0)
 	local strip = chipRow(topBar, UDim2.new(), UDim2.fromScale(1, 1), Enum.HorizontalAlignment.Left)
-	chip(strip, 1, "LUK", "★ " .. percent(fine), ItemData.Qualities[2].Color)
-	chip(strip, 2, nil, "★★ " .. percent(perfect), ItemData.Qualities[3].Color)
+	if outputType ~= "Gear" then
+		chip(strip, 1, "LUK", "★ " .. percent(fine), ItemData.Qualities[2].Color)
+		chip(strip, 2, nil, "★★ " .. percent(perfect), ItemData.Qualities[3].Color)
+	end
 	if outputType == "GroundBait" then
 		chip(strip, 3, "Bubbles", Locale.T("Crafting.MakesBubbles"), Theme.Water)
 	end
 	local order = 0
 	for _, recipe in CraftData.List do
 		local output = ItemData.ById[recipe.Output.ItemId]
-		if output and output.Type == outputType then
+		if output and (output.Type == outputType or (outputType == "Gear" and ItemData.isGear(output))) then
 			order += 1
 			recipeCard(order, recipe, output)
 		end
@@ -708,7 +712,7 @@ local function materialCards()
 		order += 1
 		materialCard(order, itemId)
 	end
-	for tier = 1, 10 do
+	for tier = 1, ItemData.BossTier do
 		order += 1
 		materialCard(order, ItemData.materialFor(tier))
 	end
@@ -731,8 +735,9 @@ local function render()
 	end
 	topBar:ClearAllChildren()
 	local tab = tabs.Current
-	gridLayout.CellSize = if tab == "GroundBait" or tab == "Bait" then RECIPE_CELL else SMALL_CELL
-	if tab == "GroundBait" or tab == "Bait" then
+	local recipeTab = tab == "GroundBait" or tab == "Bait" or tab == "Gear"
+	gridLayout.CellSize = if recipeTab then RECIPE_CELL else SMALL_CELL
+	if recipeTab then
 		recipeCards(tab)
 	elseif tab == "Gut" then
 		gutCards(data)

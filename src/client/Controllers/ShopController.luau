@@ -552,7 +552,9 @@ local function sellCards(data)
 	for _, fish in fishes do
 		local species = FishData.ById[fish.Species]
 		prices[fish] = species and Formulas.fishPrice(species, fish.Weight, sellMultiplier) or 0
-		total += prices[fish]
+		if not (species and species.Boss) then
+			total += prices[fish] -- "Bán cả giỏ" không bán cá Boss Thế Giới
+		end
 	end
 	table.sort(fishes, function(a, b)
 		return prices[a] > prices[b]

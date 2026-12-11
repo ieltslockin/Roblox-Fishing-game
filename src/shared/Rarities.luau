@@ -96,4 +96,18 @@ local Rarities = {
 	},
 }
 
+-- ===== Bậc 11: BOSS THẾ GIỚI (WorldBossService) =====
+-- Không thêm vào mảng (#Rarities vẫn = 10, mọi vòng lặp 1..10 giữ nguyên): Rarities[11] và Rarities.Boss
+-- đọc qua metatable, nên mã sẵn có tra Rarities[tier] với cá / đồ bậc 11 vẫn ra màu, tên, giá đúng.
+local BOSS = {
+	Tier = 11,
+	Id = "WorldBoss",
+	Name = "Boss Thế Giới",
+	NameEn = "World Boss",
+	Color = Color3.fromRGB(255, 40, 40),
+	Weight = 0, -- không bao giờ cắn câu bình thường
+	PriceMult = 6500,
+}
+setmetatable(Rarities, { __index = { [11] = BOSS, Boss = BOSS } })
+
 return Rarities

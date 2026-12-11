@@ -560,9 +560,11 @@ local function onStart(payload)
 		payload.Level
 	)
 	ui.FishName.TextColor3 = rarity.Color
+	-- Boss Thế Giới: máu chung có thể đã bị người khác đánh bớt
+	local startHP = payload.HP or payload.MaxHP
 	ui.FishHP:Set(
-		1,
-		Locale.T("Combat.HpBar", Util.formatNumber(payload.MaxHP), Util.formatNumber(payload.MaxHP))
+		startHP / math.max(1, payload.MaxHP),
+		Locale.T("Combat.HpBar", Util.formatNumber(startHP), Util.formatNumber(payload.MaxHP))
 	)
 	ui.Container.Visible = true
 	hud():SetFishingBarVisible(false)
@@ -608,7 +610,7 @@ local function onEnd(payload)
 		hud():Toast(Locale.T("Combat.DefeatToast", fishName), "Error")
 	elseif result == "Fled" then
 		hud():Toast(Locale.T("Combat.FledToast", fishName), "Info")
-	else
+	elseif result ~= "BossOver" then -- boss bị hạ / bỏ đi: WorldBossController tự thông báo
 		hud():Toast(Locale.T("Combat.EscapedToast", fishName), "Info")
 	end
 	ctx.FishingController:OnFightEnded()
@@ -716,6 +718,18 @@ local function onCombatEvent(eventName, payload)
 	elseif eventName == "NoMana" then
 		setMana(payload.Mana)
 		tempStatus(Locale.T("Combat.NoMana", payload.Cost), Theme.Warn)
+	elseif eventName == "FishHP" then
+		-- Boss Thế Giới: người khác đánh làm máu chung thay đổi
+		if fight then
+			ui.FishHP:Set(
+				payload.FishHP / math.max(1, payload.FishMaxHP),
+				Locale.T(
+					"Combat.HpBar",
+					Util.formatNumber(payload.FishHP),
+					Util.formatNumber(payload.FishMaxHP)
+				)
+			)
+		end
 	elseif eventName == "SkillHit" then
 		onSkillHit(payload)
 	end

@@ -90,8 +90,10 @@ local function onSellFish(player, target)
 	local total, count = 0, 0
 	local keep = {}
 	for _, fish in data.FishBag do
-		local sell = target == "ALL" or (typeof(target) == "string" and fish.Uid == target)
 		local species = FishData.ById[fish.Species]
+		-- "ALL" không bán nhầm cá Boss Thế Giới (phải chọn đúng con)
+		local sell = (target == "ALL" and not (species and species.Boss))
+			or (typeof(target) == "string" and fish.Uid == target)
 		if sell and species then
 			total += Formulas.fishPrice(species, fish.Weight, sellMultiplier)
 			count += 1

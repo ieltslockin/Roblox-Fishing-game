@@ -146,6 +146,93 @@ function CombatService:StartFight(player, fish, spawnPosition, waterY)
 	})
 end
 
+-- ===== Trận Boss Thế Giới (WorldBossService) =====
+-- Mỗi người có trận riêng (làn, mana, hồi chiêu, đòn telegraph như thường) nhưng KHÔNG có mô hình cá riêng
+-- và máu boss là số chung ở WorldBossService. boss = { Species, Level, Stats, Position, WaterY,
+-- MaxFightDistance, HP, MaxHP }. Trả về true nếu đã vào trận.
+function CombatService:StartBossFight(player, boss)
+	local root, humanoid = getRoot(player)
+	if not root or fights[player] then
+		return false
+	end
+	local species = boss.Species
+	local derived = services.PlayerService:GetDerived(player)
+	local now = os.clock()
+	local fishPosition = boss.Position
+	local facing = Vector3.new(root.Position.X, fishPosition.Y, root.Position.Z)
+	if (facing - fishPosition).Magnitude < 0.1 then
+		facing = fishPosition + Vector3.new(-1, 0, 0)
+	end
+	local fight = {
+		Boss = boss,
+		Fish = { Species = species.Id, Tier = species.Tier, Level = boss.Level, Weight = species.MinWeight },
+		Species = species,
+		Stats = boss.Stats,
+		HP = boss.HP,
+		MaxHP = boss.MaxHP,
+		BaseCFrame = CFrame.lookAt(fishPosition, facing),
+		Lane = 0,
+		LastLaneChange = 0,
+		StunUntil = 0,
+		BuffUntil = 0,
+		Mana = derived and derived.MaxMana or 0,
+		MaxMana = derived and derived.MaxMana or 0,
+		ManaRegen = derived and derived.ManaRegen or 0,
+		LastManaTick = now,
+		PausedUntil = now,
+		StartedAt = now,
+		NextAttackAt = now + 2,
+		Pending = nil,
+		SavedWalkSpeed = humanoid.WalkSpeed,
+		SavedJumpPower = humanoid.JumpPower,
+		SavedJumpHeight = humanoid.JumpHeight,
+	}
+	fights[player] = fight
+	services.PlayerService:SetRodInHand(player, true)
+	cooldowns[player] = cooldowns[player] or {}
+	humanoid.WalkSpeed = 0
+	humanoid.JumpPower = 0
+	humanoid.JumpHeight = 0
+	Net.fireClient("Combat", player, "Start", {
+		SpeciesId = species.Id,
+		FishName = species.Name,
+		Tier = species.Tier,
+		Level = boss.Level,
+		MaxHP = boss.MaxHP,
+		HP = boss.HP,
+		Boss = true,
+		FishPosition = fishPosition,
+		WaterY = boss.WaterY,
+		LaneSpacing = Config.Combat.LaneSpacing,
+		Intro = 0,
+		LeapHeight = 8,
+		Mana = fight.Mana,
+		MaxMana = fight.MaxMana,
+		ManaRegen = fight.ManaRegen,
+	})
+	return true
+end
+
+-- Boss bị hạ / bỏ đi: kết thúc trận boss của mọi người (Combat "End" Result = "BossOver")
+function CombatService:EndBossFights()
+	for player, fight in fights do
+		if fight.Boss then
+			self:EndFight(player, "BossOver")
+		end
+	end
+end
+
+-- Máu boss đổi do người khác đánh: cập nhật thanh máu trong bảng giao tranh của mọi người đang đánh boss
+function CombatService:BroadcastBossHP(hp, maxHP)
+	for player, fight in fights do
+		if fight.Boss then
+			fight.HP = hp
+			fight.MaxHP = maxHP
+			Net.fireClient("Combat", player, "FishHP", { FishHP = hp, FishMaxHP = maxHP })
+		end
+	end
+end
+
 function CombatService:EndFight(player, result)
 	local fight = fights[player]
 	if not fight then
@@ -163,6 +250,13 @@ function CombatService:EndFight(player, result)
 	end
 
 	local payload = { Result = result, FishName = fight.Species.Name, SpeciesId = fight.Species.Id }
+	if fight.Boss then
+		-- Trận boss: không có mô hình riêng, quà do WorldBossService phát
+		if player.Parent then
+			Net.fireClient("Combat", player, "End", payload)
+		end
+		return
+	end
 	if result == "Victory" and player.Parent then
 		local playerService = services.PlayerService
 		local data = playerService:GetData(player)
@@ -203,6 +297,9 @@ local function beginAttack(player, fight, now)
 	end
 	local windup = fight.Stats.Windup * attack.WindupMult
 	fight.Pending = { Lanes = lanes, ImpactAt = now + windup, Attack = attack }
+	if fight.Boss then
+		services.WorldBossService:OnAttack(fight.Pending, now)
+	end
 	Net.fireClient("Combat", player, "Windup", {
 		Lanes = lanes,
 		Duration = windup,
@@ -215,6 +312,9 @@ local function resolveImpact(player, fight, humanoid, now)
 	local pending = fight.Pending
 	fight.Pending = nil
 	fight.ShotStart = now
+	if fight.Boss then
+		services.WorldBossService:OnAttack(nil, now)
+	end
 
 	local unavoidable = pending.Attack.Unavoidable == true
 	local result = { Hit = false, Damage = 0, Lanes = pending.Lanes, Unavoidable = unavoidable }
@@ -244,16 +344,20 @@ local function stepFights()
 			CombatService:EndFight(player, "Defeat")
 			continue
 		end
-		if now - fight.StartedAt > Config.Combat.FightTimeout then
+		local boss = fight.Boss
+		if not boss and now - fight.StartedAt > Config.Combat.FightTimeout then
 			CombatService:EndFight(player, "Escaped")
 			continue
 		end
-		if (root.Position - fight.BaseCFrame.Position).Magnitude > Config.Combat.MaxFightDistance then
+		local maxDistance = if boss then boss.MaxFightDistance else Config.Combat.MaxFightDistance
+		if (root.Position - fight.BaseCFrame.Position).Magnitude > maxDistance then
 			CombatService:EndFight(player, "Escaped")
 			continue
 		end
 
-		FishVisuals.animateFish(fight, now)
+		if not boss then
+			FishVisuals.animateFish(fight, now) -- boss: WorldBossService diễn mô hình chung
+		end
 
 		-- Hồi mana
 		fight.Mana = math.min(fight.MaxMana, fight.Mana + fight.ManaRegen * (now - fight.LastManaTick))
@@ -297,7 +401,12 @@ local function applySkill(player, fight, skill, skillLevel)
 			damage *= Config.Combat.CritMultiplier
 		end
 		damage = math.max(1, math.floor(damage))
-		fight.HP = math.max(0, fight.HP - damage)
+		if fight.Boss then
+			-- Máu chung: WorldBossService trừ máu, ghi sát thương, xét đòn cuối
+			fight.HP, fight.MaxHP = services.WorldBossService:Damage(player, damage)
+		else
+			fight.HP = math.max(0, fight.HP - damage)
+		end
 		payload.Damage = damage
 		payload.Crit = crit
 		if skill.Kind == "Stun" then
@@ -315,10 +424,12 @@ local function applySkill(player, fight, skill, skillLevel)
 	end
 	payload.FishHP = fight.HP
 	payload.FishMaxHP = fight.MaxHP
-	FishVisuals.updateHealthBar(fight)
+	if not fight.Boss then
+		FishVisuals.updateHealthBar(fight)
+	end
 	Net.fireClient("Combat", player, "SkillHit", payload)
 
-	if fight.HP <= 0 then
+	if fight.HP <= 0 and not fight.Boss then
 		CombatService:EndFight(player, "Victory")
 	end
 end

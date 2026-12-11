@@ -34,6 +34,27 @@ for tier = 2, 10 do
 	})
 end
 
+-- Trang bị cấp 10–11 từ nguyên liệu Boss Thế Giới (Material_11) + nguyên liệu cấp 10.
+-- Cần / móc cấp 10 vẫn mua được bằng ngọc trai ở tiệm; chế tạo là đường thứ hai.
+local GEAR_RECIPES = {
+	{ ItemId = "Rod_10", Boss = 1, Tier10 = 12 },
+	{ ItemId = "Hook_10", Boss = 1, Tier10 = 10 },
+	{ ItemId = "Rod_11", Boss = 4, Tier10 = 25 },
+	{ ItemId = "Hook_11", Boss = 3, Tier10 = 20 },
+	{ ItemId = "Armor_5", Boss = 4, Tier10 = 25 },
+	{ ItemId = "Charm_5", Boss = 3, Tier10 = 20 },
+}
+for _, gear in GEAR_RECIPES do
+	table.insert(recipes, {
+		Id = "Gear_" .. gear.ItemId,
+		Output = { ItemId = gear.ItemId, Count = 1 },
+		Inputs = {
+			{ ItemId = "Material_11", Count = gear.Boss },
+			{ ItemId = "Material_10", Count = gear.Tier10 },
+		},
+	})
+end
+
 CraftData.List = recipes
 CraftData.ById = {}
 for index, recipe in recipes do

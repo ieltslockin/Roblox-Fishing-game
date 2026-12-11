@@ -273,8 +273,63 @@ local function setNightLights(on)
 	end
 end
 
+-- ===== Boss thế giới: trời đỏ, sóng lớn (WorldBossService gọi Environment.setBossMode) =====
+local BOSS_KEY = {
+	Ambient = Color3.fromRGB(150, 40, 36),
+	Atmo = Color3.fromRGB(170, 24, 20),
+	Decay = Color3.fromRGB(90, 6, 10),
+	Tint = Color3.fromRGB(255, 130, 118),
+	Haze = 2.6,
+	Bright = 1.7,
+	Density = 0.42,
+}
+local boss = { Target = 0, Blend = 0, FadeSeconds = 8, Saved = nil, Loop = nil }
+local started = false
+
+local function applyBossWater()
+	local terrain = workspace:FindFirstChildOfClass("Terrain")
+	if not terrain then
+		return
+	end
+	if boss.Blend > 0 and not boss.Saved then
+		boss.Saved = {
+			WaveSize = terrain.WaterWaveSize,
+			WaveSpeed = terrain.WaterWaveSpeed,
+			Color = terrain.WaterColor,
+		}
+	end
+	local saved = boss.Saved
+	if not saved then
+		return
+	end
+	local t = boss.Blend
+	terrain.WaterWaveSize = saved.WaveSize + (1 - saved.WaveSize) * t
+	terrain.WaterWaveSpeed = saved.WaveSpeed + (26 - saved.WaveSpeed) * t
+	terrain.WaterColor = saved.Color:Lerp(Color3.fromRGB(70, 20, 30), t * 0.6)
+	if t <= 0 then
+		boss.Saved = nil
+	end
+end
+
+local function stepBoss(dt)
+	if boss.Blend == boss.Target then
+		return false
+	end
+	local step = dt / math.max(0.1, boss.FadeSeconds)
+	if boss.Blend < boss.Target then
+		boss.Blend = math.min(boss.Target, boss.Blend + step)
+	else
+		boss.Blend = math.max(boss.Target, boss.Blend - step)
+	end
+	applyBossWater()
+	return true
+end
+
 local function applyClock(clock)
 	local key = Environment.sample(clock)
+	if boss.Blend > 0 then
+		key = lerpKey(key, BOSS_KEY, boss.Blend)
+	end
 	Lighting.OutdoorAmbient = key.Ambient
 	Lighting.Brightness = key.Bright
 	if fx.Atmosphere then
@@ -318,7 +373,23 @@ local function startSounds()
 	end
 end
 
+-- Bật / tắt không khí boss: bầu trời chuyển đỏ dần trong fadeSeconds giây rồi trả lại như cũ
+function Environment.setBossMode(on, fadeSeconds)
+	boss.Target = if on then 1 else 0
+	boss.FadeSeconds = fadeSeconds or boss.FadeSeconds
+	if started or boss.Loop then
+		return
+	end
+	-- Map dựng tay (Environment.start không chạy): tự chạy vòng chuyển màu riêng
+	boss.Loop = RunService.Heartbeat:Connect(function(dt)
+		if stepBoss(dt) then
+			applyClock(tonumber(Lighting.ClockTime) or 14)
+		end
+	end)
+end
+
 function Environment.start()
+	started = true
 	startSounds()
 	local config = Environment.Config
 	applyClock(Lighting.ClockTime)
@@ -339,6 +410,7 @@ function Environment.start()
 		end
 		accumulator += dt
 		if accumulator >= 0.2 then
+			stepBoss(accumulator)
 			accumulator = 0
 			if config.DayNight then
 				Lighting.ClockTime = clock

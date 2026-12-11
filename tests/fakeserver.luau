@@ -1519,7 +1519,7 @@ function FakeServer.new(options)
 	local self = setmetatable({
 		Now = 0,
 		Dt = options.Dt or 0.1,
-		TimeBase = options.TimeBase or 1765000000,
+		TimeBase = options.TimeBase or 1764964800, -- 03:00 giờ VN: cách xa khung Boss Thế Giới (12:45)
 		Seed = options.Seed or 12345,
 		Queue = Heap.new(),
 		Waiting = {},

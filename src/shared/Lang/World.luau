@@ -150,6 +150,9 @@ return {
 	Rarity_8 = { vi = "%s  CỔ ĐẠI", en = "%s  ANCIENT" },
 	Rarity_9 = { vi = "%s  THẦN THÁNH", en = "%s  DIVINE" },
 	Rarity_10 = { vi = "%s  VĨNH HẰNG", en = "%s  ETERNAL" },
+	-- Boss Thế Giới (bậc 11, thanh máu nổi trên boss)
+	Fish_WorldBoss = { vi = "Huyết Long Ngư Vương  Lv.%d", en = "Crimson Leviathan King  Lv.%d" },
+	Rarity_11 = { vi = "%s  BOSS THẾ GIỚI", en = "%s  WORLD BOSS" },
 	-- NPC phản ứng theo danh hiệu người chơi đi ngang (Visuals/NpcReactions)
 	NpcRespect1 = { vi = "Kính chào đại sư!", en = "Greetings, master!" },
 	NpcRespect2 = { vi = "Ôi, cao nhân giá lâm!", en = "A legend walks among us!" },
