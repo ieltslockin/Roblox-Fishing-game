@@ -702,7 +702,7 @@ function TrainingController:Init(context)
 	ctx = context
 	window = UIKit.window(ctx.Gui, "Training.WindowTitle", WINDOW_W, WINDOW_H, {
 		Icon = facilityId,
-		HeaderColor = Theme.Header:Lerp(Icons.color("Training"), 0.35),
+		HeaderColor = Theme.Header,
 	})
 	body = UIKit.create("Frame", {
 		Name = "Body",

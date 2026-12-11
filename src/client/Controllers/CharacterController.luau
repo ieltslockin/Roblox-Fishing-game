@@ -1069,8 +1069,10 @@ local function bagPage(page)
 	local fishGrid = grid(holder, UDim2.fromOffset(126, 150), 10)
 	return function(current)
 		local data = current.Data
-		countLabel.Text = #data.FishBag .. " / " .. Config.FishBagCapacity
-		countLabel.TextColor3 = if #data.FishBag >= Config.FishBagCapacity then Theme.Bad else Theme.Text
+		-- Sức chứa thật (đã tính Game Pass Túi Cá Lớn); thiếu thì dùng Config
+		local capacity = current.Derived and current.Derived.FishBagCapacity or Config.FishBagCapacity
+		countLabel.Text = #data.FishBag .. " / " .. capacity
+		countLabel.TextColor3 = if #data.FishBag >= capacity then Theme.Bad else Theme.Text
 		UIKit.clear(fishGrid)
 		local fishes = table.clone(data.FishBag)
 		table.sort(fishes, function(a, b)

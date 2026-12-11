@@ -96,6 +96,11 @@ function HudController:SetFishingBarVisible(visible)
 	el.FishingBar.Visible = visible
 	el.TapHint.Visible = visible and el.TapHint:GetAttribute("Wanted") == true
 	el.SideMenu.Visible = visible
+	-- Giao tranh: ẩn luôn hàng xu / ngọc và thẻ nhiệm vụ (bảng máu cá ở giữa trên, chữ hướng dẫn dài)
+	el.TopRight.Visible = visible
+	if el.QuestCard:GetAttribute("Wanted") ~= false then
+		el.QuestCard.Visible = visible
+	end
 end
 
 function HudController:SetGroundBaitTimer(expiresAt)
@@ -330,7 +335,8 @@ end
 local function refreshQuestTracker(state)
 	local data = state.Data
 	local tutorialActive = data.Tutorial and not data.Tutorial.Done
-	el.QuestCard.Visible = not tutorialActive
+	el.QuestCard:SetAttribute("Wanted", not tutorialActive)
+	el.QuestCard.Visible = not tutorialActive and el.FishingBar.Visible
 	if tutorialActive then
 		return
 	end
@@ -550,6 +556,7 @@ local function buildTopRight(root)
 		Enum.VerticalAlignment.Center
 	)
 	local coinPill, pearlPill
+	el.TopRight = column
 	el.Coins, coinPill = currencyPill(column, 1, "Coin", Theme.Coin, nil)
 	el.Pearls, pearlPill = currencyPill(column, 2, "Pearl", Theme.Pearl, function()
 		ctx.ShopController:Open("Robux")
@@ -933,8 +940,11 @@ function HudController:Init(context)
 		TextSize = 26,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.28),
-		Size = UDim2.fromOffset(720, 36),
+		Position = UDim2.fromScale(0.5, if UIKit.Compact then 0.38 else 0.28),
+		Size = UDim2.fromOffset(760, 36),
+		-- Câu dài (hướng dẫn giao tranh) xuống dòng thay vì tràn ra hai bên
+		TextWrapped = true,
+		AutomaticSize = Enum.AutomaticSize.Y,
 		Visible = false,
 		Parent = root,
 	})
@@ -945,7 +955,7 @@ function HudController:Init(context)
 		TextSize = 54,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.4),
+		Position = UDim2.fromScale(0.5, if UIKit.Compact then 0.52 else 0.4),
 		Size = UDim2.fromOffset(820, 70),
 		Visible = false,
 		ZIndex = 4,

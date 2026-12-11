@@ -599,7 +599,8 @@ local function gutCards(data)
 
 	-- Thanh trên: số cá trong giỏ, cơ hội thêm nguyên liệu, nút Mổ hết
 	local strip = chipRow(topBar, UDim2.new(), UDim2.new(1, -200, 1, 0), Enum.HorizontalAlignment.Left)
-	chip(strip, 1, "Fish", #fishes .. "/" .. Config.FishBagCapacity)
+	-- Sức chứa thật (đã tính Game Pass Túi Cá Lớn); thiếu thì dùng Config
+	chip(strip, 1, "Fish", #fishes .. "/" .. (derived().FishBagCapacity or Config.FishBagCapacity))
 	chip(strip, 2, "CHA", "+1 " .. percent(derived().GutBonusChance or 0))
 	bigButton(
 		{
