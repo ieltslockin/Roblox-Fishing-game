@@ -119,4 +119,13 @@ return {
 	DaysLeft = { vi = "%d ngày", en = "%dd" },
 	DaysPlus = { vi = "+%d ngày", en = "+%d days" },
 	Premium = { vi = "Premium", en = "Premium" },
+
+	-- Robux: Game Pass & Gói Khởi Đầu
+	Owned = { vi = "Đã có", en = "Owned" },
+	GamePasses = { vi = "Game Pass", en = "Game Passes" },
+	VipPerks = { vi = "+%d%% xu bán cá, tên VIP", en = "+%d%% fish coins, VIP name" },
+	BigBagPerk = { vi = "Giỏ %d ➜ %d", en = "Basket %d ➜ %d" },
+	DoubleXpPerk = { vi = "×%d kinh nghiệm", en = "×%d XP" },
+	LuckyCharmPerk = { vi = "+%d may mắn", en = "+%d luck" },
+	StarterPackOnce = { vi = "Chỉ 1 lần", en = "One time" },
 }

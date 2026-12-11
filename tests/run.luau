@@ -1470,6 +1470,9 @@ test("QuestService: AcceptQuest có / không có bậc truy nã, chặn bậc sa
 	check(data.Quests.Active == nil, "chưa mở truy nã thì không nhận truy nã")
 end)
 
+-- Kiếm tiền (Robux) & lưu dữ liệu: tests/monetize.luau
+require("./monetize")(test, check, Loader)
+
 print(string.format("Kết quả: %d đạt, %d lỗi", passed, failed))
 if failed > 0 then
 	error("Có kiểm thử thất bại")
