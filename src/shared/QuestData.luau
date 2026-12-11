@@ -138,7 +138,10 @@ QuestData.Chain = {
 		Id = "Q14",
 		Title = "Ra Khơi",
 		TitleEn = "Setting Sail",
-		Desc = string.format("Đạt cấp %d để được câu ở vùng Biển Khơi.", ZoneData.OpenSea.RequiredLevel),
+		Desc = string.format(
+			"Đạt cấp %d để được câu ở vùng Biển Khơi.",
+			ZoneData.OpenSea.RequiredLevel
+		),
 		DescEn = string.format("Reach level %d to fish in the Open Sea.", ZoneData.OpenSea.RequiredLevel),
 		Objective = { Type = "ReachLevel", Level = ZoneData.OpenSea.RequiredLevel },
 		Reward = { Coins = 10000, Pearls = 15 },
@@ -165,7 +168,10 @@ QuestData.Chain = {
 		Id = "Q17",
 		Title = "Xuống Vực Thẳm",
 		TitleEn = "Into the Abyss",
-		Desc = string.format("Đạt cấp %d để được câu ở Vực Thẳm.", ZoneData.Abyss.RequiredLevel),
+		Desc = string.format(
+			"Đạt cấp %d để được câu ở Vực Thẳm.",
+			ZoneData.Abyss.RequiredLevel
+		),
 		DescEn = string.format("Reach level %d to fish in the Abyss.", ZoneData.Abyss.RequiredLevel),
 		Objective = { Type = "ReachLevel", Level = ZoneData.Abyss.RequiredLevel },
 		Reward = { Coins = 200000, Pearls = 50 },

@@ -15,13 +15,22 @@ return {
 		en = "Lv. %d  •  XP %s / %s  •  Unspent points: %d\nPress [+] on a stat to raise it: LEVEL UP (+points) or TRAINING (+%%).",
 	},
 	StatTitle = { vi = "%s %s: %d", en = "%s %s: %d" },
-	StatBreakdown = { vi = "Điểm %d • Tinh hoa %d • Trang bị %d • Rèn luyện +%d%%", en = "Points %d • Essence %d • Gear %d • Training +%d%%" },
+	StatBreakdown = {
+		vi = "Điểm %d • Tinh hoa %d • Trang bị %d • Rèn luyện +%d%%",
+		en = "Points %d • Essence %d • Gear %d • Training +%d%%",
+	},
 	EffectSTR = { vi = "→ Sát thương %s", en = "→ Attack %s" },
 	EffectVIT = { vi = "→ Máu tối đa %s", en = "→ Max HP %s" },
 	EffectEND = { vi = "→ Độ bền kéo cá %s", en = "→ Reeling stamina %s" },
 	EffectINT = { vi = "→ Mana %s (hồi %.1f/giây)", en = "→ Mana %s (%.1f/s regen)" },
-	EffectLUK = { vi = "→ May mắn %d • Chế tạo ★ %s, ★★ %s", en = "→ Luck %d • Crafting ★ %s, ★★ %s" },
-	EffectCHA = { vi = "→ Giá bán cá x%.2f • %s cơ hội +1 nguyên liệu", en = "→ Fish price x%.2f • %s chance of +1 material" },
+	EffectLUK = {
+		vi = "→ May mắn %d • Chế tạo ★ %s, ★★ %s",
+		en = "→ Luck %d • Crafting ★ %s, ★★ %s",
+	},
+	EffectCHA = {
+		vi = "→ Giá bán cá x%.2f • %s cơ hội +1 nguyên liệu",
+		en = "→ Fish price x%.2f • %s chance of +1 material",
+	},
 	PlusButton = { vi = "＋", en = "＋" },
 	PlusButtonPoints = { vi = "＋ (%d)", en = "＋ (%d)" },
 	Summary = {
@@ -36,12 +45,18 @@ return {
 	-- Hộp chọn cách tăng chỉ số
 	PopupTitle = { vi = "%s Tăng %s", en = "%s Raise %s" },
 	PopupCurrent = { vi = "%s: %d\n%s", en = "%s: %d\n%s" },
-	LevelOptionTitle = { vi = "📈 Lên cấp: +%d điểm mỗi cấp (tăng theo đơn vị)", en = "📈 Level up: +%d points per level (flat)" },
+	LevelOptionTitle = {
+		vi = "📈 Lên cấp: +%d điểm mỗi cấp (tăng theo đơn vị)",
+		en = "📈 Level up: +%d points per level (flat)",
+	},
 	LevelOptionDesc = {
 		vi = "Câu cá và hạ cá phản kháng là cách DUY NHẤT để lên cấp.\nĐiểm chưa cộng: %d",
 		en = "Catching and defeating fighting fish is the ONLY way to level up.\nUnspent points: %d",
 	},
-	TrainOptionTitle = { vi = "🏋 Rèn luyện: +%d%% mỗi buổi (tăng theo %%)", en = "🏋 Training: +%d%% per session (percent)" },
+	TrainOptionTitle = {
+		vi = "🏋 Rèn luyện: +%d%% mỗi buổi (tăng theo %%)",
+		en = "🏋 Training: +%d%% per session (percent)",
+	},
 	TrainOptionDesc = {
 		vi = "Đang +%d%% / +%d%% • Hôm nay %d / %d buổi\nNơi tập: %s %s",
 		en = "Now +%d%% / +%d%% • Today %d / %d sessions\nWhere: %s %s",

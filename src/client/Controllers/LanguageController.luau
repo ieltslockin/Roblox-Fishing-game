@@ -103,7 +103,12 @@ local function buildPicker()
 		Size = UDim2.new(1, 0, 0, 40),
 		Parent = picker.Content,
 	})
-	local row = UIKit.create("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 60), Size = UDim2.new(1, 0, 0, 70), Parent = picker.Content })
+	local row = UIKit.create("Frame", {
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(0, 60),
+		Size = UDim2.new(1, 0, 0, 70),
+		Parent = picker.Content,
+	})
 	UIKit.list(row, Enum.FillDirection.Horizontal, 16, Enum.HorizontalAlignment.Center)
 	for index, lang in Locale.Languages do
 		UIKit.button({

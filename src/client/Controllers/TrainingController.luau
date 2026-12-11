@@ -82,13 +82,29 @@ local function render()
 	window:SetTitle("Training.FacilityTitle", facility.Icon, Locale.N(facility))
 
 	local resetIn = Formulas.secondsUntilReset(serverNow())
-	local premiumText = if state.Premium then Locale.T("Training.PremiumTag") else Locale.T("Training.PremiumHint", training.DailyPremium)
+	local premiumText = if state.Premium
+		then Locale.T("Training.PremiumTag")
+		else Locale.T("Training.PremiumHint", training.DailyPremium)
 	UIKit.infoRow(
 		list,
 		0,
-		Locale.T("Training.Intro", Locale.D(facility), training.StatsPerSession, training.Duration // 60, training.PercentPerSession, training.MaxPercent)
+		Locale.T(
+			"Training.Intro",
+			Locale.D(facility),
+			training.StatsPerSession,
+			training.Duration // 60,
+			training.PercentPerSession,
+			training.MaxPercent
+		)
 			.. "\n"
-			.. Locale.T("Training.DailyStatus", used, limit, premiumText, resetIn // 3600, (resetIn % 3600) // 60),
+			.. Locale.T(
+				"Training.DailyStatus",
+				used,
+				limit,
+				premiumText,
+				resetIn // 3600,
+				(resetIn % 3600) // 60
+			),
 		Theme.SubText
 	)
 
@@ -97,7 +113,12 @@ local function render()
 		local elapsed = if progress and progress.Active then progress.Elapsed else active.Elapsed or 0
 		local activeFacility = training.Facilities[active.Facility]
 		local elsewhere = active.Facility ~= facilityId
-		local where = if elsewhere then Locale.T("Training.ElsewhereWarning", if activeFacility then Locale.N(activeFacility) else "?") else ""
+		local where = if elsewhere
+			then Locale.T(
+				"Training.ElsewhereWarning",
+				if activeFacility then Locale.N(activeFacility) else "?"
+			)
+			else ""
 		local buttons = {}
 		if elsewhere then
 			table.insert(buttons, {
@@ -121,7 +142,11 @@ local function render()
 			1,
 			Locale.T("Training.Active", statNames(active.Stats)),
 			Theme.Accent,
-			Locale.T("Training.Remaining", formatClock(training.Duration - elapsed), formatClock(training.Duration)) .. where,
+			Locale.T(
+				"Training.Remaining",
+				formatClock(training.Duration - elapsed),
+				formatClock(training.Duration)
+			) .. where,
 			buttons
 		)
 		list.CanvasPosition = scroll
@@ -141,7 +166,10 @@ local function render()
 			Locale.T("Training.StatTrained", Locale.D(info), trained, training.MaxPercent),
 			{
 				{
-					Text = if maxed then Locale.T("Training.Maxed") elseif isSelected then Locale.T("Training.Selected") else Locale.T("Training.Choose"),
+					Text = if maxed
+						then Locale.T("Training.Maxed")
+						elseif isSelected then Locale.T("Training.Selected")
+						else Locale.T("Training.Choose"),
 					Width = 120,
 					Enabled = not maxed,
 					Color = if isSelected then Theme.Good else Theme.Button,
@@ -197,9 +225,17 @@ local function refreshHud()
 	local icon = if facility then facility.Icon else ""
 	hudLabel.Text = if near
 		then Locale.T("Training.HudTraining", icon, statNames(active.Stats))
-		else Locale.T("Training.HudPaused", icon, statNames(active.Stats), if facility then Locale.N(facility) else "?")
+		else Locale.T(
+			"Training.HudPaused",
+			icon,
+			statNames(active.Stats),
+			if facility then Locale.N(facility) else "?"
+		)
 	hudLabel.TextColor3 = if near then Theme.Text else Theme.Warn
-	hudBar:Set(elapsed / Config.Training.Duration, Locale.T("Training.HudRemaining", formatClock(Config.Training.Duration - elapsed)))
+	hudBar:Set(
+		elapsed / Config.Training.Duration,
+		Locale.T("Training.HudRemaining", formatClock(Config.Training.Duration - elapsed))
+	)
 	setFx(if near then active.Facility else nil)
 end
 
@@ -232,9 +268,28 @@ function TrainingController:Init(context)
 	window = UIKit.window(ctx.Gui, "Training.WindowTitle", 700, 520)
 	list = UIKit.scroll({ Size = UDim2.fromScale(1, 1), Parent = window.Content })
 
-	hudPanel = UIKit.panel({ Name = "TrainingPanel", Position = UDim2.fromOffset(12, 290), Size = UDim2.fromOffset(280, 58), Visible = false, Parent = ctx.Gui })
-	hudLabel = UIKit.label({ Text = "", TextSize = 14, Font = Theme.FontBold, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 20), Parent = hudPanel })
-	hudBar = UIKit.bar({ Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 0, 18), Color = Theme.Progress, Parent = hudPanel })
+	hudPanel = UIKit.panel({
+		Name = "TrainingPanel",
+		Position = UDim2.fromOffset(12, 290),
+		Size = UDim2.fromOffset(280, 58),
+		Visible = false,
+		Parent = ctx.Gui,
+	})
+	hudLabel = UIKit.label({
+		Text = "",
+		TextSize = 14,
+		Font = Theme.FontBold,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Position = UDim2.fromOffset(10, 6),
+		Size = UDim2.new(1, -20, 0, 20),
+		Parent = hudPanel,
+	})
+	hudBar = UIKit.bar({
+		Position = UDim2.fromOffset(10, 30),
+		Size = UDim2.new(1, -20, 0, 18),
+		Color = Theme.Progress,
+		Parent = hudPanel,
+	})
 
 	Net.onClientEvent("World", onWorldEvent)
 end

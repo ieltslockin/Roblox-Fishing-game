@@ -91,7 +91,9 @@ function HudController:Flash(text, color)
 	label:SetAttribute("Token", token)
 	task.delay(1.6, function()
 		if label:GetAttribute("Token") == token then
-			TweenService:Create(label, TweenInfo.new(0.4), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+			TweenService
+				:Create(label, TweenInfo.new(0.4), { TextTransparency = 1, TextStrokeTransparency = 1 })
+				:Play()
 		end
 	end)
 end
@@ -208,7 +210,10 @@ end
 local function refreshPlayerPanel(state)
 	local data = state.Data
 	el.Level.Text = Locale.T("Hud.Level", data.Level)
-	el.XP:Set(data.XP / math.max(1, state.XPToNext), Locale.T("Hud.XP", Util.formatNumber(data.XP), Util.formatNumber(state.XPToNext)))
+	el.XP:Set(
+		data.XP / math.max(1, state.XPToNext),
+		Locale.T("Hud.XP", Util.formatNumber(data.XP), Util.formatNumber(state.XPToNext))
+	)
 	el.Coins.Text = "🪙 " .. Util.formatNumber(data.Coins)
 	el.Pearls.Text = "💎 " .. Util.formatNumber(data.Pearls)
 	el.Points.Text = if data.StatPoints > 0 then Locale.T("Hud.StatPoints", data.StatPoints) else ""
@@ -230,7 +235,12 @@ local function refreshQuestTracker(state)
 		el.QuestText.Text = Locale.T("Hud.QuestDone")
 		el.QuestText.TextColor3 = Theme.Good
 	else
-		el.QuestText.Text = Locale.T("Hud.QuestProgress", Locale.D(definition), Util.formatNumber(progress), Util.formatNumber(target))
+		el.QuestText.Text = Locale.T(
+			"Hud.QuestProgress",
+			Locale.D(definition),
+			Util.formatNumber(progress),
+			Util.formatNumber(target)
+		)
 		el.QuestText.TextColor3 = Theme.Text
 	end
 end
@@ -241,7 +251,10 @@ local function bindHumanoid(character)
 		return
 	end
 	local function update()
-		el.HP:Set(humanoid.Health / math.max(1, humanoid.MaxHealth), Locale.T("Hud.HP", math.ceil(humanoid.Health), humanoid.MaxHealth))
+		el.HP:Set(
+			humanoid.Health / math.max(1, humanoid.MaxHealth),
+			Locale.T("Hud.HP", math.ceil(humanoid.Health), humanoid.MaxHealth)
+		)
 	end
 	updateHealth = update
 	humanoid.HealthChanged:Connect(update)
@@ -254,36 +267,129 @@ function HudController:Init(context)
 	local root = ctx.Gui
 
 	-- Bảng nhân vật (góc trái trên)
-	local panel = UIKit.panel({ Name = "PlayerPanel", Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(280, 120), Parent = root })
-	el.Level = UIKit.label({ Text = Locale.T("Hud.Level", 1), Font = Theme.FontBold, TextSize = 24, TextColor3 = Theme.Accent, Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(120, 28), Parent = panel })
-	el.Points = UIKit.label({ Text = "", TextSize = 14, Font = Theme.FontBold, TextColor3 = Theme.Good, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(120, 12), Size = UDim2.fromOffset(148, 22), Parent = panel })
-	el.XP = UIKit.bar({ Position = UDim2.fromOffset(12, 40), Size = UDim2.fromOffset(256, 16), Color = Theme.XP, Parent = panel })
-	el.HP = UIKit.bar({ Position = UDim2.fromOffset(12, 62), Size = UDim2.fromOffset(256, 20), Color = Theme.HP, TextSize = 14, Parent = panel })
-	el.Coins = UIKit.label({ Text = "🪙 0", Font = Theme.FontBold, TextSize = 18, TextColor3 = Theme.Coin, Position = UDim2.fromOffset(12, 88), Size = UDim2.fromOffset(130, 24), Parent = panel })
-	el.Pearls = UIKit.label({ Text = "💎 0", Font = Theme.FontBold, TextSize = 18, TextColor3 = Theme.Pearl, Position = UDim2.fromOffset(150, 88), Size = UDim2.fromOffset(120, 24), Parent = panel })
+	local panel = UIKit.panel({
+		Name = "PlayerPanel",
+		Position = UDim2.fromOffset(12, 12),
+		Size = UDim2.fromOffset(280, 120),
+		Parent = root,
+	})
+	el.Level = UIKit.label({
+		Text = Locale.T("Hud.Level", 1),
+		Font = Theme.FontBold,
+		TextSize = 24,
+		TextColor3 = Theme.Accent,
+		Position = UDim2.fromOffset(12, 8),
+		Size = UDim2.fromOffset(120, 28),
+		Parent = panel,
+	})
+	el.Points = UIKit.label({
+		Text = "",
+		TextSize = 14,
+		Font = Theme.FontBold,
+		TextColor3 = Theme.Good,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Position = UDim2.fromOffset(120, 12),
+		Size = UDim2.fromOffset(148, 22),
+		Parent = panel,
+	})
+	el.XP = UIKit.bar({
+		Position = UDim2.fromOffset(12, 40),
+		Size = UDim2.fromOffset(256, 16),
+		Color = Theme.XP,
+		Parent = panel,
+	})
+	el.HP = UIKit.bar({
+		Position = UDim2.fromOffset(12, 62),
+		Size = UDim2.fromOffset(256, 20),
+		Color = Theme.HP,
+		TextSize = 14,
+		Parent = panel,
+	})
+	el.Coins = UIKit.label({
+		Text = "🪙 0",
+		Font = Theme.FontBold,
+		TextSize = 18,
+		TextColor3 = Theme.Coin,
+		Position = UDim2.fromOffset(12, 88),
+		Size = UDim2.fromOffset(130, 24),
+		Parent = panel,
+	})
+	el.Pearls = UIKit.label({
+		Text = "💎 0",
+		Font = Theme.FontBold,
+		TextSize = 18,
+		TextColor3 = Theme.Pearl,
+		Position = UDim2.fromOffset(150, 88),
+		Size = UDim2.fromOffset(120, 24),
+		Parent = panel,
+	})
 
 	-- Nút menu
-	local menu = UIKit.create("Frame", { Name = "Menu", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 142), Size = UDim2.fromOffset(170, 140), Parent = root })
+	local menu = UIKit.create("Frame", {
+		Name = "Menu",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(12, 142),
+		Size = UDim2.fromOffset(170, 140),
+		Parent = root,
+	})
 	UIKit.list(menu, Enum.FillDirection.Vertical, 8)
-	UIKit.button({ TextKey = "Hud.MenuCharacter", Size = UDim2.fromOffset(170, 38), LayoutOrder = 1, Parent = menu }, function()
-		ctx.CharacterController:Toggle("Stats")
-	end)
-	UIKit.button({ TextKey = "Hud.MenuBasket", Size = UDim2.fromOffset(170, 38), LayoutOrder = 2, Parent = menu }, function()
-		ctx.CharacterController:Toggle("Bag")
-	end)
-	UIKit.button({ TextKey = "Hud.MenuInventory", Size = UDim2.fromOffset(170, 38), LayoutOrder = 3, Parent = menu }, function()
-		ctx.CharacterController:Toggle("Items")
-	end)
+	UIKit.button(
+		{ TextKey = "Hud.MenuCharacter", Size = UDim2.fromOffset(170, 38), LayoutOrder = 1, Parent = menu },
+		function()
+			ctx.CharacterController:Toggle("Stats")
+		end
+	)
+	UIKit.button(
+		{ TextKey = "Hud.MenuBasket", Size = UDim2.fromOffset(170, 38), LayoutOrder = 2, Parent = menu },
+		function()
+			ctx.CharacterController:Toggle("Bag")
+		end
+	)
+	UIKit.button(
+		{ TextKey = "Hud.MenuInventory", Size = UDim2.fromOffset(170, 38), LayoutOrder = 3, Parent = menu },
+		function()
+			ctx.CharacterController:Toggle("Items")
+		end
+	)
 
 	-- Nhiệm vụ đang làm (góc phải trên)
-	local quest = UIKit.panel({ Name = "QuestTracker", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = root })
+	local quest = UIKit.panel({
+		Name = "QuestTracker",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 12),
+		Size = UDim2.fromOffset(300, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Parent = root,
+	})
 	UIKit.padding(quest, 12, 8)
 	UIKit.list(quest, Enum.FillDirection.Vertical, 4)
-	el.QuestTitle = UIKit.label({ Text = Locale.T("Hud.QuestHeader"), Font = Theme.FontBold, TextColor3 = Theme.Accent, TextSize = 17, LayoutOrder = 1, Parent = quest })
-	el.QuestText = UIKit.label({ Text = "", TextSize = 14, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.fromScale(1, 0), LayoutOrder = 2, Parent = quest })
+	el.QuestTitle = UIKit.label({
+		Text = Locale.T("Hud.QuestHeader"),
+		Font = Theme.FontBold,
+		TextColor3 = Theme.Accent,
+		TextSize = 17,
+		LayoutOrder = 1,
+		Parent = quest,
+	})
+	el.QuestText = UIKit.label({
+		Text = "",
+		TextSize = 14,
+		TextWrapped = true,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.fromScale(1, 0),
+		LayoutOrder = 2,
+		Parent = quest,
+	})
 
 	-- Thanh thao tác câu cá (giữa dưới)
-	el.FishingBar = UIKit.create("Frame", { Name = "FishingBar", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(600, 80), Parent = root })
+	el.FishingBar = UIKit.create("Frame", {
+		Name = "FishingBar",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -14),
+		Size = UDim2.fromOffset(600, 80),
+		Parent = root,
+	})
 	UIKit.list(el.FishingBar, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
 	el.GroundBaitButton = actionButton(1, "G", "Hud.GroundBaitTitle", function()
 		ctx.FishingController:ThrowGroundBait()
@@ -338,7 +444,15 @@ function HudController:Init(context)
 		Parent = root,
 	})
 	UIKit.create("UIScale", { Parent = el.Flash })
-	el.Toasts = UIKit.create("Frame", { Name = "Toasts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(600, 200), ZIndex = 10, Parent = root })
+	el.Toasts = UIKit.create("Frame", {
+		Name = "Toasts",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 12),
+		Size = UDim2.fromOffset(600, 200),
+		ZIndex = 10,
+		Parent = root,
+	})
 	UIKit.list(el.Toasts, Enum.FillDirection.Vertical, 6, Enum.HorizontalAlignment.Center)
 
 	Net.onClientEvent("Notify", function(text, kind)
@@ -390,7 +504,9 @@ function HudController:Start()
 	task.spawn(function()
 		while true do
 			local remaining = (groundBaitExpiresAt or 0) - os.clock()
-			el.GroundBaitTimer.Text = if remaining > 0 then Locale.T("Hud.GroundBaitTimer", math.ceil(remaining)) else ""
+			el.GroundBaitTimer.Text = if remaining > 0
+				then Locale.T("Hud.GroundBaitTimer", math.ceil(remaining))
+				else ""
 			task.wait(0.25)
 		end
 	end)

@@ -90,7 +90,9 @@ local function repairBanner(data)
 	end
 	itemRow(-1, Locale.T("Shop.RodBroken", Locale.N(rod)), Theme.Bad, Locale.T("Shop.RodBrokenDesc"), {
 		{
-			Text = if rod.RepairCost > 0 then Locale.T("Shop.Repair", price("Coins", rod.RepairCost)) else Locale.T("Shop.RepairFree"),
+			Text = if rod.RepairCost > 0
+				then Locale.T("Shop.Repair", price("Coins", rod.RepairCost))
+				else Locale.T("Shop.RepairFree"),
 			Width = 150,
 			Color = Theme.Warn,
 			Enabled = canAfford(data, "Coins", rod.RepairCost),
@@ -121,7 +123,9 @@ local function gearRows(data, types)
 				}
 			else
 				button = {
-					Text = if item.Price == 0 then Locale.T("Shop.GetFree") else price(item.Currency, item.Price),
+					Text = if item.Price == 0
+						then Locale.T("Shop.GetFree")
+						else price(item.Currency, item.Price),
 					Enabled = canAfford(data, item.Currency, item.Price),
 					Color = if item.Currency == "Pearls" then Color3.fromRGB(120, 80, 190) else nil,
 					OnClick = function()
@@ -130,7 +134,9 @@ local function gearRows(data, types)
 				}
 			end
 			local titleColor = if item.Currency == "Pearls" then Theme.Pearl else Theme.Text
-			local title = if item.Tier then Locale.T("Shop.TierName", item.Tier, Locale.N(item)) else Locale.N(item)
+			local title = if item.Tier
+				then Locale.T("Shop.TierName", item.Tier, Locale.N(item))
+				else Locale.N(item)
 			itemRow(order, title, titleColor, Locale.D(item) .. "\n" .. statsText(item), { button })
 		end
 	end
@@ -148,7 +154,11 @@ local function consumableRows(data)
 				local buttons = {}
 				for _, quantity in { 1, 10 } do
 					table.insert(buttons, {
-						Text = Locale.T("Shop.BuyQuantity", quantity, price(item.Currency, item.Price * quantity)),
+						Text = Locale.T(
+							"Shop.BuyQuantity",
+							quantity,
+							price(item.Currency, item.Price * quantity)
+						),
 						Enabled = canAfford(data, item.Currency, item.Price * quantity),
 						Color = if item.Currency == "Pearls" then Color3.fromRGB(120, 80, 190) else nil,
 						OnClick = function()
@@ -156,7 +166,9 @@ local function consumableRows(data)
 						end,
 					})
 				end
-				local title = if item.Tier then Locale.T("Shop.TierName", item.Tier, Locale.N(item)) else Locale.N(item)
+				local title = if item.Tier
+					then Locale.T("Shop.TierName", item.Tier, Locale.N(item))
+					else Locale.N(item)
 				local description = Locale.D(item)
 				local stats = statsText(item)
 				if stats ~= "" then
@@ -186,40 +198,61 @@ local function sellRows(data)
 	for _, item in ItemData.List do
 		local have = data.Inventory[item.Id] or 0
 		if item.SellPrice and have > 0 then
-			itemRow(junkOrder, Locale.T("Shop.ItemCount", Locale.N(item), have), Theme.SubText, Locale.D(item), {
+			itemRow(
+				junkOrder,
+				Locale.T("Shop.ItemCount", Locale.N(item), have),
+				Theme.SubText,
+				Locale.D(item),
 				{
-					Text = Locale.T("Shop.SellAll", price("Coins", math.floor(item.SellPrice * have * sellMultiplier))),
-					Width = 170,
-					OnClick = function()
-						Net.fireServer("SellItem", item.Id, "ALL")
-					end,
-				},
-			})
+					{
+						Text = Locale.T(
+							"Shop.SellAll",
+							price("Coins", math.floor(item.SellPrice * have * sellMultiplier))
+						),
+						Width = 170,
+						OnClick = function()
+							Net.fireServer("SellItem", item.Id, "ALL")
+						end,
+					},
+				}
+			)
 		end
 	end
-	itemRow(0, Locale.T("Shop.BasketTitle", #fishes, Config.FishBagCapacity), Theme.Accent, Locale.T("Shop.BasketDesc", price("Coins", total), sellMultiplier), {
+	itemRow(
+		0,
+		Locale.T("Shop.BasketTitle", #fishes, Config.FishBagCapacity),
+		Theme.Accent,
+		Locale.T("Shop.BasketDesc", price("Coins", total), sellMultiplier),
 		{
-			Text = Locale.T("Shop.SellEverything"),
-			Width = 150,
-			Color = Theme.Good,
-			Enabled = #fishes > 0,
-			OnClick = function()
-				Net.fireServer("SellFish", "ALL")
-			end,
-		},
-	})
+			{
+				Text = Locale.T("Shop.SellEverything"),
+				Width = 150,
+				Color = Theme.Good,
+				Enabled = #fishes > 0,
+				OnClick = function()
+					Net.fireServer("SellFish", "ALL")
+				end,
+			},
+		}
+	)
 	for index, fish in fishes do
 		local species = FishData.ById[fish.Species]
 		local rarity = Rarities[fish.Tier]
-		itemRow(index, Locale.T("Shop.FishRowTitle", species and Locale.N(species) or "?", Locale.N(rarity)), rarity.Color, Locale.T("Shop.FishRowDesc", fish.Level, Util.formatWeight(fish.Weight, Locale.Current)), {
+		itemRow(
+			index,
+			Locale.T("Shop.FishRowTitle", species and Locale.N(species) or "?", Locale.N(rarity)),
+			rarity.Color,
+			Locale.T("Shop.FishRowDesc", fish.Level, Util.formatWeight(fish.Weight, Locale.Current)),
 			{
-				Text = Locale.T("Shop.Sell", price("Coins", fish._Price)),
-				Width = 150,
-				OnClick = function()
-					Net.fireServer("SellFish", fish.Uid)
-				end,
-			},
-		})
+				{
+					Text = Locale.T("Shop.Sell", price("Coins", fish._Price)),
+					Width = 150,
+					OnClick = function()
+						Net.fireServer("SellFish", fish.Uid)
+					end,
+				},
+			}
+		)
 	end
 end
 
@@ -233,17 +266,29 @@ local function essenceRows(data)
 		local essence = data.Essence[stat] or 0
 		local maxed = essence >= essenceCap
 		local description = Locale.T("Shop.EssenceStatDesc", Locale.D(info), essence, essenceCap)
-		itemRow(index, Locale.T("Shop.EssenceStatTitle", info.Icon or "", Locale.N(info), totals[stat] or 0), Theme.Text, description, {
+		itemRow(
+			index,
+			Locale.T("Shop.EssenceStatTitle", info.Icon or "", Locale.N(info), totals[stat] or 0),
+			Theme.Text,
+			description,
 			{
-				Text = if maxed then Locale.T("Shop.MaxedOut") else Locale.T("Shop.EssenceBuy", Config.EssenceAmount, price("Pearls", essenceCost)),
-				Width = 150,
-				Enabled = not maxed and canAfford(data, "Pearls", essenceCost),
-				Color = Color3.fromRGB(120, 80, 190),
-				OnClick = function()
-					Net.fireServer("BuyEssence", stat)
-				end,
-			},
-		})
+				{
+					Text = if maxed
+						then Locale.T("Shop.MaxedOut")
+						else Locale.T(
+							"Shop.EssenceBuy",
+							Config.EssenceAmount,
+							price("Pearls", essenceCost)
+						),
+					Width = 150,
+					Enabled = not maxed and canAfford(data, "Pearls", essenceCost),
+					Color = Color3.fromRGB(120, 80, 190),
+					OnClick = function()
+						Net.fireServer("BuyEssence", stat)
+					end,
+				},
+			}
+		)
 	end
 end
 
@@ -268,7 +313,13 @@ local function skillRows(data)
 			}
 		end
 		local bonus = math.floor((Formulas.skillLevelMultiplier(level) - 1) * 100 + 0.5)
-		itemRow(index, Locale.T("Shop.SkillTitle", index, Locale.N(skill), level, Config.SkillMaxLevel), Theme.Text, Locale.T("Shop.SkillDesc", Locale.D(skill), bonus), { button })
+		itemRow(
+			index,
+			Locale.T("Shop.SkillTitle", index, Locale.N(skill), level, Config.SkillMaxLevel),
+			Theme.Text,
+			Locale.T("Shop.SkillDesc", Locale.D(skill), bonus),
+			{ button }
+		)
 	end
 end
 
@@ -298,28 +349,39 @@ local function pearlRows()
 	local state = ctx.StateController.State
 	local data = state and state.Data
 	local premiumText = Locale.T(
-			"Shop.PremiumInfo",
-			Config.Training.DailyPremium,
-			Config.Training.DailyFree,
-			Locale.F(Config.Premium, "VipName"),
-			Locale.F(Config.Premium, "MonthlyPassName")
-		)
+		"Shop.PremiumInfo",
+		Config.Training.DailyPremium,
+		Config.Training.DailyFree,
+		Locale.F(Config.Premium, "VipName"),
+		Locale.F(Config.Premium, "MonthlyPassName")
+	)
 	if state and state.Premium then
 		local remaining = (data and data.MonthlyPassUntil or 0) - workspace:GetServerTimeNow()
-		premiumText ..= if remaining > 0 then Locale.T("Shop.PremiumActiveDays", math.ceil(remaining / 86400)) else Locale.T("Shop.PremiumActive")
+		premiumText ..= if remaining > 0
+			then Locale.T("Shop.PremiumActiveDays", math.ceil(remaining / 86400))
+			else Locale.T("Shop.PremiumActive")
 	end
 	infoRow(20, premiumText, Theme.Accent)
 	if Config.Premium.MonthlyPassProductId ~= 0 then
-		itemRow(21, Locale.F(Config.Premium, "MonthlyPassName"), Theme.Accent, Locale.T("Shop.MonthlyDesc", Config.Premium.MonthlyPassDays), {
+		itemRow(
+			21,
+			Locale.F(Config.Premium, "MonthlyPassName"),
+			Theme.Accent,
+			Locale.T("Shop.MonthlyDesc", Config.Premium.MonthlyPassDays),
 			{
-				Text = Locale.T("Shop.BuyRobux"),
-				Width = 160,
-				Color = Color3.fromRGB(40, 160, 90),
-				OnClick = function()
-					MarketplaceService:PromptProductPurchase(Players.LocalPlayer, Config.Premium.MonthlyPassProductId)
-				end,
-			},
-		})
+				{
+					Text = Locale.T("Shop.BuyRobux"),
+					Width = 160,
+					Color = Color3.fromRGB(40, 160, 90),
+					OnClick = function()
+						MarketplaceService:PromptProductPurchase(
+							Players.LocalPlayer,
+							Config.Premium.MonthlyPassProductId
+						)
+					end,
+				},
+			}
+		)
 	end
 	if Config.Premium.VipGamePassId ~= 0 then
 		itemRow(22, Locale.F(Config.Premium, "VipName"), Theme.Accent, Locale.T("Shop.VipDesc"), {
@@ -328,7 +390,10 @@ local function pearlRows()
 				Width = 160,
 				Color = Color3.fromRGB(40, 160, 90),
 				OnClick = function()
-					MarketplaceService:PromptGamePassPurchase(Players.LocalPlayer, Config.Premium.VipGamePassId)
+					MarketplaceService:PromptGamePassPurchase(
+						Players.LocalPlayer,
+						Config.Premium.VipGamePassId
+					)
 				end,
 			},
 		})
@@ -380,7 +445,11 @@ function ShopController:Init(context)
 		list.CanvasPosition = Vector2.zero
 		render()
 	end)
-	list = UIKit.scroll({ Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -40), Parent = window.Content })
+	list = UIKit.scroll({
+		Position = UDim2.fromOffset(0, 40),
+		Size = UDim2.new(1, 0, 1, -40),
+		Parent = window.Content,
+	})
 end
 
 function ShopController:Start()

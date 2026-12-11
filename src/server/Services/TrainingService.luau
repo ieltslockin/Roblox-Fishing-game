@@ -49,9 +49,13 @@ end
 
 -- Người chơi có đang ở gần đúng nơi tập không
 local function isNearFacility(player, facilityId)
-	local _, distance = services.WorldService:FindNearest(player, services.WorldService.Tags.Training, function(instance)
-		return instance:GetAttribute("FacilityId") == facilityId
-	end)
+	local _, distance = services.WorldService:FindNearest(
+		player,
+		services.WorldService.Tags.Training,
+		function(instance)
+			return instance:GetAttribute("FacilityId") == facilityId
+		end
+	)
 	return distance ~= nil and distance <= Config.Training.Radius
 end
 
@@ -99,7 +103,9 @@ local function onStart(player, facilityId, statA, statB)
 	local used, limit = TrainingService:GetDailyStatus(player)
 	if used >= limit then
 		local hours = math.ceil(Formulas.secondsUntilReset(os.time()) / 3600)
-		local extra = if limit < Config.Training.DailyPremium then L.t("Training.DailyLimitPremium", Config.Training.DailyPremium) else ""
+		local extra = if limit < Config.Training.DailyPremium
+			then L.t("Training.DailyLimitPremium", Config.Training.DailyPremium)
+			else ""
 		playerService:Notify(player, L.t("Training.DailyLimit", used, limit, hours) .. extra, "Error")
 		return
 	end
@@ -145,13 +151,22 @@ local function complete(player, data)
 	for _, stat in active.Stats do
 		local before = data.Trained[stat] or 0
 		data.Trained[stat] = math.min(Config.Training.MaxPercent, before + Config.Training.PercentPerSession)
-		table.insert(parts, L.t("Training.StatGain", L.name(Config.StatInfo[stat]), data.Trained[stat] - before))
+		table.insert(
+			parts,
+			L.t("Training.StatGain", L.name(Config.StatInfo[stat]), data.Trained[stat] - before)
+		)
 	end
 	nearState[player] = nil
 	services.PlayerService:Changed(player, true)
 	Net.fireClient("World", player, "TrainingProgress", { Active = false, Completed = true })
 	local facility = Config.Training.Facilities[active.Facility]
-	notifyT(player, "LevelUp", "Training.Completed", if facility then L.name(facility) else "?", table.concat(parts, ", "))
+	notifyT(
+		player,
+		"LevelUp",
+		"Training.Completed",
+		if facility then L.name(facility) else "?",
+		table.concat(parts, ", ")
+	)
 	services.PlayerService.Events.TrainingCompleted:Fire(player, active.Facility)
 end
 
@@ -161,7 +176,9 @@ local function tick(dt)
 		local active = data and data.Training.Active
 		if active then
 			local alive = services.PlayerService:GetHumanoid(player) ~= nil
-			local near = alive and not services.FishingService:IsBusy(player) and isNearFacility(player, active.Facility)
+			local near = alive
+				and not services.FishingService:IsBusy(player)
+				and isNearFacility(player, active.Facility)
 			if near then
 				active.Elapsed = math.min(Config.Training.Duration, active.Elapsed + dt)
 			end

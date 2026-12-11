@@ -3,7 +3,10 @@
 return {
 	-- Ngôn ngữ
 	LanguageButton = { vi = "🌐 VI", en = "🌐 EN" },
-	LanguagePickTitle = { vi = "🌐 Chọn ngôn ngữ / Choose language", en = "🌐 Choose language / Chọn ngôn ngữ" },
+	LanguagePickTitle = {
+		vi = "🌐 Chọn ngôn ngữ / Choose language",
+		en = "🌐 Choose language / Chọn ngôn ngữ",
+	},
 	LanguagePickDesc = {
 		vi = "Bạn có thể đổi lại bất cứ lúc nào bằng nút 🌐 ở góc trên.",
 		en = "You can switch any time with the 🌐 button at the top.",
