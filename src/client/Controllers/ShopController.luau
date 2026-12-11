@@ -238,7 +238,7 @@ local function card(spec)
 		Name = "Card",
 		Size = UDim2.fromOffset(CARD_W, CARD_H),
 		LayoutOrder = spec.Order or 0,
-		Parent = grid,
+		Parent = spec.Parent or grid,
 	})
 	local stroke = frame:FindFirstChildOfClass("UIStroke")
 	if spec.Stroke and stroke then
@@ -412,6 +412,11 @@ local function statChips(item)
 	end
 	return chips
 end
+
+-- Dùng lại ở cửa sổ khác (MarketController): ShopController.card({ Parent = lưới, ... }), statChips(item)
+ShopController.card = card
+ShopController.statChips = statChips
+ShopController.CardSize = Vector2.new(CARD_W, CARD_H)
 
 -- ===== Các tab =====
 local function repairCard(data)

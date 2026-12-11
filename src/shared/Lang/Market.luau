@@ -14,6 +14,14 @@ return {
 
 	-- Bộ lọc
 	FilterAll = { vi = "Tất cả", en = "All" },
+	TypeRod = { vi = "Cần câu", en = "Rods" },
+	TypeHook = { vi = "Móc câu", en = "Hooks" },
+	TypeArmor = { vi = "Áo giáp", en = "Armor" },
+	TypeCharm = { vi = "Bùa", en = "Charms" },
+	TypeBait = { vi = "Mồi câu", en = "Bait" },
+	TypeGroundBait = { vi = "Mồi nền", en = "Ground bait" },
+	TypePotion = { vi = "Bình máu", en = "Potions" },
+	TypeMaterial = { vi = "Nguyên liệu", en = "Materials" },
 	FilterTier = { vi = "Bậc %d", en = "Tier %d" },
 	AnyTier = { vi = "Mọi bậc", en = "Any tier" },
 	SortCheap = { vi = "Rẻ trước", en = "Cheapest" },
@@ -27,6 +35,7 @@ return {
 	Seller = { vi = "Người bán: %s", en = "Seller: %s" },
 	Mine = { vi = "Của bạn", en = "Yours" },
 	Buy = { vi = "Mua", en = "Buy" },
+	Confirm = { vi = "Chắc chưa?", en = "Sure?" },
 	Unavailable = {
 		vi = "Chợ cần lưu dữ liệu (API Services) mới mở được",
 		en = "The market needs saved data (API Services) to open",
