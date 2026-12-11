@@ -87,6 +87,7 @@ return {
 	Unavoidable = { vi = "☠ KHÔNG THỂ NÉ", en = "☠ CANNOT DODGE" },
 	-- Cutscene
 	CutsceneMove = { vi = "THỨC THỨ %s", en = "TECHNIQUE %s" },
+	CutsceneForm = { vi = "%s • THỨC THỨ %s", en = "%s • FORM %s" },
 	CutsceneFishAppears = { vi = "⚠ CÁ %s XUẤT HIỆN", en = "⚠ A %s FISH APPEARS" },
 	CutsceneWorldBoss = { vi = "⚠ PHÁT HIỆN BOSS THẾ GIỚI", en = "⚠ WORLD BOSS DETECTED" },
 	CutsceneLevelRarity = { vi = "Cấp độ: %d  •  Độ hiếm: %s", en = "Level: %d  •  Rarity: %s" },

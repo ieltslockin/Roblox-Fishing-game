@@ -22,6 +22,7 @@ local Anim = require(script.Parent:WaitForChild("ProceduralAnim"))
 local FirstPerson = require(script.Parent:WaitForChild("FirstPerson"))
 local BaitModels = require(script.Parent:WaitForChild("BaitModels"))
 local Activities = require(script.Parent:WaitForChild("CharacterActivities"))
+local SkillFX = require(script.Parent:WaitForChild("SkillFX"))
 
 local CharacterFX = {}
 
@@ -1306,122 +1307,16 @@ function CharacterFX.onHit(_damage, unavoidable)
 	})
 end
 
-local SKILL_CLIPS = {
-	RodStrike = {
-		Duration = 0.45,
-		Keys = {
-			{
-				t = 0.12,
-				pose = { rArmFwd = 175, rElbow = 40, torsoBend = -10, torsoTurn = -10, lArmFwd = 30 },
-				ease = "out",
-			},
-			{
-				t = 0.24,
-				pose = {
-					rArmFwd = 60,
-					rElbow = 0,
-					torsoBend = 22,
-					torsoTurn = 15,
-					lArmFwd = 20,
-					rLegFwd = 12,
-				},
-				ease = "in",
-			},
-			{ t = 0.45, pose = STANCE },
-		},
-	},
-	Harpoon = {
-		Duration = 0.55,
-		Keys = {
-			{
-				t = 0.2,
-				pose = {
-					rArmFwd = -35,
-					rArmOut = 20,
-					rElbow = 60,
-					torsoTurn = -30,
-					lArmFwd = 70,
-					lLegFwd = 15,
-				},
-				ease = "out",
-			},
-			{
-				t = 0.3,
-				pose = {
-					rArmFwd = 120,
-					rElbow = 5,
-					torsoTurn = 25,
-					torsoBend = 14,
-					lArmFwd = 0,
-					rLegFwd = 15,
-				},
-				ease = "in",
-			},
-			{ t = 0.55, pose = STANCE },
-		},
-	},
-	SecondWind = {
-		Duration = 0.9,
-		Keys = {
-			{
-				t = 0.25,
-				pose = {
-					rArmOut = 110,
-					lArmOut = 110,
-					rArmFwd = 20,
-					lArmFwd = 20,
-					torsoBend = -14,
-					neckNod = -25,
-					rootDrop = -0.1,
-				},
-				ease = "out",
-			},
-			{
-				t = 0.65,
-				pose = {
-					rArmOut = 115,
-					lArmOut = 115,
-					rArmFwd = 22,
-					lArmFwd = 22,
-					torsoBend = -16,
-					neckNod = -28,
-				},
-			},
-			{ t = 0.9, pose = STANCE },
-		},
-	},
-}
-
--- Thế gồng sức (dùng chung cho kỹ năng có cutscene)
-local POWER = {
-	rLegOut = 22,
-	lLegOut = 22,
-	rKnee = 40,
-	lKnee = 40,
-	rootDrop = 0.7,
-	rArmOut = 55,
-	lArmOut = 55,
-	rArmFwd = 25,
-	lArmFwd = 25,
-	rElbow = 115,
-	lElbow = 115,
-	torsoBend = 8,
-	neckNod = -6,
-}
-
-function CharacterFX.onSkill(skillId, hasCutscene)
+-- Tư thế 18 chiêu (6 kỹ năng × 3 thức) nằm trong SkillFX.clip.
+-- form: thức 1-3 (CombatController truyền payload.Form; thiếu thì đọc attribute SkillCast của nhân vật)
+function CharacterFX.onSkill(skillId, hasCutscene, form)
+	form = SkillFX.formOf(skillId, form, character())
 	if hasCutscene then
 		local skill = SkillData.ById[skillId]
-		local duration = math.max(0.8, skill and skill.Cutscene or 2)
-		playAction("Skill_Cutscene", {
-			Duration = duration,
-			Shake = 2.5,
-			Keys = {
-				{ t = 0.2, pose = POWER, ease = "out" },
-				{ t = duration - 0.3, pose = Anim.add(POWER, { rootDrop = 0.1, torsoBend = -4 }) },
-				{ t = duration, pose = STANCE },
-			},
-		})
+		local clip = SkillFX.clip(skillId, form, skill and skill.Cutscene or 2)
+		if clip then
+			playAction("Skill_Cutscene", clip)
+		end
 		local root = rootPart()
 		if root then
 			local feet = root.Position - UP * (groundOffset() - 0.15)
@@ -1438,9 +1333,9 @@ function CharacterFX.onSkill(skillId, hasCutscene)
 		end
 		return
 	end
-	local definition = SKILL_CLIPS[skillId]
-	if definition then
-		playAction("Skill_" .. skillId, definition)
+	local clip = SkillFX.clip(skillId, form)
+	if clip then
+		playAction("Skill_" .. skillId, clip)
 	end
 end
 
@@ -1699,11 +1594,9 @@ function CharacterFX.onBrace(duration)
 	})
 end
 
--- Tập luyện: TrainingController báo nơi đang tập (nil = thôi). Hoạt ảnh + đạo cụ do CharacterActivities dựng
--- (cùng cách cho mọi người chơi qua attribute TrainingFacility); đi lại thì dừng ngay, đứng yên thì tập tiếp.
-function CharacterFX.setTraining(facilityId)
-	Activities.setLocalTraining(facilityId)
-end
+-- Tập luyện: hoạt ảnh chỉ chạy theo attribute TrainingFacility (server đặt, mọi client đều thấy) trong
+-- CharacterActivities. Hàm này giữ lại cho TrainingController cũ gọi, không làm gì để khỏi chạy hai lần.
+function CharacterFX.setTraining(_facilityId) end
 
 -- context: bảng chung của client (context.Gui, context.<TênController>)
 function CharacterFX.init(_context)
@@ -1715,6 +1608,12 @@ function CharacterFX.init(_context)
 		end,
 		setLoop = setLoop,
 		clearLoop = clearLoop,
+	})
+	-- Chiêu của người chơi khác (attribute SkillCast)
+	SkillFX.start({
+		hasAnimation = function(key)
+			return normalizeId(ANIMATION_IDS[key]) ~= nil
+		end,
 	})
 	Anim.onCharacterChanged(function()
 		-- Nhân vật mới: track cũ thuộc Animator cũ, trạng thái cũ không còn ý nghĩa

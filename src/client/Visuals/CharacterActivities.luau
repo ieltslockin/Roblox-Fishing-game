@@ -6,7 +6,6 @@
 -- Mỗi client tự dựng tư thế (ProceduralAnim), đạo cụ và hiệu ứng cho từng nhân vật nó thấy -> ai cũng thấy.
 -- Nhân vật di chuyển -> dừng ngay, gỡ hết đạo cụ; đứng yên lại mà vẫn đang tập -> tập tiếp.
 -- Đạo cụ được đặt bằng động học thuận (Rig:solve) nên khớp tay/chân với mọi kích cỡ rig R15 / R6.
--- Người chơi này: CharacterFX.setTraining (TrainingController) vẫn bật được tập luyện khi chưa có attribute.
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -50,7 +49,6 @@ local WATER = Color3.fromRGB(200, 232, 255)
 local player = Players.LocalPlayer
 local hooks = {} -- CharacterFX: hasAnimation(key), setLoop(name, key, fn), clearLoop(name)
 local watched = {} -- [character] = watch
-local localFacility = nil
 local started = false
 local BUILDERS = {}
 
@@ -1257,9 +1255,6 @@ local function desired(watch)
 		return craft
 	end
 	local facility = character:GetAttribute("TrainingFacility")
-	if facility == nil and watch.IsLocal then
-		facility = localFacility
-	end
 	return if TRAINING[facility] then facility else nil
 end
 
@@ -1399,11 +1394,6 @@ function Activities.start(options)
 	RunService.Heartbeat:Connect(function(dt)
 		update(math.min(dt, 0.1))
 	end)
-end
-
--- TrainingController (qua CharacterFX.setTraining): người chơi này đang tập ở đâu (nil = không)
-function Activities.setLocalTraining(facilityId)
-	localFacility = if TRAINING[facilityId] then facilityId else nil
 end
 
 -- Hoạt động đang chạy của một nhân vật ("Gym" | "Dojo" | "Meditation" | "Craft" | "Gut" | nil)

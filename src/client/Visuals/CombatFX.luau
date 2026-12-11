@@ -23,6 +23,7 @@ local Players = game:GetService("Players")
 local FXKit = require(script.Parent:WaitForChild("FXKit"))
 local Locale = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Locale"))
 local CharacterFX = require(script.Parent:WaitForChild("CharacterFX"))
+local SkillFX = require(script.Parent:WaitForChild("SkillFX"))
 
 local CombatFX = {}
 
@@ -1192,171 +1193,14 @@ function CombatFX.damageNumber(position, text, color)
 	end
 end
 
--- ===== Hiệu ứng nhanh cho kỹ năng yếu (không có cutscene) =====
-local QUICK = {}
-
--- Quất Cần: một vệt cong sáng vàng quất từ trên đầu xuống mặt nước, bọt tinh thể bắn tung
-function QUICK.RodStrike(rootPosition, surface)
-	local toFish = Vector3.new(surface.X - rootPosition.X, 0, surface.Z - rootPosition.Z)
-	toFish = if toFish.Magnitude > 0.1 then toFish.Unit else Vector3.new(1, 0, 0)
-	local from = rootPosition + UP * 4 + toFish
-	local control = (from + surface) / 2 + UP * 7
-	local count = 12
-	local segments = {}
-	local points = {}
-	for i = 0, count do
-		points[i] = FXKit.bezier(from, control, surface, i / count)
+-- ===== Hiệu ứng nhanh cho kỹ năng yếu (không có cutscene): 3 kỹ năng × 3 thức trong SkillFX =====
+-- form: thức 1-3 (CombatController truyền payload.Form; thiếu thì đọc attribute SkillCast)
+function CombatFX.skill(skillId, rootPosition, surface, form)
+	if not rootPosition or not surface then
+		return
 	end
-	for i = 1, count do
-		local a, b = points[i - 1], points[i]
-		local width = 0.12 + 0.28 * math.sin(i / count * math.pi)
-		local segment = FXKit.part({
-			Name = "RodWhip",
-			Size = Vector3.new(width, width, (b - a).Magnitude + 0.15),
-			CFrame = CFrame.lookAt((a + b) / 2, b),
-			Color = Color3.fromRGB(255, 235, 160):Lerp(WHITE, i / count * 0.6),
-			Transparency = 1,
-		})
-		segments[i] = segment
-	end
-	local struck = false
-	FXKit.run(
-		0.45,
-		function(_, elapsed)
-			local reveal = math.clamp(elapsed / 0.12, 0, 1)
-			local fade = math.clamp((elapsed - 0.15) / 0.3, 0, 1)
-			for i, segment in segments do
-				local shown = i / count <= reveal
-				segment.Transparency = if shown then 0.05 + 0.95 * fade else 1
-			end
-			if reveal >= 1 and not struck then
-				struck = true
-				FXKit.crystalSplash(surface, Color3.fromRGB(230, 245, 255), 7, 9)
-				FXKit.ring(surface + UP * 0.1, 1, 9, Color3.fromRGB(255, 230, 150), 0.4)
-			end
-		end,
-		nil,
-		function()
-			for _, segment in segments do
-				segment:Destroy()
-			end
-		end
-	)
-end
-
--- Phóng Lao Móc: lao kim loại bay vòng có dây sáng nối về tay, cắm xuống nước, tóe nước lớn
-function QUICK.Harpoon(rootPosition, surface)
-	local from = rootPosition + UP * 1.5
-	local shaft = FXKit.part({
-		Name = "Harpoon",
-		Size = Vector3.new(0.25, 0.25, 3.4),
-		Position = from,
-		Color = Color3.fromRGB(150, 155, 165),
-		Material = Enum.Material.Metal,
-	})
-	local tip = FXKit.spindle({
-		Name = "HarpoonTip",
-		Size = Vector3.new(0.55, 0.55, 1.2),
-		Position = from,
-		Color = Color3.fromRGB(225, 230, 240),
-		Material = Enum.Material.Metal,
-	})
-	FXKit.trail(tip, ColorSequence.new(WHITE, Color3.fromRGB(150, 210, 255)), 0.5, 0.2, 0.8)
-	local hand =
-		FXKit.part({ Name = "RopeAnchor", Size = Vector3.one * 0.2, Position = from, Transparency = 1 })
-	local handAttachment = Instance.new("Attachment")
-	handAttachment.Parent = hand
-	local tail = Instance.new("Attachment")
-	tail.Position = Vector3.new(0, 0, 1.7)
-	tail.Parent = shaft
-	local rope =
-		beam(handAttachment, tail, ColorSequence.new(Color3.fromRGB(255, 220, 140), WHITE), 0.18, 0.12)
-	rope.CurveSize0 = -1.5
-	local target = surface - UP * 0.6
-	FXKit.run(
-		0.22,
-		function(a)
-			local position = FXKit.arc(from, target, 2.5, a)
-			local ahead = FXKit.arc(from, target, 2.5, math.min(1, a + 0.05))
-			local cf = lookAlong(position, ahead - position)
-			shaft.CFrame = cf
-			tip.CFrame = cf * CFrame.new(0, 0, -2.1)
-		end,
-		nil,
-		function()
-			FXKit.crystalSplash(surface, WHITE, 10, 12)
-			FXKit.ring(surface + UP * 0.1, 1, 12, Color3.fromRGB(200, 235, 255), 0.5)
-			FXKit.tween(shaft, 0.5, { Transparency = 1 })
-			FXKit.tween(tip, 0.5, { Transparency = 1 })
-			FXKit.tween(rope, 0.4, { Width0 = 0, Width1 = 0 })
-			Debris:AddItem(shaft, 0.55)
-			Debris:AddItem(tip, 0.55)
-			Debris:AddItem(hand, 0.55)
-		end
-	)
-end
-
--- Hồi Sức: vòng sáng xanh lá bốc lên, hạt ánh sáng xoắn ốc quanh người
-function QUICK.SecondWind(rootPosition)
-	local green = Color3.fromRGB(90, 255, 140)
-	local ground = rootPosition - UP * 2.9
-	local ring = FXKit.disc(ground, 3, green, 0.2, Enum.Material.Neon, 0.3)
-	local rise = {
-		Size = Vector3.new(0.3, 8, 8),
-		CFrame = FXKit.flatCFrame(rootPosition + UP * 2.5),
-		Transparency = 1,
-	}
-	FXKit.tween(ring, 0.9, rise)
-	Debris:AddItem(ring, 0.95)
-	FXKit.ring(ground + UP * 0.05, 2, 10, green, 0.6, Enum.Material.ForceField, 0)
-	local motes = {}
-	for i = 1, 10 do
-		motes[i] = FXKit.part({
-			Name = "HealMote",
-			Shape = Enum.PartType.Ball,
-			Size = Vector3.one * 0.45,
-			Position = ground,
-			Color = green:Lerp(WHITE, (i % 3) * 0.25),
-			Transparency = 0.1,
-		})
-		FXKit.trail(motes[i], green, 0.35, 0.2, 1)
-	end
-	FXKit.run(
-		0.95,
-		function(a, elapsed)
-			for i, mote in motes do
-				local angle = elapsed * 7 + i / #motes * math.pi * 2
-				local radius = 2.2 - a * 0.8
-				local height = (a * 6 + (i % 4) * 0.4) - 0.2
-				mote.Position = ground
-					+ Vector3.new(math.cos(angle) * radius, height, math.sin(angle) * radius)
-				mote.Transparency = 0.1 + 0.9 * math.max(0, (a - 0.7) / 0.3)
-			end
-		end,
-		nil,
-		function()
-			for _, mote in motes do
-				mote:Destroy()
-			end
-		end
-	)
-	FXKit.burst(rootPosition, {
-		Color = ColorSequence.new(WHITE, green),
-		Count = 20,
-		Speed = NumberRange.new(3, 7),
-		Spread = Vector2.new(180, 180),
-		Acceleration = Vector3.new(0, 6, 0),
-		LightEmission = 1,
-		Lifetime = NumberRange.new(0.6, 1),
-	})
-	FXKit.flashCharacter(Players.LocalPlayer.Character, green, 0.5)
-end
-
-function CombatFX.skill(skillId, rootPosition, surface)
-	local effect = QUICK[skillId]
-	if effect and rootPosition and surface then
-		effect(rootPosition, surface)
-	end
+	local character = Players.LocalPlayer.Character
+	SkillFX.quick(skillId, SkillFX.formOf(skillId, form, character), character, rootPosition, surface)
 end
 
 function CombatFX.init(context)

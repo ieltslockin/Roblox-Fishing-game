@@ -23,6 +23,8 @@ local Locale = require(Shared.Locale)
 local Rarities = require(Shared.Rarities)
 local SkillData = require(Shared.SkillData)
 
+local SkillFX = require(script.Parent.Parent:WaitForChild("Visuals"):WaitForChild("SkillFX"))
+
 local UI = script.Parent.Parent:WaitForChild("UI")
 local UIKit = require(UI.UIKit)
 local Theme = require(UI.Theme)
@@ -296,8 +298,10 @@ local function letterbox(visible)
 end
 
 local function flash(color, strength, seconds)
+	-- Giảm chuyển động (GuiService.ReducedMotionEnabled): chớp nhẹ hơn nhiều
+	local scale = if SkillFX.reducedMotion() then 0.3 else 1
 	gui.Flash.BackgroundColor3 = color or WHITE
-	gui.Flash.BackgroundTransparency = 1 - (strength or 0.85)
+	gui.Flash.BackgroundTransparency = 1 - (strength or 0.85) * scale
 	tween(gui.Flash, seconds or 0.35, { BackgroundTransparency = 1 })
 end
 
@@ -875,12 +879,14 @@ function SEQUENCES.FishIntro(info, h)
 	end)
 end
 
-local function skillCard(id)
+-- Thẻ tên chiêu: dòng nhỏ "<KỸ NĂNG> • THỨC THỨ <N>" + tên thức chữ lớn (theo ngôn ngữ người chơi)
+local function skillCard(id, form)
 	local skill = SkillData.ById[id]
-	local order = skill and skill.Order or 1
-	local ordinal = if Locale.Current == "en" then ROMAN[order] else ORDINALS[order]
-	local name = if skill then Locale.N(skill) else id
-	return Locale.T("World.CutsceneMove", ordinal or tostring(order)), upper(name or id)
+	form = form or 1
+	local ordinal = if Locale.Current == "en" then ROMAN[form] else ORDINALS[form]
+	local skillName = if skill then Locale.N(skill) else id
+	return Locale.T("World.CutsceneForm", upper(skillName), ordinal or tostring(form)),
+		upper(SkillFX.formName(id, form))
 end
 
 function SEQUENCES.ShockNet(info, h)
@@ -895,7 +901,7 @@ function SEQUENCES.ShockNet(info, h)
 	h.set(CFrame.lookAt(playerPos - toPlayer * 4 + right * 4 + UP * 1, playerPos + UP * 1.5))
 	h.tween(CFrame.lookAt(playerPos - toPlayer * 5 + right * 2.5 + UP * 2.5, playerPos + UP * 2), D * 0.18)
 	runeCircle(h, playerPos - UP * 2.9, 5, cyan, 2)
-	local small, big = skillCard("ShockNet")
+	local small, big = skillCard("ShockNet", info.Form)
 	h.at(D * 0.05, function()
 		moveCard(small, big, cyan)
 		speedLines(true, cyan)
@@ -1010,7 +1016,7 @@ function SEQUENCES.SeaFury(info, h)
 	local ember = Color3.fromRGB(255, 120, 40)
 	local hot = Color3.fromRGB(255, 220, 120)
 	playAnimation("SeaFury", h.cleanup)
-	local small, big = skillCard("SeaFury")
+	local small, big = skillCard("SeaFury", info.Form)
 
 	-- Hào quang giữ lại suốt thời gian hiệu lực (sau cutscene)
 	local highlight = Instance.new("Highlight")
@@ -1169,7 +1175,7 @@ function SEQUENCES.Whirlpool(info, h)
 	local aqua = Color3.fromRGB(80, 220, 255)
 	local deep = Color3.fromRGB(30, 120, 220)
 	playAnimation("Whirlpool", h.cleanup)
-	local small, big = skillCard("Whirlpool")
+	local small, big = skillCard("Whirlpool", info.Form)
 
 	-- 0 -> 0.18: hô chiêu — cận mặt, vòng phù văn, gió lạnh
 	h.set(CFrame.lookAt(playerPos - toPlayer * 5 + right * 1.5 + UP * 2.2, playerPos + UP * 2))
@@ -1297,6 +1303,224 @@ function SEQUENCES.Whirlpool(info, h)
 		h.shake(1.2, 4)
 		h.fovPunch(16)
 		h.tween(CFrame.lookAt(playerPos + toPlayer * 8 + UP * 6, surface), D * 0.13, Enum.EasingStyle.Sine)
+	end)
+end
+
+-- ===== Thức 2-3 của ba kỹ năng có cutscene: hiệu ứng thế giới dùng chung SkillFX.scene, ở đây chỉ dựng camera =====
+local function sceneRunner(h, info)
+	local born = os.clock()
+	return {
+		Bag = h.cleanup,
+		Local = true,
+		BuffDuration = info.BuffDuration,
+		every = function(fn)
+			h.every(function()
+				fn(os.clock() - born)
+			end)
+		end,
+		at = h.at,
+		shake = function(amount)
+			h.shake(amount)
+		end,
+		flash = function(color, strength)
+			flash(color, strength, 0.3)
+		end,
+		grade = function(props, seconds)
+			grade(h.cleanup, props, seconds)
+		end,
+	}
+end
+
+-- Mở đầu chung: cận người chơi + thẻ tên thức + tia tốc độ
+local function formOpening(id, info, h, color, playerPos, toPlayer, right)
+	h.set(CFrame.lookAt(playerPos - toPlayer * 4 + right * 4 + UP * 1, playerPos + UP * 1.5))
+	h.tween(CFrame.lookAt(playerPos - toPlayer * 5 + right * 2.5 + UP * 2.5, playerPos + UP * 2), 0.4)
+	local small, big = skillCard(id, info.Form)
+	h.at(0.08, function()
+		moveCard(small, big, color)
+		speedLines(true, color)
+		h.fovPunch(8)
+	end)
+	h.at(0.45, function()
+		speedLines(false)
+	end)
+end
+
+local function formScene(id, info, h)
+	local character = player.Character
+	local ctx = SkillFX.context(character, nil, info.Surface)
+	SkillFX.scene(id, info.Form, ctx, info.Duration, sceneRunner(h, info))
+	return ctx
+end
+
+-- Bát Quái Khóa Ngư: nhìn từ trên xuống bát quái mở ra, hạ góc thấp khi cột sáng dựng, chốt khóa
+function SEQUENCES.ShockNet_2(info, h)
+	local D = info.Duration
+	local playerPos, toPlayer, right = frame(info)
+	local surface = info.Surface
+	formOpening("ShockNet", info, h, GOLD, playerPos, toPlayer, right)
+	runeCircle(h, playerPos - UP * 2.9, 4, GOLD, 2)
+	formScene("ShockNet", info, h)
+	h.at(D * 0.15, function()
+		h.tween(CFrame.lookAt(surface + toPlayer * 6 + UP * 22, surface), D * 0.25, Enum.EasingStyle.Sine)
+	end)
+	h.at(D * 0.44, function()
+		h.tween(CFrame.lookAt(surface + toPlayer * 14 + right * 6 + UP * 2, surface + UP * 6), D * 0.14)
+	end)
+	h.at(D * 0.6, function()
+		h.fovPunch(12)
+	end)
+	h.at(D * 0.86, function()
+		h.tween(CFrame.lookAt(playerPos + toPlayer * 8 + UP * 6, surface), D * 0.13, Enum.EasingStyle.Sine)
+	end)
+end
+
+-- Âm Dương Định Hải: cần cẩu lên thẳng trên đĩa âm dương đang xoay, hạ xuống cá đông cứng, lùi rộng khi sóng đen trắng
+function SEQUENCES.ShockNet_3(info, h)
+	local D = info.Duration
+	local playerPos, toPlayer, right = frame(info)
+	local surface = info.Surface
+	formOpening("ShockNet", info, h, WHITE, playerPos, toPlayer, right)
+	formScene("ShockNet", info, h)
+	h.at(D * 0.1, function()
+		h.tween(CFrame.lookAt(surface + UP * 30 + toPlayer * 0.5, surface), D * 0.22, Enum.EasingStyle.Sine)
+	end)
+	h.at(D * 0.36, function()
+		h.tween(CFrame.lookAt(surface + toPlayer * 9 + right * 3 + UP * 2.5, surface + UP * 1.5), D * 0.1)
+	end)
+	h.at(D * 0.68, function()
+		h.tween(
+			CFrame.lookAt(surface + toPlayer * 24 + right * 10 + UP * 12, surface),
+			D * 0.18,
+			Enum.EasingStyle.Sine
+		)
+	end)
+	h.at(D * 0.88, function()
+		h.tween(CFrame.lookAt(playerPos + toPlayer * 8 + UP * 6, surface), D * 0.11, Enum.EasingStyle.Sine)
+	end)
+end
+
+-- Camera quay quanh người chơi (cho các thức tăng lực)
+local function orbitTrack(h, playerPos, toPlayer, radius, height, speed, lookHeight)
+	local born = os.clock()
+	local base = math.atan2(-toPlayer.Z, -toPlayer.X)
+	h.track(function()
+		local angle = base + (os.clock() - born) * speed
+		local eye = playerPos + Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius + UP * height
+		return CFrame.lookAt(eye, playerPos + UP * (lookHeight or 1.5))
+	end)
+end
+
+-- Hỏa Long Nhập Thể: camera vòng quanh theo rồng lửa, đẩy sát ngực khi rồng nhập thể
+function SEQUENCES.SeaFury_2(info, h)
+	local D = info.Duration
+	local playerPos, toPlayer, right = frame(info)
+	local fire = Color3.fromRGB(255, 110, 30)
+	formOpening("SeaFury", info, h, fire, playerPos, toPlayer, right)
+	formScene("SeaFury", info, h)
+	h.at(D * 0.12, function()
+		orbitTrack(h, playerPos, toPlayer, 11, 4, 1.4, 3)
+	end)
+	h.at(D * 0.72, function()
+		h.untrack()
+		h.tween(
+			CFrame.lookAt(playerPos - toPlayer * 5 + right * 1.5 + UP * 1.6, playerPos + UP * 1.2),
+			D * 0.1
+		)
+	end)
+	h.at(D * 0.86, function()
+		h.tween(
+			CFrame.lookAt(playerPos - toPlayer * 8 + right * 3 + UP * 2.5, playerPos + UP * 1.5),
+			D * 0.13
+		)
+	end)
+end
+
+-- Tứ Linh Hộ Thể: góc thấp vòng rộng thấy cả bốn linh thú, đẩy vào khi hòa thành hào quang vàng
+function SEQUENCES.SeaFury_3(info, h)
+	local D = info.Duration
+	local playerPos, toPlayer, right = frame(info)
+	formOpening("SeaFury", info, h, GOLD, playerPos, toPlayer, right)
+	formScene("SeaFury", info, h)
+	h.at(D * 0.12, function()
+		orbitTrack(h, playerPos, toPlayer, 14, 1.5, -1, 3.5)
+	end)
+	h.at(D * 0.76, function()
+		h.untrack()
+		h.tween(CFrame.lookAt(playerPos - toPlayer * 6 + UP * 2, playerPos + UP * 1.2), D * 0.1)
+	end)
+	h.at(D * 0.9, function()
+		h.tween(CFrame.lookAt(playerPos - toPlayer * 9 - right * 3 + UP * 3, playerPos + UP * 1.5), D * 0.09)
+	end)
+end
+
+-- Long Quyển Hải: góc nghiêng thấy vòi rồng trồi lên, ngước theo đầu rồng, theo cú giáng xuống
+function SEQUENCES.Whirlpool_2(info, h)
+	local D = info.Duration
+	local playerPos, toPlayer, right = frame(info)
+	local surface = info.Surface
+	local water = Color3.fromRGB(90, 190, 255)
+	formOpening("Whirlpool", info, h, water, playerPos, toPlayer, right)
+	formScene("Whirlpool", info, h)
+	h.at(D * 0.1, function()
+		h.tween(
+			CFrame.lookAt(surface + toPlayer * 30 + right * 18 + UP * 6, surface + UP * 10),
+			D * 0.25,
+			Enum.EasingStyle.Sine
+		)
+	end)
+	h.at(D * 0.4, function()
+		h.tween(
+			CFrame.lookAt(surface + toPlayer * 26 - right * 10 + UP * 4, surface + UP * 24),
+			D * 0.3,
+			Enum.EasingStyle.Sine
+		)
+	end)
+	h.at(D * 0.75, function()
+		h.tween(CFrame.lookAt(surface + toPlayer * 22 + right * 6 + UP * 9, surface + UP * 2), D * 0.1)
+	end)
+	h.at(D * 0.88, function()
+		h.fovPunch(16)
+	end)
+	h.at(D * 0.9, function()
+		h.tween(CFrame.lookAt(playerPos + toPlayer * 9 + UP * 7, surface), D * 0.09, Enum.EasingStyle.Sine)
+	end)
+end
+
+-- Khai Hải Phá Thiên: góc thấp người chơi giơ cần, toàn cảnh biển rẽ đôi, ngước lên cột sáng xé mây, giáng xuống
+function SEQUENCES.Whirlpool_3(info, h)
+	local D = info.Duration
+	local playerPos, toPlayer, right = frame(info)
+	local surface = info.Surface
+	local toFish = -toPlayer
+	formOpening("Whirlpool", info, h, GOLD, playerPos, toPlayer, right)
+	h.at(0.05, function()
+		h.tween(CFrame.lookAt(playerPos + toFish * 3 + right * 2 - UP * 1.5, playerPos + UP * 4), 0.5)
+	end)
+	formScene("Whirlpool", info, h)
+	h.at(D * 0.18, function()
+		h.tween(
+			CFrame.lookAt(playerPos - toFish * 6 + UP * 16, surface + toFish * 6),
+			D * 0.24,
+			Enum.EasingStyle.Sine
+		)
+	end)
+	h.at(D * 0.44, function()
+		h.tween(
+			CFrame.lookAt(surface + toPlayer * 20 + right * 8 + UP * 3, surface + UP * 60),
+			D * 0.22,
+			Enum.EasingStyle.Sine
+		)
+	end)
+	h.at(D * 0.72, function()
+		h.set(CFrame.lookAt(playerPos + toFish * 3.5 + right * 1.5 + UP * 1.5, playerPos + UP * 3))
+	end)
+	h.at(D * 0.79, function()
+		h.set(CFrame.lookAt(playerPos - toFish * 7 + right * 4 + UP * 7, surface))
+		h.fovPunch(18)
+	end)
+	h.at(D * 0.9, function()
+		h.tween(CFrame.lookAt(playerPos - toFish * 9 + UP * 6, surface), D * 0.09, Enum.EasingStyle.Sine)
 	end)
 end
 
@@ -1572,7 +1796,11 @@ end
 
 -- kind: "FishIntro" hoặc Id kỹ năng. info: { Surface, Duration, Color, FishName, Level, RarityName, LeapHeight, Tier? }
 function CutsceneController:Play(kind, info)
-	local sequence = SEQUENCES[kind]
+	if SkillData.ById[kind] then
+		-- Kỹ năng: chọn kịch bản theo thức (info.Form từ server, thiếu thì đọc attribute SkillCast)
+		info.Form = SkillFX.formOf(kind, info.Form, player.Character)
+	end
+	local sequence = SEQUENCES[kind .. "_" .. tostring(info.Form or 1)] or SEQUENCES[kind]
 	if not sequence then
 		return false
 	end
@@ -1639,11 +1867,11 @@ function CutsceneController:Play(kind, info)
 			end
 		end,
 		shake = function(amount, decay)
-			rig.Shake = math.max(rig.Shake, amount)
+			rig.Shake = math.max(rig.Shake, math.min(amount * SkillFX.motion(), 1.4))
 			rig.ShakeDecay = decay or 3
 		end,
 		fovPunch = function(amount)
-			rig.Fov = 70 - (amount or 12)
+			rig.Fov = 70 - (amount or 12) * SkillFX.motion()
 		end,
 		every = function(fn)
 			table.insert(updaters, fn)
