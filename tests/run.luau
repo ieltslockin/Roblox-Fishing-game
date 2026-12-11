@@ -1720,6 +1720,9 @@ test("SettingsService: chỉ nhận khóa hợp lệ, kẹp giá trị", functio
 	check(data.Settings.SkipSkillCutscenes == true, "cờ cutscene được lưu")
 end)
 
+-- Kiếm tiền (Robux) & lưu dữ liệu: tests/monetize.luau
+require("./monetize")(test, check, Loader)
+
 print(string.format("Kết quả: %d đạt, %d lỗi", passed, failed))
 if failed > 0 then
 	error("Có kiểm thử thất bại")

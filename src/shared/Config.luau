@@ -307,6 +307,46 @@ Config.DeveloperProducts = {
 	{ ProductId = 0, Pearls = 50, Name = "Túi Ngọc Nhỏ", NameEn = "Small Pearl Pouch" },
 	{ ProductId = 0, Pearls = 300, Name = "Rương Ngọc", NameEn = "Pearl Chest" },
 	{ ProductId = 0, Pearls = 1000, Name = "Kho Báu Đại Dương", NameEn = "Ocean Treasure" },
+	{ ProductId = 0, Pearls = 2500, Name = "Rương Rồng Biển", NameEn = "Sea Dragon Hoard" },
+	{ ProductId = 0, Pearls = 6000, Name = "Kho Báu Thủy Cung", NameEn = "Sunken Palace Vault" },
+}
+
+-- Gói Khởi Đầu (Developer Product): mỗi người chơi chỉ mua được 1 lần (server giữ cờ StarterPackBought).
+-- Nếu lỡ mua lần 2 (ví dụ bấm ở 2 server cùng lúc) thì được bù DuplicatePearls ngọc thay cho gói.
+Config.StarterPack = {
+	ProductId = 0,
+	Name = "Gói Khởi Đầu",
+	NameEn = "Starter Pack",
+	Coins = 5000,
+	Pearls = 30,
+	Items = { Bait_2 = 30, GroundBait_2 = 10, Potion_Small = 5 },
+	DuplicatePearls = 30,
+}
+
+-- Game Pass (mua 1 lần dùng mãi). Id = 0 thì ẩn khỏi cửa hàng.
+-- VIP dùng Id ở Config.Premium.VipGamePassId (VIP vẫn tính là Premium: thêm buổi tập).
+-- Quyền lợi được cộng trong Formulas.derived (xem Formulas.passPerks) và hiện trong derived stats.
+Config.GamePasses = {
+	VIP = {
+		Name = "Thẻ VIP Ngư Dân",
+		NameEn = "VIP Angler Pass",
+		SellBonus = 0.10, -- +10% xu khi bán cá
+		NameColor = Color3.fromRGB(255, 200, 60), -- màu tên / nhãn [VIP] trong khung chat
+		Tag = "VIP",
+	},
+	BigBag = { Id = 0, Name = "Túi Cá Lớn", NameEn = "Big Fish Bag", BagMultiplier = 2 },
+	DoubleXP = { Id = 0, Name = "Kinh Nghiệm ×2", NameEn = "Double XP", XpMultiplier = 2 },
+	LuckyCharm = { Id = 0, Name = "Bùa May Mắn", NameEn = "Lucky Charm", LuckBonus = 15 },
+}
+Config.GamePassOrder = { "VIP", "BigBag", "DoubleXP", "LuckyCharm" }
+
+-- Lưu dữ liệu (DataService): khóa phiên chống nhân đồ khi đổi server, thử lại có backoff
+Config.Data = {
+	SessionLockMinutes = 10, -- khóa của server khác cũ hơn chừng này (server sập) thì được chiếm
+	LoadAttempts = 6, -- số lần thử tải (gồm cả chờ server cũ nhả khóa)
+	SaveAttempts = 4,
+	BackoffBase = 1.5, -- giây chờ lần thử thứ n = BackoffBase * 2^(n-1), tối đa BackoffMax
+	BackoffMax = 12,
 }
 
 -- Dịch chuyển nhanh (nút [+] trong bảng Nhân Vật, nút 📍 ở Bàn Chế Tạo)

@@ -81,8 +81,8 @@ return {
 
 	-- Robux
 	PearlInfo = {
-		vi = "Ngọc trai là tiền cứng (tăng sức mạnh mạnh): cần & móc cấp 8-10, giáp/bùa cao cấp, Tinh hoa (+5 chỉ số).\nNhận miễn phí qua nhiệm vụ, mỗi 5 cấp, hoặc khi câu được cá từ độ hiếm Truyền Thuyết trở lên.",
-		en = "Pearls are premium currency (a big power boost): tier 8-10 rods & hooks, high-end armor/charms, Essence (+5 stats).\nEarn them free from quests, every 5 levels, or by catching Legendary or rarer fish.",
+		vi = "Ngọc trai là tiền cứng (tăng sức mạnh mạnh): cần & móc cấp 8-10, giáp/bùa cao cấp, Tinh hoa (+5 chỉ số).\nChỉ có được khi nạp Robux trong tab Robux.",
+		en = "Pearls are premium currency (a big power boost): tier 8-10 rods & hooks, high-end armor/charms, Essence (+5 stats).\nThey can only be bought with Robux in the Robux tab.",
 	},
 	PearlPack = { vi = "+%d ngọc trai", en = "+%d pearls" },
 	BuyRobux = { vi = "Mua bằng Robux", en = "Buy with Robux" },
@@ -119,4 +119,13 @@ return {
 	DaysLeft = { vi = "%d ngày", en = "%dd" },
 	DaysPlus = { vi = "+%d ngày", en = "+%d days" },
 	Premium = { vi = "Premium", en = "Premium" },
+
+	-- Robux: Game Pass & Gói Khởi Đầu
+	Owned = { vi = "Đã có", en = "Owned" },
+	GamePasses = { vi = "Game Pass", en = "Game Passes" },
+	VipPerks = { vi = "+%d%% xu bán cá, tên VIP", en = "+%d%% fish coins, VIP name" },
+	BigBagPerk = { vi = "Giỏ %d ➜ %d", en = "Basket %d ➜ %d" },
+	DoubleXpPerk = { vi = "×%d kinh nghiệm", en = "×%d XP" },
+	LuckyCharmPerk = { vi = "+%d may mắn", en = "+%d luck" },
+	StarterPackOnce = { vi = "Chỉ 1 lần", en = "One time" },
 }

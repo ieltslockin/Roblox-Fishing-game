@@ -7,6 +7,7 @@ local GuiService = game:GetService("GuiService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local TextChatService = game:GetService("TextChatService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -50,6 +51,12 @@ local CARD_W, CARD_H = 170, 252
 local QUANTITIES = { 1, 5, 10 }
 local PEARL_COLOR = Color3.fromRGB(120, 80, 190)
 local ROBUX_COLOR = Color3.fromRGB(40, 160, 90)
+
+-- Sức chứa giỏ cá (Game Pass Túi Cá Lớn nhân đôi) — server tính trong derived stats
+local function bagCapacity()
+	local state = ctx.StateController.State
+	return state and state.Derived and state.Derived.FishBagCapacity or Config.FishBagCapacity
+end
 
 local function canAfford(data, currency, amount)
 	return (data[currency] or 0) >= amount
@@ -549,7 +556,7 @@ local function sellCards(data)
 	card({
 		Order = -10,
 		Tile = badgeTile("Fish"),
-		Name = Locale.T("Shop.BasketShort", #fishes, Config.FishBagCapacity),
+		Name = Locale.T("Shop.BasketShort", #fishes, bagCapacity()),
 		NameColor = Theme.Accent,
 		Stroke = Theme.Accent,
 		Chips = {
@@ -707,6 +714,34 @@ local function skillCards(data)
 	end
 end
 
+local function ownedButton()
+	return { Icon = "Check", Text = Locale.T("Shop.Owned"), Enabled = false }
+end
+
+-- Game Pass: biểu tượng + chip quyền lợi
+local PASS_LOOK = {
+	VIP = function(pass)
+		return "Trophy", { Icon = "Coin", Text = "+" .. math.floor(pass.SellBonus * 100 + 0.5) .. "%" }
+	end,
+	BigBag = function(pass)
+		return "Bag",
+			{
+				Icon = "Fish",
+				Text = Config.FishBagCapacity .. "➜" .. Config.FishBagCapacity * pass.BagMultiplier,
+			}
+	end,
+	DoubleXP = function(pass)
+		return "Up", { Icon = "Up", Text = "×" .. pass.XpMultiplier .. " XP" }
+	end,
+	LuckyCharm = function(pass)
+		return "LUK", { Icon = "LUK", Text = "+" .. pass.LuckBonus }
+	end,
+}
+
+local function passId(key)
+	return if key == "VIP" then Config.Premium.VipGamePassId else Config.GamePasses[key].Id or 0
+end
+
 local function robuxButton(onClick)
 	return { Icon = "Robux", Text = Locale.T("Shop.BuyShort"), Color = ROBUX_COLOR, OnClick = onClick }
 end
@@ -798,17 +833,51 @@ local function robuxCards()
 			end),
 		})
 	end
-	if Config.Premium.VipGamePassId ~= 0 then
+	-- Gói Khởi Đầu: mỗi người 1 lần
+	local starter = Config.StarterPack
+	if starter.ProductId ~= 0 then
+		local bought = data and data.StarterPackBought
 		card({
-			Order = 22,
-			Tile = badgeTile("Trophy"),
-			Name = Locale.F(Config.Premium, "VipName"),
+			Order = 10,
+			Tile = badgeTile("Gift", Theme.Accent),
+			Name = Locale.N(starter),
 			NameColor = Theme.Accent,
-			Chips = { { Icon = "Star", Text = "∞", Color = Theme.Accent } },
-			Button = robuxButton(function()
-				MarketplaceService:PromptGamePassPurchase(Players.LocalPlayer, Config.Premium.VipGamePassId)
-			end),
+			Stroke = if bought then nil else Theme.Accent,
+			Badge = if bought then "Check" else nil,
+			Chips = {
+				{ Icon = "Coin", Text = Util.formatNumber(starter.Coins) },
+				{ Icon = "Pearl", Text = "+" .. starter.Pearls, Color = Theme.Pearl },
+				{ Icon = "Clock", Text = Locale.T("Shop.StarterPackOnce") },
+			},
+			Button = if bought
+				then ownedButton()
+				else robuxButton(function()
+					MarketplaceService:PromptProductPurchase(Players.LocalPlayer, starter.ProductId)
+				end),
 		})
+	end
+
+	-- Game Pass (VIP, Túi Cá Lớn, Kinh Nghiệm ×2, Bùa May Mắn)
+	local owned = state and state.GamePasses or {}
+	for index, key in Config.GamePassOrder do
+		local id = passId(key)
+		if id ~= 0 then
+			local pass = Config.GamePasses[key]
+			local icon, perk = PASS_LOOK[key](pass)
+			card({
+				Order = 30 + index,
+				Tile = badgeTile(icon, Theme.Accent),
+				Name = Locale.N(pass),
+				NameColor = if key == "VIP" then pass.NameColor else Theme.Accent,
+				Badge = if owned[key] then "Check" else nil,
+				Chips = { { Icon = perk.Icon, Text = perk.Text, Color = Theme.Good } },
+				Button = if owned[key]
+					then ownedButton()
+					else robuxButton(function()
+						MarketplaceService:PromptGamePassPurchase(Players.LocalPlayer, id)
+					end),
+			})
+		end
 	end
 end
 
@@ -887,7 +956,28 @@ function ShopController:Init(context)
 	UIKit.padding(grid, 4, 6, 12, 8)
 end
 
+-- Nhãn [VIP] có màu trước tên trong khung chat (server đặt attribute "VIP" cho người có Game Pass)
+local function setupVipChatTag()
+	local color = Config.GamePasses.VIP.NameColor:ToHex()
+	TextChatService.OnIncomingMessage = function(message)
+		local source = message.TextSource
+		local speaker = source and Players:GetPlayerByUserId(source.UserId)
+		if not speaker or speaker:GetAttribute("VIP") ~= true then
+			return nil
+		end
+		local properties = Instance.new("TextChatMessageProperties")
+		properties.PrefixText = string.format(
+			'<font color="#%s">[%s]</font> %s',
+			color,
+			Config.GamePasses.VIP.Tag,
+			message.PrefixText
+		)
+		return properties
+	end
+end
+
 function ShopController:Start()
+	setupVipChatTag()
 	ctx.StateController.Changed:Connect(render)
 	Locale.Changed:Connect(render)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)

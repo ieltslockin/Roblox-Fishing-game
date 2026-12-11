@@ -65,8 +65,10 @@ end
 --   STR -> sát thương (ATK)          VIT -> máu (MaxHP)            END -> độ bền khi kéo cá (MaxStamina)
 --   INT -> mana & hồi mana           LUK -> độ hiếm cá, chất lượng đồ chế tạo
 --   CHA -> giá bán cá, nguyên liệu khi mổ cá
-function Formulas.derived(data, totals)
+-- perks (tùy chọn) = Formulas.passPerks(...) — quyền lợi Game Pass.
+function Formulas.derived(data, totals, perks)
 	totals = totals or Formulas.statTotals(data)
+	perks = perks or Formulas.passPerks(nil)
 	local d = Config.Derived
 	local rod = ItemData.ById[data.Equipped and data.Equipped.Rod or ""]
 	local hook = ItemData.ById[data.Equipped and data.Equipped.Hook or ""]
@@ -84,8 +86,12 @@ function Formulas.derived(data, totals)
 		MaxStamina = math.floor(d.StaminaBase + totals.END * d.StaminaPerEND),
 		MaxMana = math.floor(d.ManaBase + totals.INT * d.ManaPerINT),
 		ManaRegen = d.ManaRegenBase + totals.INT * d.ManaRegenPerINT,
-		Luck = totals.LUK,
-		SellMultiplier = 1 + d.SellBonusMax * totals.CHA / (totals.CHA + d.SellBonusScale),
+		Luck = totals.LUK + perks.LuckBonus,
+		SellMultiplier = (1 + d.SellBonusMax * totals.CHA / (totals.CHA + d.SellBonusScale))
+			* (1 + perks.SellBonus),
+		XpMultiplier = perks.XpMultiplier,
+		FishBagCapacity = perks.FishBagCapacity,
+		Vip = perks.Vip,
 		GutBonusChance = totals.CHA / (totals.CHA + d.GutBonusScale),
 		Defense = defense,
 		DamageReduction = defense / (defense + d.ArmorScale),
@@ -94,6 +100,19 @@ function Formulas.derived(data, totals)
 		TensionResist = (rod and rod.TensionResist or 0) + (hook and hook.TensionResist or 0),
 		RodTier = rod and rod.Tier or 1,
 		HookTier = hook and hook.Tier or 1,
+	}
+end
+
+-- Quyền lợi Game Pass. owned = { [key trong Config.GamePasses] = true } (nil = không có gì).
+function Formulas.passPerks(owned)
+	owned = owned or {}
+	local passes = Config.GamePasses
+	return {
+		Vip = owned.VIP == true,
+		SellBonus = if owned.VIP then passes.VIP.SellBonus else 0,
+		FishBagCapacity = Config.FishBagCapacity * (if owned.BigBag then passes.BigBag.BagMultiplier else 1),
+		XpMultiplier = if owned.DoubleXP then passes.DoubleXP.XpMultiplier else 1,
+		LuckBonus = if owned.LuckyCharm then passes.LuckyCharm.LuckBonus else 0,
 	}
 end
 

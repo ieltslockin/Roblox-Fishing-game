@@ -287,7 +287,7 @@ local function castProblem(player, data, root, zone, waterY)
 	if data.BrokenRods[rodId] then
 		return "Server.RodBroken"
 	end
-	if #data.FishBag >= Config.FishBagCapacity then
+	if #data.FishBag >= services.PlayerService:GetBagCapacity(player) then
 		return "Server.FishBagFull"
 	end
 	if not zone then
