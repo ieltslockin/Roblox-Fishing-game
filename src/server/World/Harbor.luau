@@ -38,16 +38,44 @@ Harbor.ZoneColors = {
 }
 
 -- ===== Cầu tàu =====
-local function deckSegment(parent, x0, x1, halfZ, shade)
-	local length = x1 - x0
+-- Tông gỗ ván (sáng / sẫm xen kẽ như cầu tàu trong phim)
+local PLANK_TONES = {
+	Color3.fromRGB(160, 116, 74),
+	Color3.fromRGB(148, 104, 64),
+	Color3.fromRGB(170, 126, 82),
+	Color3.fromRGB(138, 98, 62),
+	Color3.fromRGB(155, 112, 70),
+}
+
+-- Lớp sàn liền bên dưới (va chạm + raycast ổn định), mặt trên thấp hơn mặt ván 0.1 -> khe ván tối
+local function deckBase(parent, centerX, lengthX, centerZ, widthZ)
 	Kit.part({
 		Name = "Deck",
-		Size = Vector3.new(length, 1, halfZ * 2),
-		CFrame = CFrame.new((x0 + x1) / 2, Harbor.DeckTop - 0.5, 0),
-		Color = Kit.vary(C.Wood, 0.05):Lerp(C.WoodDark, shade or 0),
-		Material = Enum.Material.WoodPlanks,
+		Size = Vector3.new(lengthX, 1, widthZ),
+		CFrame = CFrame.new(centerX, Harbor.DeckTop - 0.6, centerZ),
+		Color = Color3.fromRGB(58, 42, 30),
+		Material = Enum.Material.Wood,
 		Parent = parent,
 	})
+end
+
+-- Ván lát ngang từng tấm: khe nhỏ, lệch góc nhẹ, màu gỗ thay đổi
+local function planks(parent, x0, x1, centerZ, widthZ)
+	local pitch = 0.95
+	local count = math.floor((x1 - x0) / pitch)
+	local step = (x1 - x0) / count
+	for i = 0, count - 1 do
+		local x = x0 + step * (i + 0.5)
+		Kit.part({
+			Name = "Plank",
+			Size = Vector3.new(step - 0.1, 0.3, widthZ - 0.1),
+			CFrame = CFrame.new(x, Harbor.DeckTop - 0.15 - rng:NextNumber() * 0.03, centerZ)
+				* CFrame.Angles(0, rad((rng:NextNumber() - 0.5) * 1.2), 0),
+			Color = Kit.vary(PLANK_TONES[rng:NextInteger(1, #PLANK_TONES)], 0.04),
+			Material = Enum.Material.Wood,
+			Parent = parent,
+		})
+	end
 end
 
 local function pile(parent, x, z, top)
@@ -101,17 +129,32 @@ local function umbrella(parent, position, colors)
 		Parent = parent,
 	})
 	local top = (CFrame.new(position) * tilt * CFrame.new(0, 7.4, 0)).Position
-	-- Tán ô dạng vòm bậc: màu chính + chóp trắng
-	for i = 0, 2 do
-		Kit.disc({
-			Name = "Canopy",
-			Size = Vector3.new(7.2 - i * 2.5, 0.35, 7.2 - i * 2.5),
-			CFrame = CFrame.new(top + Vector3.new(0, i * 0.35, 0)) * tilt,
-			Color = if i == 2 then colors[2] or colors[1] else colors[1],
-			Material = Enum.Material.Fabric,
-			Parent = parent,
-		})
-	end
+	-- Tán ô hình vòm: bán cầu dẹt (mặt dưới ẩn bởi đĩa viền) + diềm viền + chóp
+	Kit.decor({
+		Name = "Canopy",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.new(7.4, 2.6, 7.4),
+		CFrame = CFrame.new(top) * tilt,
+		Color = colors[1],
+		Material = Enum.Material.Fabric,
+		Parent = parent,
+	})
+	Kit.disc({
+		Name = "CanopyRim",
+		Size = Vector3.new(7.5, 0.18, 7.5),
+		CFrame = CFrame.new(top) * tilt,
+		Color = colors[2] or colors[1],
+		Material = Enum.Material.Fabric,
+		Parent = parent,
+	})
+	Kit.decor({
+		Name = "CanopyTip",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.one * 0.5,
+		CFrame = CFrame.new(top) * tilt * CFrame.new(0, 1.35, 0),
+		Color = colors[2] or colors[1],
+		Parent = parent,
+	})
 end
 
 local function bucket(parent, position, color)
@@ -158,14 +201,19 @@ end
 local function buildPier(parent)
 	local pier = Kit.model("Pier", parent)
 	local half = Harbor.PierHalfWidth
-	-- Sàn chính (đoạn 20 stud, màu xen kẽ)
-	local x = Harbor.PierStart
-	local index = 0
-	while x < Harbor.PierEnd - 0.01 do
-		local x1 = math.min(Harbor.PierEnd, x + 20)
-		deckSegment(pier, x, x1, half, if index % 2 == 0 then 0 else 0.12)
-		index += 1
-		x = x1
+	-- Sàn chính: lớp đế liền + ván lát ngang
+	deckBase(pier, (Harbor.PierStart + Harbor.PierEnd) / 2, Harbor.PierEnd - Harbor.PierStart, 0, half * 2)
+	planks(pier, Harbor.PierStart, Harbor.PierEnd, 0, half * 2)
+	-- Dầm dọc hai bên mép sàn
+	for _, side in { -1, 1 } do
+		Kit.decor({
+			Name = "Stringer",
+			Size = Vector3.new(Harbor.PierEnd - 10, 0.7, 0.5),
+			CFrame = CFrame.new((10 + Harbor.PierEnd) / 2, Harbor.DeckTop - 0.85, side * (half - 0.1)),
+			Color = Color3.fromRGB(70, 52, 38),
+			Material = Enum.Material.Wood,
+			Parent = pier,
+		})
 	end
 	-- Gờ thấp hai bên (chừa chỗ ở các sàn rộng)
 	local function kerb(x0, x1, z)
@@ -217,14 +265,14 @@ local function buildPier(parent)
 		for _, side in { -1, 1 } do
 			local z0 = half
 			local z1 = platform.HalfZ
-			Kit.part({
-				Name = "Deck",
-				Size = Vector3.new(platform.HalfX * 2, 1, z1 - z0),
-				CFrame = CFrame.new(platform.X, Harbor.DeckTop - 0.5, side * (z0 + z1) / 2),
-				Color = Kit.vary(C.Wood, 0.06),
-				Material = Enum.Material.WoodPlanks,
-				Parent = deck,
-			})
+			deckBase(deck, platform.X, platform.HalfX * 2, side * (z0 + z1) / 2, z1 - z0)
+			planks(
+				deck,
+				platform.X - platform.HalfX,
+				platform.X + platform.HalfX,
+				side * (z0 + z1) / 2,
+				z1 - z0
+			)
 			Kit.part({
 				Name = "Kerb",
 				Size = Vector3.new(platform.HalfX * 2, 0.3, 0.45),
@@ -841,31 +889,84 @@ local function populate(parent)
 		{ Color3.fromRGB(240, 190, 50), Color3.fromRGB(200, 30, 30) }
 	)
 
-	-- Quần chúng cần thủ dọc cầu tàu
+	-- Quần chúng cần thủ: kín hai mép cầu tàu và mép ngoài các sàn rộng (như cảnh cầu tàu trong phim)
 	local extras = { "Npc1", "Npc2", "Npc3", "Npc4", "Npc5", "Npc6" }
-	local spots = { 22, 58, 96, 112, 160, 176, 222, 238, 282, 300, 318 }
-	for index, x in spots do
-		local side = if index % 2 == 0 then -1 else 1
-		local lookName = extras[(index - 1) % #extras + 1]
-		local look = Characters.LOOKS[lookName]
-		local sits = lookName ~= "Npc5"
+	local umbrellaColors = {
+		Color3.fromRGB(40, 110, 200),
+		Color3.fromRGB(230, 70, 60),
+		Color3.fromRGB(250, 200, 50),
+		Color3.fromRGB(60, 170, 110),
+		Color3.fromRGB(240, 120, 170),
+	}
+	local reserved = { { 8, 16 }, { 34, 47 }, { 119, 135 }, { 245, 255 } }
+	local function free(x)
+		for _, range in reserved do
+			if x > range[1] and x < range[2] then
+				return false
+			end
+		end
+		for _, platform in Harbor.Platforms do
+			if math.abs(x - platform.X) < platform.HalfX + 1 then
+				return false
+			end
+		end
+		return true
+	end
+	local spots = {}
+	for x = 18, 326, 8.5 do
+		if free(x) and rng:NextNumber() < 0.7 then
+			local side = if rng:NextNumber() < 0.5 then -1 else 1
+			table.insert(spots, { CFrame = facingOut(x, side), X = x, Side = side, Edge = half })
+		end
+	end
+	for _, platform in Harbor.Platforms do
+		for x = platform.X - platform.HalfX + 3, platform.X + platform.HalfX - 3, 6.5 do
+			for _, side in { -1, 1 } do
+				local nearLong = platform.Name == "AbyssDeck" and side > 0 and x > Harbor.PierEnd - 16
+				if not nearLong and rng:NextNumber() < 0.55 then
+					local position = Vector3.new(x, deck, side * (platform.HalfZ - 1.6))
+					table.insert(spots, {
+						CFrame = CFrame.lookAt(position, position + Vector3.new(0, 0, side)),
+						X = x,
+						Side = side,
+						Edge = platform.HalfZ,
+					})
+				end
+			end
+		end
+	end
+	for index, spot in spots do
+		local lookName = extras[rng:NextInteger(1, #extras)]
+		local look = Characters.variant(Characters.LOOKS[lookName], rng)
+		local sits = lookName ~= "Npc5" or rng:NextNumber() < 0.5
 		Characters.build(npcs, {
 			Name = "Angler_" .. index,
 			DisplayName = "",
 			ShowName = false,
 			Look = look,
-			Pose = if sits then "SitFish" else "Stand",
-			StoolColor = Kit.pick({ C.StoolRed, C.StoolRed, C.StoolBlue }),
-			CFrame = facingOut(x, side),
-			LineTo = if sits then lineTo(x, side, 12 + rng:NextNumber() * 6) else nil,
+			Pose = if sits then "SitFish" else "StandFish",
+			StoolColor = Kit.pick({ C.StoolRed, C.StoolRed, C.StoolRed, C.StoolBlue }),
+			CFrame = spot.CFrame,
+			LineTo = Vector3.new(
+				spot.X + rng:NextNumber() * 3 - 1.5,
+				Harbor.WaterY,
+				spot.Side * (spot.Edge + 9 + rng:NextNumber() * 8)
+			),
 		})
-		if index % 3 == 0 then
-			umbrella(npcs, Vector3.new(x + 2.2, deck, side * (half - 3)), {
-				Kit.pick({
-					Color3.fromRGB(40, 110, 200),
-					Color3.fromRGB(230, 70, 60),
-					Color3.fromRGB(250, 200, 50),
-				}),
+		-- Xô mồi / thùng đá bên cạnh, ô che cho một số người
+		local beside = Vector3.new(spot.X + 1.9, deck, spot.Side * (spot.Edge - 2.2))
+		if rng:NextNumber() < 0.5 then
+			bucket(
+				npcs,
+				beside,
+				Kit.pick({ C.StoolBlue, Color3.fromRGB(240, 200, 40), Color3.fromRGB(60, 160, 90) })
+			)
+		elseif rng:NextNumber() < 0.5 then
+			cooler(npcs, beside, rng:NextNumber() * 2)
+		end
+		if index % 3 ~= 0 then
+			umbrella(npcs, Vector3.new(spot.X - 2, deck, spot.Side * (spot.Edge - 3.2)), {
+				Kit.pick(umbrellaColors),
 				Color3.fromRGB(245, 245, 240),
 			})
 		end
@@ -887,7 +988,13 @@ function Harbor.build(map, tags)
 	local gates = Kit.folder("ZoneGates", map)
 	local function gateText(zoneId)
 		local zone = ZoneData[zoneId]
-		return string.format("%s  •  Cấp %d+", string.upper(zone.Name), zone.RequiredLevel)
+		-- Song ngữ: tên Việt + tên Anh, cấp yêu cầu
+		return string.format(
+			"%s  •  %s\nCẤP / LV %d+",
+			string.upper(zone.Name),
+			string.upper(zone.NameEn or zone.Name),
+			zone.RequiredLevel
+		)
 	end
 	Harbor.buildGate(
 		gates,
@@ -964,6 +1071,23 @@ function Harbor.build(map, tags)
 		"TÀU CÁ 07"
 	)
 
+	-- Điểm dịch chuyển tới chỗ câu của từng vùng (mép ngoài sàn câu rộng, quay ra biển)
+	local points = Kit.folder("TeleportPoints", harbor)
+	for _, entry in { { "Harbor", 75 }, { "OpenSea", 195 }, { "Abyss", 345 } } do
+		local platform = nil
+		for _, p in Harbor.Platforms do
+			if math.abs(p.X - entry[2]) < p.HalfX then
+				platform = p
+			end
+		end
+		local z = (platform and platform.HalfZ or Harbor.PierHalfWidth) - 3
+		Kit.teleportPoint(
+			points,
+			"Fishing_" .. entry[1],
+			Vector3.new(entry[2], Harbor.DeckTop, z),
+			Vector3.new(entry[2], 0, z + 10)
+		)
+	end
 	lighthouse(harbor, Vector3.new(300, -1, -150))
 	shipwreck(harbor, Vector3.new(430, -3, 110))
 	seaRocks()

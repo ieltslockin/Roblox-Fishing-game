@@ -227,6 +227,21 @@ function Kit.pick(list)
 	return list[Kit.rng:NextInteger(1, #list)]
 end
 
+-- Điểm đến của dịch chuyển nhanh (TeleportService): Part vô hình tag "TeleportPoint", attribute Destination.
+-- Nhân vật đứng tại vị trí Part (mặt đất), quay mặt theo LookVector.
+function Kit.teleportPoint(parent, destination, position, lookAt)
+	local point = Kit.decor({
+		Name = "TeleportPoint_" .. destination,
+		Size = Vector3.new(2, 0.2, 2),
+		CFrame = CFrame.lookAt(position, Vector3.new(lookAt.X, position.Y, lookAt.Z)),
+		Transparency = 1,
+		Parent = parent,
+	})
+	point:SetAttribute("Destination", destination)
+	game:GetService("CollectionService"):AddTag(point, "TeleportPoint")
+	return point
+end
+
 -- Đếm số BasePart trong một cây Instance (dùng để kiểm hiệu năng)
 function Kit.countParts(root)
 	local count = 0

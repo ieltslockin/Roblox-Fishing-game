@@ -19,6 +19,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Locale = require(Shared.Locale)
 local Rarities = require(Shared.Rarities)
 local SkillData = require(Shared.SkillData)
 
@@ -46,6 +47,33 @@ local WHITE = Color3.new(1, 1, 1)
 local GOLD = Color3.fromRGB(255, 205, 80)
 local rad = math.rad
 local ORDINALS = { "NHẤT", "HAI", "BA", "TƯ", "NĂM", "SÁU", "BẢY", "TÁM", "CHÍN", "MƯỜI" }
+local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }
+
+-- Chữ riêng của cutscene (song ngữ theo Locale.Current; tên cá / kỹ năng / độ hiếm lấy từ dữ liệu)
+local TEXT = {
+	vi = {
+		Move = "THỨC THỨ %s",
+		FishAppears = "⚠ CÁ %s XUẤT HIỆN",
+		WorldBoss = "⚠ PHÁT HIỆN BOSS THẾ GIỚI",
+		LevelRarity = "Cấp độ: %d  •  Độ hiếm: %s",
+		CannotMeasure = "CẢNH BÁO: KHÔNG THỂ ĐO LƯỜNG THỰC LỰC",
+		Scale = "HỆ THỐNG ĐO TRỌNG LƯỢNG",
+		RarityLevel = "Độ hiếm: %s  •  Lv.%d",
+	},
+	en = {
+		Move = "TECHNIQUE %s",
+		FishAppears = "⚠ A %s FISH APPEARS",
+		WorldBoss = "⚠ WORLD BOSS DETECTED",
+		LevelRarity = "Level: %d  •  Rarity: %s",
+		CannotMeasure = "WARNING: POWER CANNOT BE MEASURED",
+		Scale = "WEIGHT MEASUREMENT SYSTEM",
+		RarityLevel = "Rarity: %s  •  Lv.%d",
+	},
+}
+local function T(key, ...)
+	local pack = TEXT[Locale.Current] or TEXT.vi
+	return string.format(pack[key] or TEXT.vi[key], ...)
+end
 
 local function folder()
 	if not fxFolder or not fxFolder.Parent then
@@ -506,7 +534,11 @@ local function rarityTier(info)
 		return info.Tier
 	end
 	for _, rarity in Rarities do
-		if rarity.Name == info.RarityName then
+		if
+			rarity.Name == info.RarityName
+			or rarity.NameEn == info.RarityName
+			or rarity.Color == info.Color
+		then
 			return rarity.Tier
 		end
 	end
@@ -766,7 +798,7 @@ function SEQUENCES.FishIntro(info, h)
 		speedLines(true, color)
 		local subtitle = string.format("%s  •  Lv.%d", info.FishName or "?", info.Level or 1)
 		moveCard(
-			"⚠ CÁ " .. string.upper(info.RarityName or "") .. " XUẤT HIỆN",
+			T("FishAppears", string.upper(info.RarityName or "")),
 			string.upper(info.FishName or ""),
 			color
 		)
@@ -781,20 +813,16 @@ function SEQUENCES.FishIntro(info, h)
 		if tier >= 10 then
 			skyCrack(h, surface - toPlayer * 60 + UP * 20, toPlayer, 120)
 			systemWindow({
-				"⚠ WORLD BOSS DETECTED",
+				T("WorldBoss"),
 				string.upper(info.FishName or "???"),
-				string.format(
-					"Cấp độ: %d  •  Độ hiếm: %s",
-					info.Level or 0,
-					info.RarityName or ""
-				),
-				"CẢNH BÁO: KHÔNG THỂ ĐO LƯỜNG THỰC LỰC",
+				T("LevelRarity", info.Level or 0, info.RarityName or ""),
+				T("CannotMeasure"),
 			}, true)
 		elseif tier >= 8 then
 			systemWindow({
-				"HỆ THỐNG ĐO TRỌNG LƯỢNG",
+				T("Scale"),
 				string.upper(info.FishName or "???"),
-				string.format("Độ hiếm: %s  •  Lv.%d", info.RarityName or "", info.Level or 0),
+				T("RarityLevel", info.RarityName or "", info.Level or 0),
 			}, false)
 		end
 		if tier >= 9 then
@@ -842,7 +870,9 @@ end
 local function skillCard(id)
 	local skill = SkillData.ById[id]
 	local order = skill and skill.Order or 1
-	return "THỨC THỨ " .. (ORDINALS[order] or tostring(order)), string.upper(skill and skill.Name or id)
+	local ordinal = if Locale.Current == "en" then ROMAN[order] else ORDINALS[order]
+	local name = if skill then Locale.N(skill) else id
+	return T("Move", ordinal or tostring(order)), string.upper(name or id)
 end
 
 function SEQUENCES.ShockNet(info, h)

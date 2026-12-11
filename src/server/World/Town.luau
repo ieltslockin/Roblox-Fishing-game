@@ -95,7 +95,7 @@ local FACADES = {
 }
 
 -- Nhà ống: front = CFrame mặt đất giữa mặt tiền, LookVector hướng ra phố
-local function tubeHouse(parent, front, width, floors, signIndex)
+local function tubeHouse(parent, front, width, floors, signIndex, simple)
 	local model = Kit.model("TubeHouse", parent)
 	local depth = 16
 	local storey = 7
@@ -112,36 +112,93 @@ local function tubeHouse(parent, front, width, floors, signIndex)
 		Material = Enum.Material.Concrete,
 		Parent = model,
 	})
-	-- Tầng trệt: cửa cuốn kéo lên một nửa, lòng nhà tối
-	decor({
-		Name = "ShopInside",
-		Size = Vector3.new(width - 1.6, 5.2, 0.3),
-		CFrame = at(0, 2.6, 0.2),
-		Color = Color3.fromRGB(40, 34, 30),
-		Parent = model,
-	})
-	decor({
-		Name = "Shutter",
-		Size = Vector3.new(width - 1.6, 2.2, 0.25),
-		CFrame = at(0, 4.1, -0.05),
-		Color = Color3.fromRGB(150, 155, 160),
-		Material = Enum.Material.CorrodedMetal,
-		Parent = model,
-	})
-	local inner = decor({
-		Name = "ShopLight",
-		Size = Vector3.new(width - 2.4, 0.3, 0.3),
-		CFrame = at(0, 2.8, 0.1),
-		Color = Color3.fromRGB(255, 240, 200),
-		Parent = model,
-	})
-	Kit.nightLight(inner, nil, Color3.fromRGB(255, 240, 200))
-	local sign = SHOP_SIGNS[(signIndex - 1) % #SHOP_SIGNS + 1]
-	Kit.sign(model, at(0, 6.1, -0.3), Vector3.new(width - 0.6, 1.5, 0.3), sign[1], sign[3], sign[2], false)
+	-- Nhà hàng sau (simple): chỉ thân nhà, cửa sổ tầng trên và mái — đỡ tốn Part
+	if not simple then
+		-- Tầng trệt: cửa cuốn kéo lên một nửa, lòng nhà tối
+		decor({
+			Name = "ShopInside",
+			Size = Vector3.new(width - 1.6, 5.2, 0.3),
+			CFrame = at(0, 2.6, 0.2),
+			Color = Color3.fromRGB(40, 34, 30),
+			Parent = model,
+		})
+		decor({
+			Name = "Shutter",
+			Size = Vector3.new(width - 1.6, 2.2, 0.25),
+			CFrame = at(0, 4.1, -0.05),
+			Color = Color3.fromRGB(150, 155, 160),
+			Material = Enum.Material.CorrodedMetal,
+			Parent = model,
+		})
+		local inner = decor({
+			Name = "ShopLight",
+			Size = Vector3.new(width - 2.4, 0.3, 0.3),
+			CFrame = at(0, 2.8, 0.1),
+			Color = Color3.fromRGB(255, 240, 200),
+			Parent = model,
+		})
+		Kit.nightLight(inner, nil, Color3.fromRGB(255, 240, 200))
+		local sign = SHOP_SIGNS[(signIndex - 1) % #SHOP_SIGNS + 1]
+		Kit.sign(
+			model,
+			at(0, 6.1, -0.3),
+			Vector3.new(width - 0.6, 1.5, 0.3),
+			sign[1],
+			sign[3],
+			sign[2],
+			false
+		)
+		-- Mái hiên bạt sọc che trước cửa hàng
+		local stripeA = Kit.pick({
+			Color3.fromRGB(210, 50, 45),
+			Color3.fromRGB(40, 120, 200),
+			Color3.fromRGB(40, 150, 90),
+			Color3.fromRGB(240, 170, 40),
+		})
+		local stripes = 5
+		for i = 0, stripes - 1 do
+			decor({
+				Name = "Awning",
+				Size = Vector3.new((width - 0.4) / stripes, 0.15, 3),
+				CFrame = at(-width / 2 + 0.2 + (width - 0.4) / stripes * (i + 0.5), 5.15, -1.35)
+					* CFrame.Angles(rad(18), 0, 0),
+				Color = if i % 2 == 0 then stripeA else Color3.fromRGB(245, 242, 235),
+				Material = Enum.Material.Fabric,
+				Parent = model,
+			})
+		end
+		-- Biển dọc (đặc trưng phố Việt) ở một số nhà
+		if rng:NextNumber() < 0.5 then
+			local vertical = Kit.sign(
+				model,
+				at(width / 2 - 0.4, 9.5, -1) * CFrame.Angles(0, rad(90), 0),
+				Vector3.new(1.4, 5, 0.25),
+				(string.gsub(sign[1], " ", "\n")),
+				sign[3],
+				sign[2],
+				true
+			)
+			Kit.nightLight(vertical, nil, sign[2]:Lerp(Color3.new(1, 1, 1), 0.2))
+		end
+	end
 	-- Các tầng trên: cửa sổ + ban công + chậu cây + cục nóng điều hòa
 	for floor = 1, floors - 1 do
 		local y = floor * storey
 		window(model, at(0, y + 3.4, -0.08), Vector3.new(width * 0.5, 3.2, 0.2))
+		if simple then
+			continue
+		end
+		-- Cửa chớp xanh hai bên cửa sổ
+		for _, sx in { -1, 1 } do
+			decor({
+				Name = "Shutter",
+				Size = Vector3.new(width * 0.13, 3.3, 0.15),
+				CFrame = at(sx * (width * 0.25 + width * 0.08), y + 3.4, -0.12),
+				Color = Color3.fromRGB(70, 140, 110),
+				Material = Enum.Material.WoodPlanks,
+				Parent = model,
+			})
+		end
 		decor({
 			Name = "Balcony",
 			Size = Vector3.new(width - 0.4, 0.35, 1.8),
@@ -246,12 +303,26 @@ local function palm(parent, position, height)
 		local angle = i / 7 * math.pi * 2
 		decor({
 			Name = "Frond",
-			Size = Vector3.new(1.8, 0.25, 7.5),
+			Size = Vector3.new(1.7, 0.22, 4),
 			CFrame = CFrame.new(top.Position)
 				* CFrame.Angles(0, angle, 0)
-				* CFrame.new(0, -0.6, -3.2)
-				* CFrame.Angles(rad(-22), 0, 0),
+				* CFrame.Angles(rad(12), 0, 0)
+				* CFrame.new(0, 0, -2),
 			Color = Kit.vary(Color3.fromRGB(70, 165, 75), 0.08),
+			Material = Enum.Material.Grass,
+			Parent = parent,
+		})
+		-- Nửa ngoài của tàu lá rủ xuống
+		decor({
+			Name = "FrondTip",
+			Size = Vector3.new(1.4, 0.2, 4),
+			CFrame = CFrame.new(top.Position)
+				* CFrame.Angles(0, angle, 0)
+				* CFrame.Angles(rad(12), 0, 0)
+				* CFrame.new(0, 0, -3.9)
+				* CFrame.Angles(rad(-38), 0, 0)
+				* CFrame.new(0, 0, -1.9),
+			Color = Kit.vary(Color3.fromRGB(60, 150, 70), 0.08),
 			Material = Enum.Material.Grass,
 			Parent = parent,
 		})
@@ -2192,18 +2263,36 @@ local function buildSkyline(town)
 			Material = Enum.Material.Concrete,
 			Parent = sky,
 		})
-		for band = 1, math.floor(height / 9) - 1 do
-			if band % 2 == 0 or height < 70 then
-				decor({
-					Name = "WindowBand",
-					Size = Vector3.new(0.3, 2.6, width - 4),
-					CFrame = base * CFrame.new(10.05, band * 9, 0),
-					Color = Color3.fromRGB(70, 100, 130),
-					Material = Enum.Material.Glass,
-					Reflectance = 0.25,
-					Parent = sky,
-				})
-			end
+		-- Mặt kính: một tấm kính lớn + lưới khung bê tông (ngang mỗi tầng, dọc chia ô) cho ra lưới cửa sổ
+		decor({
+			Name = "Glazing",
+			Size = Vector3.new(0.3, height - 6, width - 4),
+			CFrame = base * CFrame.new(10.05, height / 2, 0),
+			Color = Color3.fromRGB(80, 110, 140),
+			Material = Enum.Material.Glass,
+			Reflectance = 0.3,
+			Parent = sky,
+		})
+		for band = 1, math.floor((height - 6) / 4.5) do
+			decor({
+				Name = "FloorBand",
+				Size = Vector3.new(0.5, 1.1, width - 3.6),
+				CFrame = base * CFrame.new(10.1, 3 + band * 4.5, 0),
+				Color = color,
+				Material = Enum.Material.Concrete,
+				Parent = sky,
+			})
+		end
+		local columns = math.max(3, math.floor((width - 4) / 3.2))
+		for c = 1, columns - 1 do
+			decor({
+				Name = "Mullion",
+				Size = Vector3.new(0.5, height - 6, 0.7),
+				CFrame = base * CFrame.new(10.1, height / 2, -(width - 4) / 2 + (width - 4) / columns * c),
+				Color = color,
+				Material = Enum.Material.Concrete,
+				Parent = sky,
+			})
 		end
 		if rng:NextNumber() < 0.5 then
 			decor({
@@ -2296,6 +2385,27 @@ function Town.build(map, worldTags)
 			end
 			x -= width + 1
 		end
+	end
+	-- Dãy nhà phía sau (cao hơn, nhô lên sau dãy mặt phố) cho phố dày đặc như phim
+	for _, side in { -1, 1 } do
+		local x = -134
+		while x > -230 do
+			local width = 9 + rng:NextInteger(0, 3)
+			local position = Vector3.new(x - width / 2, 0, side * 27.4)
+			tubeHouse(
+				houses,
+				CFrame.lookAt(position, position - Vector3.new(0, 0, side)),
+				width,
+				rng:NextInteger(3, 5),
+				0,
+				true
+			)
+			x -= width + 0.6
+		end
+	end
+	-- Cây bóng mát dọc vỉa hè phía nam
+	for _, x in { -86, -142, -168, -196, -222 } do
+		roundTree(houses, Vector3.new(x, 0.25, -8.2), 0.6, false)
 	end
 	-- Quán cà phê góc quảng trường + nhà ven đường chợ
 	tubeHouse(houses, CFrame.lookAt(Vector3.new(-75, 0, 16.5), Vector3.new(-75, 0, 0)), 14, 3, 1)
@@ -2528,6 +2638,17 @@ function Town.build(map, worldTags)
 		Pose = "Stand",
 		CFrame = CFrame.lookAt(Vector3.new(-36, 0.2, 22), Vector3.new(-20, 0.2, 20)),
 	})
+
+	-- Điểm dịch chuyển nhanh (đứng trước mặt từng nơi, quay vào trong)
+	local points = Kit.folder("TeleportPoints", town)
+	Kit.teleportPoint(points, "Training_Gym", Vector3.new(-66, 0.5, 69), Vector3.new(-66, 0, 80))
+	Kit.teleportPoint(points, "Training_Dojo", Vector3.new(-100, 0.5, 70), Vector3.new(-100, 0, 82))
+	Kit.teleportPoint(points, "Training_Meditation", Vector3.new(-142, 0.6, 72), Vector3.new(-142, 0, 80))
+	Kit.teleportPoint(points, "Outhouse", Vector3.new(-95, 0, -63.5), Vector3.new(-95, 0, -82))
+	Kit.teleportPoint(points, "Wheat", Vector3.new(-131, 0, -82), Vector3.new(-160, 0, -82))
+	Kit.teleportPoint(points, "Shop", Vector3.new(-100, 0.25, -9), Vector3.new(-100, 0, -20))
+	Kit.teleportPoint(points, "Quest", Vector3.new(-100, 0.25, 13.6), Vector3.new(-100, 0, 20))
+	Kit.teleportPoint(points, "Craft", Vector3.new(-60, 0.4, -18.5), Vector3.new(-60, 0, -30))
 
 	buildSkyline(town)
 	return town

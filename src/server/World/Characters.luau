@@ -192,6 +192,40 @@ LOOKS.Npc6 = {
 	Props = { "RodCheap" },
 }
 
+-- Biến thể ngẫu nhiên của một tạo hình (đổi màu áo, quần, dép) để đám đông không giống hệt nhau
+local SHIRTS = {
+	Color3.fromRGB(200, 60, 55),
+	Color3.fromRGB(60, 110, 190),
+	Color3.fromRGB(240, 240, 232),
+	Color3.fromRGB(80, 150, 95),
+	Color3.fromRGB(235, 185, 60),
+	Color3.fromRGB(40, 40, 46),
+	Color3.fromRGB(150, 90, 170),
+	Color3.fromRGB(230, 130, 70),
+	Color3.fromRGB(120, 170, 200),
+}
+local PANTS = {
+	Color3.fromRGB(40, 70, 140),
+	Color3.fromRGB(50, 50, 56),
+	Color3.fromRGB(110, 90, 65),
+	Color3.fromRGB(70, 80, 70),
+	Color3.fromRGB(30, 40, 70),
+}
+local SKINS = { "#f2c9a0", "#e0ac7e", "#c68642", "#d9a066", "#f1c27d", "#8d5524", "#ffdbac" }
+
+function Characters.variant(look, rng)
+	local copy = table.clone(look)
+	copy.Shirt = table.clone(look.Shirt)
+	copy.Pants = table.clone(look.Pants)
+	copy.Shirt.Color = SHIRTS[rng:NextInteger(1, #SHIRTS)]
+	copy.Pants.Color = PANTS[rng:NextInteger(1, #PANTS)]
+	copy.Skin = Color3.fromHex(SKINS[rng:NextInteger(1, #SKINS)])
+	if copy.Shirt.Emblem and rng:NextNumber() < 0.5 then
+		copy.Shirt.Emblem = nil
+	end
+	return copy
+end
+
 -- ===== Mặt kiểu meme (nét mực đậm) =====
 local function gui(class, parent, props)
 	local instance = Instance.new(class)
@@ -573,8 +607,29 @@ local function buildHair(model, headCF, hair)
 			Parent = model,
 		})
 		block("Fringe", Vector3.new(HEAD.X + 0.1, 0.3, 0.5), Vector3.new(0, top + 0.12, -HEAD.Z / 2 + 0.1))
+		block(
+			"SwoopSide",
+			Vector3.new(HEAD.X + 0.14, 0.35, 0.9),
+			Vector3.new(0, top + 0.3, 0.45),
+			CFrame.Angles(rad(12), 0, 0)
+		)
 	elseif style == "Short" then
 		block("Fringe", Vector3.new(HEAD.X + 0.1, 0.25, 0.35), Vector3.new(0, top - 0.05, -HEAD.Z / 2 + 0.05))
+		-- Vài lọn tóc nhô lên cho tóc có khối
+		for i, offset in
+			{
+				Vector3.new(-0.45, top + 0.42, -0.35),
+				Vector3.new(0.3, top + 0.45, -0.1),
+				Vector3.new(-0.1, top + 0.4, 0.4),
+			}
+		do
+			block(
+				"Tuft",
+				Vector3.new(0.75 - i * 0.08, 0.25, 0.7),
+				offset,
+				CFrame.Angles(rad(-8 + i * 6), rad(i * 25), rad(4 - i * 3))
+			)
+		end
 	elseif style == "Bun" then
 		Kit.decor({
 			Name = "Bun",
@@ -1156,6 +1211,16 @@ function Characters.build(parent, spec)
 		torso.Size = Vector3.new(2.05, 2, 1.05)
 	end
 	decorateTorso(model, torso, look)
+	-- Cạp quần: tách bạch áo và quần cho dáng người rõ hơn
+	if look.Pants.Style ~= "Robe" then
+		Kit.decor({
+			Name = "Waistband",
+			Size = Vector3.new(2.04, 0.28, 1.04),
+			CFrame = torsoCF * CFrame.new(0, -0.86, 0),
+			Color = look.Pants.Color:Lerp(Color3.new(0, 0, 0), 0.25),
+			Parent = model,
+		})
+	end
 
 	local headCF = torsoCF
 		* CFrame.new(0, 1, 0)

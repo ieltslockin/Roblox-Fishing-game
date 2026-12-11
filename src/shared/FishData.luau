@@ -316,26 +316,26 @@ local list = {
 -- stylua: ignore start
 local EXTRA = {
 	-- Tier 1
-	{ Id = "AshBand", Name = "Cá Sọc Tro", Tier = 1, BasePrice = 7, MinWeight = 0.1, MaxWeight = 0.35, Color = Color3.fromRGB(130, 135, 125), Length = 2.8 },
+	{ Id = "AshBand", Name = "Cá Sọc Tro", NameEn = "Ash-Banded Fish", Tier = 1, BasePrice = 7, MinWeight = 0.1, MaxWeight = 0.35, Color = Color3.fromRGB(130, 135, 125), Length = 2.8 },
 	-- Tier 2
-	{ Id = "MudWhisker", Name = "Cá Râu Bùn", Tier = 2, BasePrice = 10, MinWeight = 0.4, MaxWeight = 2.5, Color = Color3.fromRGB(48, 46, 52), Length = 4 },
+	{ Id = "MudWhisker", Name = "Cá Râu Bùn", NameEn = "Mud Whiskerfish", Tier = 2, BasePrice = 10, MinWeight = 0.4, MaxWeight = 2.5, Color = Color3.fromRGB(48, 46, 52), Length = 4 },
 	-- Tier 3
-	{ Id = "FangKoi", Name = "Cá Chép Nanh Gấm", Tier = 3, BasePrice = 12, MinWeight = 1, MaxWeight = 6, Color = Color3.fromRGB(245, 240, 232), Length = 4.5 },
+	{ Id = "FangKoi", Name = "Cá Chép Nanh Gấm", NameEn = "Fanged Brocade Koi", Tier = 3, BasePrice = 12, MinWeight = 1, MaxWeight = 6, Color = Color3.fromRGB(245, 240, 232), Length = 4.5 },
 	-- Tier 4
-	{ Id = "VeilGold", Name = "Cá Vàng Đuôi Lụa", Tier = 4, BasePrice = 13, MinWeight = 2, MaxWeight = 12, Color = Color3.fromRGB(255, 150, 40), Length = 5 },
+	{ Id = "VeilGold", Name = "Cá Vàng Đuôi Lụa", NameEn = "Silk-Veil Goldfish", Tier = 4, BasePrice = 13, MinWeight = 2, MaxWeight = 12, Color = Color3.fromRGB(255, 150, 40), Length = 5 },
 	-- Tier 5
-	{ Id = "ThornShark", Name = "Cá Mập Gai Lam", Tier = 5, BasePrice = 15, MinWeight = 60, MaxWeight = 220, Color = Color3.fromRGB(90, 120, 140), Length = 9.5 },
+	{ Id = "ThornShark", Name = "Cá Mập Gai Lam", NameEn = "Blue Thorn Shark", Tier = 5, BasePrice = 15, MinWeight = 60, MaxWeight = 220, Color = Color3.fromRGB(90, 120, 140), Length = 9.5 },
 	-- Tier 6
-	{ Id = "EmberCarp", Name = "Cá Chép Hỏa Vân", Tier = 6, BasePrice = 16, MinWeight = 200, MaxWeight = 700, Color = Color3.fromRGB(230, 70, 30), Length = 12 },
-	{ Id = "InkLantern", Name = "Cá Đèn Lồng Mực", Tier = 6, BasePrice = 15, MinWeight = 250, MaxWeight = 900, Color = Color3.fromRGB(30, 32, 40), Length = 12 },
+	{ Id = "EmberCarp", Name = "Cá Chép Hỏa Vân", NameEn = "Ember Cloud Carp", Tier = 6, BasePrice = 16, MinWeight = 200, MaxWeight = 700, Color = Color3.fromRGB(230, 70, 30), Length = 12 },
+	{ Id = "InkLantern", Name = "Cá Đèn Lồng Mực", NameEn = "Ink Lanternfish", Tier = 6, BasePrice = 15, MinWeight = 250, MaxWeight = 900, Color = Color3.fromRGB(30, 32, 40), Length = 12 },
 	-- Tier 7
-	{ Id = "CrimsonBlade", Name = "Kiếm Ngư Huyết Nguyệt", Tier = 7, BasePrice = 17, MinWeight = 300, MaxWeight = 1200, Color = Color3.fromRGB(190, 30, 40), Length = 13 },
+	{ Id = "CrimsonBlade", Name = "Kiếm Ngư Huyết Nguyệt", NameEn = "Blood Moon Blade", Tier = 7, BasePrice = 17, MinWeight = 300, MaxWeight = 1200, Color = Color3.fromRGB(190, 30, 40), Length = 13 },
 	-- Tier 8
-	{ Id = "BoneBeak", Name = "Giáp Ngư Mỏ Xương", Tier = 8, BasePrice = 18, MinWeight = 1500, MaxWeight = 6000, Color = Color3.fromRGB(110, 105, 90), Length = 15 },
+	{ Id = "BoneBeak", Name = "Giáp Ngư Mỏ Xương", NameEn = "Bone-Beak Armorfish", Tier = 8, BasePrice = 18, MinWeight = 1500, MaxWeight = 6000, Color = Color3.fromRGB(110, 105, 90), Length = 15 },
 	-- Tier 9
-	{ Id = "StoneMaw", Name = "Thạch Quỷ Ngư", Tier = 9, BasePrice = 19, MinWeight = 2000, MaxWeight = 9000, Color = Color3.fromRGB(85, 85, 92), Length = 16 },
+	{ Id = "StoneMaw", Name = "Thạch Quỷ Ngư", NameEn = "Stone Demon Fish", Tier = 9, BasePrice = 19, MinWeight = 2000, MaxWeight = 9000, Color = Color3.fromRGB(85, 85, 92), Length = 16 },
 	-- Tier 10
-	{ Id = "SilverPrimal", Name = "Ngân Giáp Hồng Hoang Ngư", Tier = 10, BasePrice = 20, MinWeight = 5000, MaxWeight = 20000, Color = Color3.fromRGB(195, 200, 212), Length = 21 },
+	{ Id = "SilverPrimal", Name = "Ngân Giáp Hồng Hoang Ngư", NameEn = "Primeval Silver Armorfish", Tier = 10, BasePrice = 20, MinWeight = 5000, MaxWeight = 20000, Color = Color3.fromRGB(195, 200, 212), Length = 21 },
 }
 -- stylua: ignore end
 

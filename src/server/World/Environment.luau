@@ -17,7 +17,8 @@ Environment.Config = {
 	DayNight = true,
 	MinutesPerDay = 20, -- một ngày trong game kéo dài bao nhiêu phút thật
 	NightSpeed = 2, -- ban đêm trôi nhanh gấp mấy lần
-	StartTime = 15.8, -- bắt đầu vào buổi chiều vàng
+	GoldenSpeed = 0.45, -- giờ vàng (15h30 - 18h30, tông màu chủ đạo của phim) trôi chậm lại
+	StartTime = 16.6, -- bắt đầu vào buổi chiều vàng
 }
 
 -- Âm thanh môi trường: để trống = tắt. Upload âm thanh (hoặc chọn trong Toolbox) rồi dán id vào đây.
@@ -160,10 +161,10 @@ function Environment.apply()
 
 	local atmosphere, newAtmosphere = findOrCreate(Lighting, "Atmosphere")
 	if newAtmosphere then
-		atmosphere.Density = 0.32
-		atmosphere.Offset = 0.15
-		atmosphere.Glare = 0.4
-		atmosphere.Haze = 1.8
+		atmosphere.Density = 0.34
+		atmosphere.Offset = 0.12
+		atmosphere.Glare = 0.6
+		atmosphere.Haze = 2
 	end
 	fx.Atmosphere = atmosphere
 
@@ -177,21 +178,29 @@ function Environment.apply()
 
 	local bloom, newBloom = findOrCreate(Lighting, "BloomEffect", "Bloom")
 	if newBloom then
-		bloom.Intensity = 0.55
-		bloom.Size = 30
-		bloom.Threshold = 1.4
+		bloom.Intensity = 0.7
+		bloom.Size = 32
+		bloom.Threshold = 1.15
+	end
+	-- Độ sâu trường ảnh nhẹ: xa mờ dần như ống kính phim
+	local depth, newDepth = findOrCreate(Lighting, "DepthOfFieldEffect", "DepthOfField")
+	if newDepth then
+		depth.FarIntensity = 0.12
+		depth.FocusDistance = 40
+		depth.InFocusRadius = 70
+		depth.NearIntensity = 0
 	end
 	fx.Bloom = bloom
 	local rays, newRays = findOrCreate(Lighting, "SunRaysEffect", "SunRays")
 	if newRays then
-		rays.Intensity = 0.1
-		rays.Spread = 0.65
+		rays.Intensity = 0.14
+		rays.Spread = 0.75
 	end
 	local grade, newGrade = findOrCreate(Lighting, "ColorCorrectionEffect", "Grade")
 	if newGrade then
-		grade.Brightness = 0.02
-		grade.Contrast = 0.12
-		grade.Saturation = 0.14
+		grade.Brightness = 0.03
+		grade.Contrast = 0.16
+		grade.Saturation = 0.18
 	end
 	fx.Grade = grade
 
@@ -320,7 +329,10 @@ function Environment.start()
 	local clock = Lighting.ClockTime
 	RunService.Heartbeat:Connect(function(dt)
 		if config.DayNight then
-			local speed = if Environment.isNight(clock) then config.NightSpeed else 1
+			local speed = if Environment.isNight(clock)
+				then config.NightSpeed
+				elseif clock > 15.5 and clock < 18.6 then config.GoldenSpeed
+				else 1
 			clock = (clock + dt * hoursPerSecond * speed) % 24
 		else
 			clock = Lighting.ClockTime
