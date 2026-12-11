@@ -377,6 +377,40 @@ scenario(
 	end
 )
 
+scenario(
+	"tập luyện trước khi nhận N05 (Buổi Tập Đầu Tiên) không phải chờ sang ngày",
+	function()
+		local server = newServer()
+		local bot = Bot.new(server)
+		local QuestData = bot.Shared.QuestData
+		local Formulas = bot.Shared.Formulas
+		server:run(function()
+			bot:fire("TutorialSkip")
+			bot.FastForward = true
+			-- tập luôn buổi miễn phí hôm nay trước khi tới N05
+			bot:train("Gym", "STR", "VIT")
+			local day = Formulas.dayIndex(server.Os.time())
+			while bot:data().Quests.ChainIndex < QuestData.ById.N05.Index do
+				playQuest(server, bot)
+			end
+			bot:acceptQuest()
+			check(bot:data().Quests.Active.Id == "N05", "phải đang ở N05")
+			check(Formulas.dayIndex(server.Os.time()) == day, "kịch bản phải còn cùng ngày")
+			bot:go("Training_Dojo")
+			bot:fire("StartTraining", "Dojo", "END", "CHA")
+			server:waitFor(function()
+				return QuestData.isComplete(bot:data().Quests)
+			end, 1000)
+			check(
+				QuestData.isComplete(bot:data().Quests),
+				"N05 kẹt tới 0h hôm sau vì đã tập buổi miễn phí trước khi nhận nhiệm vụ"
+			)
+			bot:turnIn()
+		end, 6 * 3600)
+		return server, bot
+	end
+)
+
 scenario("hết mồi câu / mồi nền giữa chừng", function()
 	local server = newServer()
 	local bot = Bot.new(server)
@@ -1442,6 +1476,223 @@ scenario("vào lại game ngay khi vừa rời (chưa lưu xong)", function()
 	end, 3600)
 	return server, bot
 end)
+
+scenario("quà đăng nhập mỗi ngày một lần; lệnh thử chỉ cho chủ game", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	server:run(function()
+		local coins = bot:data().Coins
+		bot:fire("ClaimDaily")
+		bot:wait(0.3)
+		local afterFirst = bot:data().Coins
+		local inventory = FakeServer.deepCopy(bot:data().Inventory)
+		for _ = 1, 5 do
+			bot:fire("ClaimDaily", 0 / 0, {})
+			bot:wait(0.5)
+		end
+		check(bot:data().Coins == afterFirst, "nhận quà ngày 2 lần trong 1 ngày")
+		for itemId, count in bot:data().Inventory do
+			check(inventory[itemId] == count, "nhận vật phẩm quà 2 lần: " .. itemId)
+		end
+		server.TimeBase += 86400
+		bot:fire("ClaimDaily")
+		bot:wait(0.3)
+		check(bot:data().Coins >= afterFirst, "ngày mới phải nhận tiếp được")
+		local _ = coins
+		-- lệnh thử (DevService) từ người chơi thường: không có tác dụng
+		local snapshot = FakeServer.deepCopy(bot:data())
+		for _, command in { "Coins", "Level", "Items", "Pearls", "Reset", "Tutorial" } do
+			bot:fire("DevCommand", command)
+			bot:wait(0.3)
+		end
+		check(
+			bot:data().Coins == snapshot.Coins and bot:data().Level == snapshot.Level,
+			"người chơi thường dùng được lệnh thử"
+		)
+		check(bot:data().Pearls == snapshot.Pearls, "lệnh thử cộng ngọc")
+		-- cài đặt: giá trị lạ không làm hỏng dữ liệu
+		for _, args in
+			{
+				{ "Volume", 0 / 0 },
+				{ "Volume", 1e9 },
+				{ "ReduceEffects", "x" },
+				{ {}, 1 },
+				{ "KhôngCó", true },
+			}
+		do
+			bot:fire("SetSetting", table.unpack(args))
+			bot:wait(0.4)
+		end
+		checkReleased(server, bot, "quà đăng nhập")
+	end, 600)
+	return server, bot
+end)
+
+-- Bot nghịch ngẫu nhiên: thao tác hợp lệ lẫn sai xen kẽ, cả rời game / chết, rồi kiểm mọi thứ được giải phóng
+local function monkey(seedValue, steps)
+	return function()
+		local server = newServer({ Seed = seedValue })
+		local bot = Bot.new(server)
+		local ItemData = bot.Shared.ItemData
+		local seed = seedValue
+		local function rand(n)
+			seed = (seed * 48271) % 2147483647
+			return seed % n + 1
+		end
+		local function pick(list)
+			return list[rand(#list)]
+		end
+		local items = {}
+		for id in ItemData.ById do
+			table.insert(items, id)
+		end
+		table.sort(items)
+		local recipes = {}
+		for id in bot.Shared.CraftData.ById do
+			table.insert(recipes, id)
+		end
+		table.sort(recipes)
+		local places = {
+			"Shop",
+			"Quest",
+			"Craft",
+			"Outhouse",
+			"Wheat",
+			"Fishing_Harbor",
+			"Fishing_OpenSea",
+			"Training_Gym",
+			"Training_Dojo",
+		}
+		local stats = { "STR", "VIT", "END", "INT", "LUK", "CHA" }
+		local skills = {}
+		for _, skill in bot.Shared.SkillData.List do
+			table.insert(skills, skill.Id)
+		end
+		local actions = {
+			function()
+				bot:go(pick(places))
+			end,
+			function()
+				bot:fire("AutoFish", nil, pick(items), pick(items))
+			end,
+			function()
+				bot:fire("AutoFish")
+			end,
+			function()
+				bot:fire("Cast")
+			end,
+			function()
+				bot:fire("CancelFishing")
+			end,
+			function()
+				bot:fire("AttachBait", pick(items))
+			end,
+			function()
+				bot:fire("ThrowGroundBait", pick(items))
+			end,
+			function()
+				bot:fire("Buy", pick(items), rand(5))
+			end,
+			function()
+				bot:fire("SellFish", "ALL")
+			end,
+			function()
+				local bag = bot:data() and bot:data().FishBag
+				bot:fire("SellFish", bag and bag[1] and bag[1].Uid or "x")
+			end,
+			function()
+				bot:fire("SellItem", pick(items), "ALL")
+			end,
+			function()
+				bot:fire("GutFish", pick({ "ALL", 1, 2, 3 }))
+			end,
+			function()
+				bot:fire("Craft", pick(recipes), rand(3))
+			end,
+			function()
+				bot:fire("EquipItem", pick(items))
+			end,
+			function()
+				bot:fire("AllocateStat", pick(stats), rand(3))
+			end,
+			function()
+				bot:fire("UpgradeSkill", pick(skills))
+			end,
+			function()
+				bot:fire("StartTraining", pick({ "Gym", "Dojo", "Meditation" }), pick(stats), pick(stats))
+			end,
+			function()
+				bot:fire("CancelTraining")
+			end,
+			function()
+				bot:fire("AcceptQuest", pick({ nil, 1, 2, 3, 4 }))
+			end,
+			function()
+				bot:fire("TurnInQuest")
+			end,
+			function()
+				bot:fire(
+					"Teleport",
+					pick({ "Shop", "Quest", "Craft", "Fishing", "Training", "Outhouse", "Wheat" }),
+					pick({ nil, 1, 3, "STR" })
+				)
+			end,
+			function()
+				bot:fire("UsePotion")
+			end,
+			function()
+				bot:fire("UseSkill", pick(skills))
+			end,
+			function()
+				bot:fire("Dodge", pick({ -1, 0, 1 }))
+			end,
+			function()
+				bot:fire("FleeFight")
+			end,
+			function()
+				bot:fire(pick({ "TutorialStart", "TutorialSkip", "ClaimDaily", "RequestState" }))
+			end,
+			function()
+				local interaction = pick({ "Outhouse", "Wheat", "Quest", "Shop", "Craft", "Training" })
+				server:trigger(bot.Player, interaction)
+			end,
+			function()
+				-- rời game rồi vào lại
+				if rand(6) == 1 then
+					server:removePlayer(bot.Player)
+					bot:rejoin()
+				end
+			end,
+			function()
+				local humanoid = bot:humanoid()
+				if humanoid and rand(8) == 1 then
+					humanoid.Health = 0
+				end
+			end,
+			function()
+				bot:wait(rand(20))
+			end,
+		}
+		server:run(function()
+			bot.FastForward = true
+			bot:earnCoins(20000)
+			for _ = 1, steps do
+				if bot:data() then
+					pick(actions)()
+				end
+				bot:wait(rand(30) / 10)
+			end
+			bot:wait(200) -- mọi việc đang dở phải tự kết thúc
+			bot:ensureAlive()
+			checkReleased(server, bot, "bot nghịch seed " .. seedValue)
+		end, 6 * 3600)
+		return server, bot
+	end
+end
+
+for _, seedValue in { 11, 2024, 99991 } do
+	scenario("bot nghịch ngẫu nhiên seed " .. seedValue, monkey(seedValue, 1500))
+end
 
 scenario("hai người chơi câu cùng vùng, một người rời đi", function()
 	local server = newServer()
