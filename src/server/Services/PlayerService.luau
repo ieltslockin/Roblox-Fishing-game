@@ -64,9 +64,15 @@ function PlayerService:GetDerived(player)
 		return nil
 	end
 	local totals = Formulas.statTotals(data)
-	local derived = Formulas.derived(data, totals)
+	local derived = Formulas.derived(data, totals, services.MonetizationService:GetPerks(player))
 	derivedCache[player] = { Derived = derived, Totals = totals }
 	return derived, totals
+end
+
+-- Sức chứa giỏ cá (Game Pass Túi Cá Lớn nhân đôi)
+function PlayerService:GetBagCapacity(player)
+	local derived = self:GetDerived(player)
+	return derived and derived.FishBagCapacity or Config.FishBagCapacity
 end
 
 -- Bộ dịch theo ngôn ngữ người chơi đã chọn: local L = PlayerService:Lang(player); L.t("Server.Key", ...), L.name(item)
@@ -127,7 +133,7 @@ local function buildPayload(player)
 	local derived, totals = PlayerService:GetDerived(player)
 	local publicData = {}
 	for key, value in data do
-		if key ~= "Receipts" then
+		if key ~= "Receipts" and key ~= "SessionLock" then
 			publicData[key] = value
 		end
 	end
@@ -138,6 +144,7 @@ local function buildPayload(player)
 		Totals = totals,
 		XPToNext = Formulas.xpToNext(data.Level),
 		Premium = premium,
+		GamePasses = services.MonetizationService:GetOwnedPasses(player), -- [key] = true
 		ServerTime = os.time(),
 		-- (tùy chọn) 10 lựa chọn truy nã khi đã mở truy nã và không làm dở nhiệm vụ nào
 		BountyOptions = if QuestData.bountyUnlocked(data.Quests) and not data.Quests.Active
@@ -249,7 +256,8 @@ function PlayerService:AddXP(player, amount)
 	if data.Level >= Config.MaxLevel then
 		return
 	end
-	data.XP += math.floor(amount)
+	local derived = self:GetDerived(player)
+	data.XP += math.floor(amount * (derived and derived.XpMultiplier or 1)) -- Game Pass Kinh Nghiệm ×2
 	local leveled = false
 	while data.Level < Config.MaxLevel and data.XP >= Formulas.xpToNext(data.Level) do
 		data.XP -= Formulas.xpToNext(data.Level)

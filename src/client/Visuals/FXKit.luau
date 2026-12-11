@@ -271,7 +271,12 @@ local cameraConnection = nil
 local MAX_SHAKE = 0.8
 local MAX_SHAKE_TIME = 0.8
 
+-- Giảm chuyển động: cài đặt "Giảm hiệu ứng" trong game (attribute ReduceEffects trên LocalPlayer,
+-- SettingsController đặt) hoặc tùy chọn hệ thống GuiService.ReducedMotionEnabled
 function FXKit.reducedMotion()
+	if Players.LocalPlayer and Players.LocalPlayer:GetAttribute("ReduceEffects") == true then
+		return true
+	end
 	local ok, value = pcall(function()
 		return GuiService.ReducedMotionEnabled
 	end)

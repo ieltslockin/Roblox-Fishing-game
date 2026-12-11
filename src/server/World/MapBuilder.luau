@@ -26,6 +26,7 @@ local Kit = require(script.Parent.Kit)
 local Harbor = require(script.Parent.Harbor)
 local Town = require(script.Parent.Town)
 local Environment = require(script.Parent.Environment)
+local Leaderboards = require(script.Parent.Leaderboards)
 
 local MapBuilder = {}
 
@@ -119,6 +120,7 @@ function MapBuilder.build(worldTags)
 	Harbor.build(map, worldTags)
 	Town.build(map, worldTags)
 	buildSpawn(map)
+	Leaderboards.build(map) -- bảng xếp hạng gỗ ở quảng trường
 
 	map.Parent = workspace
 	Environment.apply()

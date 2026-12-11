@@ -857,6 +857,26 @@ local function buildFishingTray(root)
 	el.GroundBaitTimerFrame = timer
 end
 
+-- Nút nhỏ dưới thẻ người chơi: ⚙ Cài đặt, 🎁 Quà điểm danh (chấm đỏ khi chưa nhận)
+local function buildCornerButtons(root)
+	local function corner(id, iconName, x, onClick)
+		local button = UIKit.iconButton(iconName, {
+			Name = id .. "Button",
+			Position = UDim2.fromOffset(x, 134),
+			Size = UDim2.fromOffset(44, 44),
+			Parent = root,
+		}, onClick)
+		UIKit.dot(button)
+		el.Buttons[id] = button
+	end
+	corner("Settings", "Settings", 96, function()
+		ctx.SettingsController:Toggle()
+	end)
+	corner("Daily", "Gift", 146, function()
+		ctx.DailyController:Open()
+	end)
+end
+
 function HudController:Init(context)
 	ctx = context
 	local root = ctx.Gui
@@ -865,6 +885,7 @@ function HudController:Init(context)
 	buildPlayerCard(root)
 	buildTopRight(root)
 	buildSideMenu(root)
+	buildCornerButtons(root)
 	buildFishingTray(root)
 
 	-- Trạng thái, chữ lớn, thông báo

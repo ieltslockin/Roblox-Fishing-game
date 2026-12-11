@@ -42,77 +42,6 @@ function Loader.shared(name)
 		script = makeScript(name),
 		require = function(target)
 			if type(target) == "table" and target.__module then
-				-- Nạp một module phía server (src/server/Services/<name>.luau) hoặc Net với `game` giả.
-				--   fakes.Services = { ReplicatedStorage = ..., Players = ..., ... } trả về cho game:GetService
-				--   fakes.Shared   = { Net = netGiả, ... } thay thế module shared khi require (mặc định dùng Loader.shared)
-				--   fakes.Globals  = biến toàn cục thêm (task, warn, ...)
-				function Loader.load(path, fakes)
-					fakes = fakes or {}
-					local sharedOverrides = fakes.Shared or {}
-					local function resolveShared(module)
-						local override = sharedOverrides[module]
-						if override ~= nil then
-							return override
-						end
-						return Loader.shared(module)
-					end
-					local services = fakes.Services or {}
-					local fakeGame = {
-						GetService = function(_, serviceName)
-							local service = services[serviceName]
-							if service then
-								return service
-							end
-							if serviceName == "ReplicatedStorage" then
-								return {
-									WaitForChild = function(_, child)
-										assert(child == "Shared", "ReplicatedStorage giả chỉ có Shared")
-										return pathProxy("")
-									end,
-								}
-							end
-							return setmetatable({}, {
-								__index = function(_, key)
-									error(
-										string.format(
-											"dịch vụ giả %s chưa có %s",
-											serviceName,
-											tostring(key)
-										),
-										2
-									)
-								end,
-							})
-						end,
-					}
-					local name = string.match(path, "([^/]+)%.luau$")
-					local env = {
-						game = fakeGame,
-						script = if string.find(path, "^" .. SHARED)
-							then makeScript(string.sub(path, #SHARED + 1, -6))
-							else {
-								Name = name,
-								Parent = {},
-							},
-						require = function(target)
-							if type(target) == "table" and target.__module then
-								return resolveShared(target.__module)
-							end
-							error("Loader: không hỗ trợ require " .. tostring(target))
-						end,
-					}
-					for key, value in fakeEnvGlobals do
-						env[key] = value
-					end
-					for key, value in fakes.Globals or {} do
-						env[key] = value
-					end
-					local source = fs.readFile(path)
-					local bytecode = luau.compile(source, { debugName = path })
-					local chunk = luau.load(bytecode, { debugName = path, environment = env })
-					return chunk()
-				end
-
 				return Loader.shared(target.__module)
 			end
 			error("Loader: không hỗ trợ require " .. tostring(target))
@@ -132,6 +61,7 @@ end
 --   fakes.Services = { ReplicatedStorage = ..., Players = ..., ... } trả về cho game:GetService
 --   fakes.Shared   = { Net = netGiả, ... } thay thế module shared khi require (mặc định dùng Loader.shared)
 --   fakes.Globals  = biến toàn cục thêm (task, warn, ...)
+--   fakes.Game     = trường thêm cho `game` giả (JobId, BindToClose, ...)
 function Loader.load(path, fakes)
 	fakes = fakes or {}
 	local sharedOverrides = fakes.Shared or {}
@@ -164,6 +94,9 @@ function Loader.load(path, fakes)
 			})
 		end,
 	}
+	for key, value in fakes.Game or {} do -- fakes.Game = trường thêm cho `game` (JobId, BindToClose, ...)
+		fakeGame[key] = value
+	end
 	local name = string.match(path, "([^/]+)%.luau$")
 	local env = {
 		game = fakeGame,

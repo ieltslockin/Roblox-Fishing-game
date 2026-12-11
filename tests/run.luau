@@ -36,6 +36,7 @@ local MODULES = {
 	"Locale",
 	"Guard",
 	"RateLimit",
+	"RetentionData",
 }
 for _, name in MODULES do
 	test("nạp module " .. name, function()
@@ -1472,6 +1473,255 @@ test("QuestService: AcceptQuest có / không có bậc truy nã, chặn bậc sa
 	accept(player, 2)
 	check(data.Quests.Active == nil, "chưa mở truy nã thì không nhận truy nã")
 end)
+
+-- ===== Giữ chân người chơi: quà đăng nhập, huy hiệu, bảng thử, bảng xếp hạng =====
+local Formulas = Loader.shared("Formulas")
+local RetentionData = Loader.shared("RetentionData")
+
+test(
+	"quà đăng nhập: 7 ngày, chỉ xu và vật phẩm, KHÔNG có ngọc trai, ngày 7 thưởng lớn",
+	function()
+		local rewards = Config.Daily.Rewards
+		check(#rewards == 7 and RetentionData.CycleLength == 7, "chuỗi phải đúng 7 ngày")
+		local function value(reward)
+			local total = reward.Coins or 0
+			for itemId, count in reward.Items or {} do
+				check(ItemData.ById[itemId] ~= nil, "vật phẩm lạ: " .. itemId)
+				check(count > 0, "số lượng phải dương")
+				check(
+					not string.find(string.lower(itemId), "pearl", 1, true),
+					"quà không được cho ngọc trai"
+				)
+				total += count * (ItemData.ById[itemId].Price or 10)
+			end
+			return total
+		end
+		for day, reward in rewards do
+			check(reward.Pearls == nil, "ngày " .. day .. " có Pearls")
+			for key in reward do
+				check(key == "Coins" or key == "Items", "ngày " .. day .. ": khóa lạ " .. key)
+			end
+			check((reward.Coins or 0) > 0 or reward.Items ~= nil, "ngày " .. day .. " trống")
+			if day < 7 then
+				check(value(rewards[7]) > value(reward), "ngày 7 phải lớn hơn ngày " .. day)
+			end
+		end
+	end
+)
+
+test("quà đăng nhập: nối chuỗi, lỡ ngày về ngày 1, xong ngày 7 sang vòng mới", function()
+	local daily = RetentionData.template().Daily
+	local day = 20000
+	local status = RetentionData.dailyStatus(daily, day)
+	check(status.Claimable and status.Day == 1, "lần đầu: ngày 1")
+	local reward, claimedDay = RetentionData.claim(daily, day)
+	check(reward == Config.Daily.Rewards[1] and claimedDay == 1, "nhận quà ngày 1")
+	check(RetentionData.claim(daily, day) == nil, "trong ngày không nhận lần hai")
+	check(not RetentionData.dailyStatus(daily, day).Claimable, "đã nhận thì không Claimable")
+	for expected = 2, 7 do
+		day += 1
+		local _, got = RetentionData.claim(daily, day)
+		check(
+			got == expected,
+			"ngày liên tiếp phải là " .. expected .. " nhưng được " .. tostring(got)
+		)
+	end
+	day += 1
+	local _, wrapped = RetentionData.claim(daily, day)
+	check(wrapped == 1, "xong ngày 7 sang vòng mới ở ngày 1")
+	day += 1
+	RetentionData.claim(daily, day) -- ngày 2
+	day += 2 -- lỡ một ngày
+	local missed = RetentionData.dailyStatus(daily, day)
+	check(missed.Claimable and missed.Day == 1, "lỡ một ngày thì quay về ngày 1")
+	check(
+		not RetentionData.dailyStatus({ Last = day + 5, Streak = 3 }, day).Claimable,
+		"đồng hồ lùi không nhận lại"
+	)
+	check(
+		RetentionData.dailyStatus({ Last = "x", Streak = 0 / 0 }, day).Day == 1,
+		"dữ liệu hỏng -> ngày 1"
+	)
+end)
+
+test(
+	"quà đăng nhập: ngày tính theo Formulas.dayIndex (đổi ngày lúc 0h giờ Việt Nam)",
+	function()
+		local daily = RetentionData.template().Daily
+		local noon = 1700000000
+		local sameDay = Formulas.dayIndex(noon) == Formulas.dayIndex(noon + 60)
+		local midnight = noon + Formulas.secondsUntilReset(noon)
+		check(Formulas.dayIndex(midnight) == Formulas.dayIndex(noon) + 1, "qua 0h là ngày mới")
+		check(sameDay, "cùng ngày")
+		RetentionData.claim(daily, Formulas.dayIndex(noon))
+		check(RetentionData.dailyStatusAt(daily, midnight).Day == 2, "ngay sau 0h tới ngày 2")
+		check(
+			not RetentionData.dailyStatusAt(daily, midnight - 1).Claimable,
+			"trước 0h vẫn là hôm nay"
+		)
+	end
+)
+
+test("cài đặt: kẹp âm lượng, chỉ nhận đúng kiểu, bỏ khóa lạ", function()
+	check(RetentionData.cleanSetting("MusicVolume", 5) == 1, "kẹp trên")
+	check(RetentionData.cleanSetting("SfxVolume", -3) == 0, "kẹp dưới")
+	check(RetentionData.cleanSetting("MusicVolume", 0 / 0) == nil, "NaN")
+	check(RetentionData.cleanSetting("MusicVolume", "x") == nil, "sai kiểu")
+	check(RetentionData.cleanSetting("ReduceEffects", true) == true, "cờ bool")
+	check(RetentionData.cleanSetting("ReduceEffects", 1) == nil, "cờ phải là bool")
+	check(RetentionData.cleanSetting("Hack", 1) == nil, "khóa lạ")
+	local settings = RetentionData.ensureSettings({ Language = "vi", MusicVolume = "hỏng" })
+	check(
+		settings.MusicVolume == Config.SettingsDefaults.MusicVolume and settings.SfxVolume == 1,
+		"bổ sung mặc định"
+	)
+end)
+
+test("huy hiệu: mọi ID mặc định là 0 và có tên song ngữ", function()
+	for key, id in Config.Badges do
+		check(id == 0, "ID huy hiệu " .. key .. " phải để 0 trong mã nguồn")
+		check(Locale.has("Retention.Badge" .. key), "thiếu tên huy hiệu " .. key)
+	end
+	check(
+		Config.Badges.FirstCatch and Config.Badges.WinTier5 and Config.Badges.WinTier8,
+		"đủ huy hiệu cá"
+	)
+	check(Config.Badges.WinTier10 and Config.Badges.Level25 and Config.Badges.Level50, "đủ huy hiệu")
+	check(Config.Badges.Level100 and Config.Badges.QuestChain, "đủ huy hiệu cấp / nhiệm vụ")
+end)
+
+test("bảng xếp hạng: điểm lấy từ dữ liệu người chơi, giá trị nguyên", function()
+	local data = { Level = 12, Records = { CoinsEarned = 5000.7 }, Retention = { BestWeight = 1234 } }
+	check(RetentionData.boardScore("Level", data) == 12, "Level")
+	check(RetentionData.boardScore("Weight", data) == 1234, "Weight")
+	check(RetentionData.boardScore("Coins", data) == 5000, "Coins")
+	check(RetentionData.boardScore("Weight", { Level = 1 }) == 0, "thiếu dữ liệu -> 0")
+	check(#RetentionData.Boards == 3 and Config.Leaderboard.Top == 10, "3 bảng, top 10")
+end)
+
+test("bảng thử: mặc định rỗng, Studio hoặc UserId trong Admins mới được", function()
+	check(#Config.Dev.Admins == 0, "Admins mặc định phải rỗng")
+	check(RetentionData.isDevAllowed(1, true), "Studio được")
+	check(not RetentionData.isDevAllowed(1, false), "ngoài Studio, chưa có trong Admins thì không")
+	table.insert(Config.Dev.Admins, 77)
+	check(RetentionData.isDevAllowed(77, false) and not RetentionData.isDevAllowed(78, false), "Admins")
+	table.remove(Config.Dev.Admins)
+end)
+
+local function retentionHarness(serviceName, isStudio)
+	local net = captureNet()
+	local data = {
+		Coins = 0,
+		Pearls = 0,
+		Level = 1,
+		XP = 0,
+		Inventory = {},
+		Training = { Active = { Facility = "Gym", Stats = {}, Elapsed = 0 } },
+		Tutorial = { Started = false, Step = 1, Progress = 0, Done = false, Skipped = false },
+		Settings = {},
+		Records = {},
+	}
+	local playerService = fakePlayerService(data)
+	function playerService:Give(_, currency, amount)
+		data[currency] += amount
+	end
+	function playerService:GiveRewards(_, reward)
+		data.Coins += reward.Coins or 0
+		for itemId, count in reward.Items or {} do
+			data.Inventory[itemId] = (data.Inventory[itemId] or 0) + count
+		end
+	end
+	function playerService:AddXP(_, amount)
+		data.XP += amount
+		data.Level += 1
+	end
+	local service = Loader.load("src/server/Services/" .. serviceName .. ".luau", {
+		Shared = { Net = net },
+		Services = { RunService = {
+			IsStudio = function()
+				return isStudio
+			end,
+		} },
+	})
+	service:Init({ PlayerService = playerService })
+	return service, net, data, playerService
+end
+
+test("DevService: server kiểm quyền ở MỌI lệnh", function()
+	local commands = { "Coins", "Level", "Items", "FinishTraining", "SkipTutorial", "Reset" }
+	local _, net, data = retentionHarness("DevService", false)
+	local stranger = { UserId = 999 }
+	for _, command in commands do
+		net.Handlers.DevCommand(stranger, command)
+	end
+	check(
+		data.Coins == 0 and data.Level == 1 and next(data.Inventory) == nil,
+		"người lạ không đổi được dữ liệu"
+	)
+	check(
+		data.Training.Active.Elapsed == 0 and not data.Tutorial.Done,
+		"người lạ không đụng buổi tập / hướng dẫn"
+	)
+
+	table.insert(Config.Dev.Admins, 999)
+	net.Handlers.DevCommand(stranger, "Coins")
+	check(data.Coins == Config.Dev.Coins, "admin được +xu")
+	net.Handlers.DevCommand(stranger, "Level")
+	check(data.Level == 2, "admin được +cấp")
+	net.Handlers.DevCommand(stranger, "Items")
+	check(next(data.Inventory) ~= nil, "admin được +vật phẩm")
+	net.Handlers.DevCommand(stranger, "FinishTraining")
+	check(data.Training.Active.Elapsed == Config.Training.Duration, "admin xong buổi tập")
+	net.Handlers.DevCommand(stranger, "SkipTutorial")
+	check(data.Tutorial.Done and data.Tutorial.Skipped, "admin bỏ qua hướng dẫn")
+	net.Handlers.DevCommand(stranger, "Hack")
+	net.Handlers.DevCommand(stranger, 5)
+	table.remove(Config.Dev.Admins)
+	data.Coins = 0
+	net.Handlers.DevCommand(stranger, "Coins")
+	check(data.Coins == 0, "bị gỡ khỏi Admins thì hết quyền ngay")
+end)
+
+test("DevService: trong Studio ai cũng dùng được", function()
+	local _, net, data = retentionHarness("DevService", true)
+	net.Handlers.DevCommand({ UserId = 1 }, "Coins")
+	check(data.Coins == Config.Dev.Coins, "Studio được +xu")
+end)
+
+test("DailyRewardService: nhận một lần mỗi ngày, quà không có ngọc trai", function()
+	local _, net, data = retentionHarness("DailyRewardService", false)
+	RetentionData.ensure(data)
+	local player = { UserId = 1 }
+	net.Handlers.ClaimDaily(player)
+	check(data.Coins == Config.Daily.Rewards[1].Coins and data.Retention.Daily.Streak == 1, "nhận ngày 1")
+	net.Handlers.ClaimDaily(player)
+	check(data.Coins == Config.Daily.Rewards[1].Coins, "lần hai trong ngày bị từ chối")
+	check(data.Pearls == 0, "không có ngọc trai")
+	data.Retention.Daily.Last -= 1 -- như thể đã nhận hôm qua
+	net.Handlers.ClaimDaily(player)
+	check(data.Retention.Daily.Streak == 2 and data.Pearls == 0, "hôm sau nhận ngày 2")
+end)
+
+test("SettingsService: chỉ nhận khóa hợp lệ, kẹp giá trị", function()
+	local _, net, data = retentionHarness("SettingsService", false)
+	RetentionData.ensureSettings(data.Settings)
+	local player = {}
+	net.Handlers.SetSetting(player, "MusicVolume", 9)
+	check(data.Settings.MusicVolume == 1, "kẹp âm lượng")
+	net.Handlers.SetSetting(player, "ReduceEffects", true)
+	check(data.Settings.ReduceEffects == true, "bật giảm hiệu ứng")
+	net.Handlers.SetSetting(player, "ReduceEffects", "yes")
+	net.Handlers.SetSetting(player, "Language", "xx")
+	net.Handlers.SetSetting(player, "SkipSkillCutscenes", true)
+	check(
+		data.Settings.ReduceEffects == true and data.Settings.Language == nil,
+		"sai kiểu / khóa lạ bị bỏ"
+	)
+	check(data.Settings.SkipSkillCutscenes == true, "cờ cutscene được lưu")
+end)
+
+-- Kiếm tiền (Robux) & lưu dữ liệu: tests/monetize.luau
+require("./monetize")(test, check, Loader)
 
 print(string.format("Kết quả: %d đạt, %d lỗi", passed, failed))
 if failed > 0 then
