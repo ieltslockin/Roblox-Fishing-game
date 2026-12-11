@@ -42,10 +42,10 @@ Nếu không bật, khi bấm Play trong Studio dữ liệu người chơi sẽ 
 - [ ] **Name**: `fishing-publish`.
 - [ ] **Access Permissions** → chọn API System **universe-places** → **Add API System** → chọn **đúng game này** → tick quyền **Write**.
 - [ ] **Security → Accepted IP Addresses**:
-  - Nếu xuất bản bằng GitHub Actions hoặc từ phiên Claude cloud: thêm `0.0.0.0/0` (máy chạy GitHub có IP thay đổi liên tục). Bù lại, chỉ cấp đúng quyền `universe-places: write` cho đúng 1 game.
+  - Nếu xuất bản bằng GitHub Actions: thêm `0.0.0.0/0` (máy chạy GitHub có IP thay đổi liên tục). Bù lại, chỉ cấp đúng quyền `universe-places: write` cho đúng 1 game.
   - Nếu chỉ xuất bản từ máy nhà có IP cố định: ghi đúng IP đó.
 - [ ] **Expiration**: đặt ngày hết hạn (ví dụ 90 ngày) và ghi lịch đổi key.
-- [ ] **Save & Generate Key** → **Copy Key to Clipboard**. Key chỉ hiện **một lần**. Dán thẳng vào GitHub secret (mục 10) hoặc form bảo mật mà Claude mở ra — không dán vào chat.
+- [ ] **Save & Generate Key** → **Copy Key to Clipboard**. Key chỉ hiện **một lần**. Chủ game tự dán thẳng vào GitHub secret `ROBLOX_API_KEY` (mục 10) hoặc biến môi trường trên máy khi chạy `scripts/publish.sh` (mục 9). Không dán vào chat, không ghi vào file nào trong repo.
 
 Nếu lộ key: vào lại **API Keys**, bấm vào key → **Disable** hoặc **Regenerate**.
 
@@ -64,7 +64,7 @@ Creator Hub → mở game → **Monetization**.
 | `Rương Ngọc` | 300 ngọc trai | `Config.DeveloperProducts[2].ProductId` |
 | `Kho Báu Đại Dương` | 1000 ngọc trai | `Config.DeveloperProducts[3].ProductId` |
 
-- [ ] Gửi các ID cho phiên **hệ thống** (nhánh `main`) để dán vào Config. Phiên phát hành không sửa `src/`.
+- [ ] Gửi các ID cho phiên **phát hành** để dán vào `src/shared/Config.luau` (đúng thứ tự 50 / 300 / 1000 ngọc). Phiên phát hành chỉ sửa đúng các trường ID này, không động vào phần khác của `src/`.
 
 ID = 0 nghĩa là sản phẩm bị ẩn khỏi cửa hàng trong game.
 
@@ -133,7 +133,7 @@ Lỗi thường gặp: **401** sai key / IP không được phép · **403** key
 
 Workflow chạy khi bấm tay (**Run workflow**) hoặc khi đẩy tag `v*` (ví dụ `v0.1.0`). Nó build từ `main`, chạy lint + test + build, rồi xuất bản.
 
-> GitHub chỉ hiện nút **Run workflow** khi file workflow đã nằm trên nhánh mặc định (`main`). Vì vậy nhánh `deploy` cần được merge vào `main` trước (chủ game quyết định).
+> GitHub chỉ hiện nút **Run workflow** khi file workflow đã nằm trên nhánh mặc định (`main`). Workflow đã có trên `main` từ commit f75ef68.
 
 Thêm secret và biến:
 
