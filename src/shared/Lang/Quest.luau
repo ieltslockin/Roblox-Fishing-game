@@ -34,4 +34,5 @@ return {
 	TurnIn = { vi = "Trả nhiệm vụ", en = "Turn in quest" },
 	InProgress = { vi = "Đang thực hiện...", en = "In progress..." },
 	Accept = { vi = "Nhận nhiệm vụ", en = "Accept quest" },
+	PickBounty = { vi = "Chọn bậc cá truy nã", en = "Pick a bounty tier" },
 }
