@@ -50,6 +50,8 @@ local ANIMATION_IDS = {
 	Train_Gym = "", -- (lặp) nâng tạ
 	Train_Dojo = "", -- (lặp) đấm cọc gỗ
 	Train_Meditation = "", -- (lặp) ngồi thiền
+	Teleport = "", -- xuất hiện sau dịch chuyển nhanh
+	Brace = "", -- gồng người chịu đòn diện rộng không né được
 }
 
 local LOOPED = {
@@ -1519,6 +1521,123 @@ local function stopTraining()
 		instance:Destroy()
 	end
 	clearLoop()
+end
+
+-- Dịch chuyển nhanh (TeleportController gọi lúc màn đen sắp mở): vòng nước + bọt + cột sáng, tiếp đất thủ thế
+function CharacterFX.onTeleport(_destination)
+	local c = character()
+	local root = c and c:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local feet = root.Position - Vector3.new(0, 2.9, 0)
+	local water = Color3.fromRGB(120, 210, 255)
+	FXKit.ring(feet + Vector3.new(0, 0.1, 0), 1, 14, water, 0.6)
+	FXKit.ring(feet + Vector3.new(0, 0.15, 0), 1, 8, Color3.fromRGB(240, 250, 255), 0.45)
+	FXKit.crystalSplash(feet, water, 8, 10)
+	local column = FXKit.part({
+		Name = "TeleportColumn",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.4, 3, 3),
+		CFrame = CFrame.new(feet + Vector3.new(0, 4, 0)) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = water,
+		Transparency = 0.35,
+	})
+	FXKit.tween(column, 0.5, { Size = Vector3.new(12, 0.4, 0.4), Transparency = 1 })
+	Debris:AddItem(column, 0.6)
+	FXKit.burst(feet + Vector3.new(0, 1, 0), {
+		Color = water,
+		Count = 14,
+		Speed = NumberRange.new(6, 12),
+		Lifetime = NumberRange.new(0.5, 0.8),
+		Acceleration = Vector3.new(0, 6, 0),
+	})
+	FXKit.flashCharacter(c, water, 0.35)
+	playAction("Teleport", {
+		Duration = 0.7,
+		Keys = {
+			{
+				t = 0.12,
+				pose = {
+					rootDrop = 0.9,
+					rKnee = 55,
+					lKnee = 55,
+					torsoBend = 25,
+					rArmOut = 35,
+					lArmOut = 35,
+					neckNod = 10,
+				},
+				ease = "out",
+			},
+			{
+				t = 0.4,
+				pose = {
+					rootDrop = 0.1,
+					rArmOut = 60,
+					lArmOut = 60,
+					rArmFwd = 20,
+					lArmFwd = 20,
+					neckNod = -8,
+				},
+			},
+			{ t = 0.7, pose = NEUTRAL },
+		},
+	})
+end
+
+-- Thở phào nhẹ nhõm (cutscene đi cầu): vươn vai, ngửa mặt, xoa bụng
+function CharacterFX.onRelief()
+	playAction("Teleport", {
+		Duration = 1.3,
+		Keys = {
+			{
+				t = 0.35,
+				pose = {
+					rArmFwd = 170,
+					lArmFwd = 170,
+					rArmOut = 20,
+					lArmOut = 20,
+					torsoBend = -12,
+					neckNod = -20,
+				},
+				ease = "out",
+			},
+			{
+				t = 0.8,
+				pose = { rArmFwd = 30, rElbow = 70, lArmFwd = 30, lElbow = 70, torsoBend = 6, neckNod = 6 },
+			},
+			{ t = 1.3, pose = NEUTRAL },
+		},
+	})
+end
+
+-- Đòn diện rộng không né được (CombatFX gọi lúc cá gồng đòn): khuỵu thấp, hai tay bắt chéo che mặt, run nhẹ
+function CharacterFX.onBrace(duration)
+	local hold = math.max(0.3, (duration or 1.5) - 0.15)
+	local brace = {
+		rLegOut = 22,
+		lLegOut = 22,
+		rKnee = 40,
+		lKnee = 40,
+		rootDrop = 0.7,
+		torsoBend = 22,
+		rArmFwd = 95,
+		rArmOut = -25,
+		rElbow = 95,
+		lArmFwd = 95,
+		lArmOut = -25,
+		lElbow = 95,
+		neckNod = 18,
+	}
+	playAction("Brace", {
+		Duration = hold + 0.15,
+		Keys = {
+			{ t = 0.18, pose = brace, ease = "out" },
+			{ t = hold * 0.5, pose = Anim.add(brace, { torsoBend = 2, rootDrop = 0.05 }) },
+			{ t = hold, pose = Anim.add(brace, { torsoBend = -2, rootDrop = -0.05 }) },
+			{ t = hold + 0.15, pose = if fighting then STANCE else NEUTRAL },
+		},
+	})
 end
 
 function CharacterFX.setTraining(facilityId)

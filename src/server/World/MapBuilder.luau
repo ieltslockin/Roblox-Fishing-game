@@ -90,14 +90,10 @@ local function buildSpawn(map)
 		Color = Color3.fromRGB(110, 75, 45),
 		Parent = map,
 	})
-	Kit.surfaceText(
-		board,
-		Enum.NormalId.Front,
-		"THỊ TRẤN VEN BIỂN\nG: rải mồi nền (tạo BỌT NƯỚC) • R: gắn mồi • E: thả câu vào bọt\nKhông có bọt nước = chỉ câu được giày!\nNhà xí + ruộng lúa → mồi nền cấp 1 (Bàn Chế Tạo)\nMổ cá → nguyên liệu mồi cấp cao • Giữ/nhả để kéo cá\nA/D né đòn • 1-6 dùng kỹ năng",
-		Color3.fromRGB(255, 240, 200),
-		Color3.fromRGB(60, 40, 25),
-		Enum.Font.GothamBold
-	)
+	Kit.surfaceText(board, Enum.NormalId.Front, {
+		Text = "THỊ TRẤN VEN BIỂN\nG: rải mồi nền (tạo BỌT NƯỚC) • R: gắn mồi • E: thả câu vào bọt\nKhông có bọt nước = chỉ câu được giày!\nNhà xí + ruộng lúa → mồi nền cấp 1 (Bàn Chế Tạo)\nMổ cá → nguyên liệu mồi cấp cao • Giữ/nhả để kéo cá\nA/D né đòn • 1-6 dùng kỹ năng",
+		Key = "World.GuideBoard",
+	}, Color3.fromRGB(255, 240, 200), Color3.fromRGB(60, 40, 25), Enum.Font.GothamBold)
 	for _, x in { -74, -58 } do
 		Kit.decor({
 			Name = "BoardLeg",

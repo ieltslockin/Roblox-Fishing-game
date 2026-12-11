@@ -21,6 +21,8 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 
 local FXKit = require(script.Parent:WaitForChild("FXKit"))
+local Locale = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Locale"))
+local CharacterFX = require(script.Parent:WaitForChild("CharacterFX"))
 
 local CombatFX = {}
 
@@ -984,6 +986,11 @@ function CombatFX.telegraph(info)
 	local duration = math.max(0.25, info.Duration or 1)
 	local travel = math.min(style.Travel, duration * 0.6)
 	local laneWidth = info.LaneWidth or 5
+	if unavoidable then
+		-- Không né được: nhân vật hạ thấp người gồng chịu, camera rung nhẹ lúc cá tụ lực
+		CharacterFX.onBrace(duration)
+		FXKit.shake(0.25, duration * 0.6)
+	end
 
 	local lanes = {}
 	if unavoidable then
@@ -1010,7 +1017,7 @@ function CombatFX.telegraph(info)
 		local center = info.LaneCFrames[0]
 		table.insert(
 			tiles,
-			warningTile(center, laneWidth * 3 - 0.4, 9, UNAVOIDABLE_COLOR, "☠ KHÔNG THỂ NÉ")
+			warningTile(center, laneWidth * 3 - 0.4, 9, UNAVOIDABLE_COLOR, Locale.T("World.Unavoidable"))
 		)
 	else
 		for _, lane in lanes do
@@ -1116,7 +1123,11 @@ end
 
 -- ===== Số sát thương bay lên =====
 function CombatFX.damageNumber(position, text, color)
+	-- Chữ chí mạng do CombatController truyền vào (Combat.Crit: "CHÍ MẠNG %s" / "CRIT %s")
+	local critPrefix = string.match(Locale.T("Combat.Crit", ""), "^(.-)%s*$")
 	local crit = string.find(text, "CHÍ MẠNG", 1, true) ~= nil
+		or string.find(text, "CRIT", 1, true) ~= nil
+		or (critPrefix ~= "" and string.find(text, critPrefix, 1, true) ~= nil)
 	local rng = Random.new()
 	local anchor = FXKit.part({
 		Name = "DamageNumber",

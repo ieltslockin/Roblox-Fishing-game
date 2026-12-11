@@ -169,15 +169,22 @@ local function tubeHouse(parent, front, width, floors, signIndex, simple)
 		end
 		-- Biển dọc (đặc trưng phố Việt) ở một số nhà
 		if rng:NextNumber() < 0.5 then
-			local vertical = Kit.sign(
+			local vertical, verticalLabel = Kit.sign(
 				model,
 				at(width / 2 - 0.4, 9.5, -1) * CFrame.Angles(0, rad(90), 0),
 				Vector3.new(1.4, 5, 0.25),
-				(string.gsub(sign[1], " ", "\n")),
+				sign[1],
 				sign[3],
 				sign[2],
 				true
 			)
+			verticalLabel.TextWrapped = true
+			for _, gui in vertical:GetChildren() do
+				local label = gui:FindFirstChildWhichIsA("TextLabel")
+				if label then
+					label.TextWrapped = true
+				end
+			end
 			Kit.nightLight(vertical, nil, sign[2]:Lerp(Color3.new(1, 1, 1), 0.2))
 		end
 	end
@@ -927,6 +934,10 @@ local function buildShop(town)
 	Characters.build(town, {
 		Name = "ShopKeeper",
 		DisplayName = "Ông Tư",
+
+		NameKey = "World.NameOngTu",
+
+		CardKey = "World.CardOngTu",
 		Card = "Bán Mọi Thứ",
 		Look = Characters.LOOKS.OngTu,
 		Pose = "Stoop",
@@ -1153,6 +1164,10 @@ local function buildQuestHouse(town)
 	Characters.build(town, {
 		Name = "QuestGiver",
 		DisplayName = "Bà Năm",
+
+		NameKey = "World.NameBaNam",
+
+		CardKey = "World.CardBaNam",
 		Card = "Giao Nhiệm Vụ",
 		Look = Characters.LOOKS.BaNam,
 		Pose = "Stand",
@@ -1402,6 +1417,10 @@ local function buildOuthousePond(town)
 	Characters.build(pond, {
 		Name = "AnhPhat",
 		DisplayName = "Anh Phát",
+
+		NameKey = "World.NamePhat",
+
+		CardKey = "World.CardPhat",
 		Card = "Chủ hồ câu dịch vụ",
 		Look = Characters.LOOKS.Phat,
 		Pose = "Shout",
@@ -1910,6 +1929,17 @@ local function buildGym(town)
 		Kit.pointLight(lamp, Color3.fromRGB(230, 240, 255), 22, 1.2),
 		Color3.fromRGB(230, 245, 255)
 	)
+	-- Huấn luyện viên đứng giữa hai ghế tạ, nhìn ra phía người chơi tới
+	Characters.build(model, {
+		Name = "Coach",
+		DisplayName = "HLV Cơ Bắp",
+		NameKey = "World.NameCoachGym",
+		Card = "Huấn luyện viên • Nâng tạ",
+		CardKey = "World.CardCoachGym",
+		Look = Characters.LOOKS.CoachGym,
+		Pose = "ArmsCrossed",
+		CFrame = CFrame.lookAt(Vector3.new(-66, 0.5, 73), Vector3.new(-66, 0.5, 60)),
+	})
 	CollectionService:AddTag(model, tags.Training)
 	model.Parent = town
 end
@@ -2048,6 +2078,17 @@ local function buildDojo(town)
 			Color3.fromRGB(255, 90, 60)
 		)
 	end
+	-- Võ sư đứng cạnh hàng mộc nhân
+	Characters.build(model, {
+		Name = "Coach",
+		DisplayName = "Võ Sư Hùng",
+		NameKey = "World.NameCoachDojo",
+		Card = "Huấn luyện viên • Quyền pháp",
+		CardKey = "World.CardCoachDojo",
+		Look = Characters.LOOKS.CoachDojo,
+		Pose = "Pray",
+		CFrame = CFrame.lookAt(Vector3.new(-104.5, 0.5, 69), Vector3.new(-100, 0.5, 62)),
+	})
 	CollectionService:AddTag(model, tags.Training)
 	model.Parent = town
 end
@@ -2234,6 +2275,19 @@ local function buildMeditation(town)
 		Color3.fromRGB(240, 225, 190),
 		true
 	)
+	-- Sư thầy ngồi thiền trên bồ đoàn, quay vào gốc cây
+	Characters.build(model, {
+		Name = "Coach",
+		DisplayName = "Sư Thầy Tĩnh",
+		NameKey = "World.NameCoachMeditation",
+		Card = "Huấn luyện viên • Thiền định",
+		CardKey = "World.CardCoachMeditation",
+		Look = Characters.LOOKS.CoachMeditation,
+		Pose = "SitPray",
+		Stool = false,
+		StoolHeight = 0.55,
+		CFrame = CFrame.lookAt(Vector3.new(-145.5, 0.6, 74.5), Vector3.new(-142, 0.6, 78)),
+	})
 	CollectionService:AddTag(model, tags.Training)
 	model.Parent = town
 end
@@ -2625,6 +2679,10 @@ function Town.build(map, worldTags)
 	Characters.build(people, {
 		Name = "TuanReview",
 		DisplayName = "Tuấn Review",
+
+		NameKey = "World.NameTuan",
+
+		CardKey = "World.CardTuan",
 		Card = "KOL câu cá • 3 triệu follow",
 		Look = Characters.LOOKS.Tuan,
 		Pose = "Selfie",
@@ -2633,6 +2691,10 @@ function Town.build(map, worldTags)
 	Characters.build(people, {
 		Name = "TieuMy",
 		DisplayName = "Tiểu Mỹ",
+
+		NameKey = "World.NameTieuMy",
+
+		CardKey = "World.CardTieuMy",
 		Card = "Chỉ thích người có thực lực",
 		Look = Characters.LOOKS.TieuMy,
 		Pose = "Stand",

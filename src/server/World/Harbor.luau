@@ -827,6 +827,10 @@ local function populate(parent)
 	Characters.build(npcs, {
 		Name = "Bin",
 		DisplayName = "Bin",
+
+		NameKey = "World.NameBin",
+
+		CardKey = "World.CardBin",
 		Card = "Cảnh giới: 1 cân",
 		Look = Characters.LOOKS.Bin,
 		Pose = "SitFish",
@@ -836,6 +840,10 @@ local function populate(parent)
 	Characters.build(npcs, {
 		Name = "BoBin",
 		DisplayName = "Bố Bin",
+
+		NameKey = "World.NameBoBin",
+
+		CardKey = "World.CardBoBin",
 		Card = "Thất nghiệp • mì tôm",
 		Look = Characters.LOOKS.BoBin,
 		Pose = "SitEat",
@@ -851,6 +859,10 @@ local function populate(parent)
 	Characters.build(npcs, {
 		Name = "HoTruongLao",
 		DisplayName = "Hồ Trưởng Lão",
+
+		NameKey = "World.NameHo",
+
+		CardKey = "World.CardHo",
 		Card = "Quản lý giải đấu",
 		Look = Characters.LOOKS.Ho,
 		Pose = "Announce",
@@ -862,6 +874,10 @@ local function populate(parent)
 	Characters.build(npcs, {
 		Name = "LongThieuGia",
 		DisplayName = "Long Thiếu Gia",
+
+		NameKey = "World.NameLong",
+
+		CardKey = "World.CardLong",
 		Card = "Kỷ lục: 18.000 cân",
 		CardColor = Color3.fromRGB(255, 200, 60),
 		Look = Characters.LOOKS.Long,
@@ -872,6 +888,8 @@ local function populate(parent)
 	Characters.build(npcs, {
 		Name = "Lackey",
 		DisplayName = "Đàn em",
+
+		NameKey = "World.NameLackey",
 		Look = Characters.LOOKS.Lackey,
 		Pose = "ArmsCrossed",
 		CFrame = CFrame.lookAt(Vector3.new(endX - 5, deck, 9.5), Vector3.new(endX + 5, deck, 9.5)),
@@ -879,6 +897,8 @@ local function populate(parent)
 	Characters.build(npcs, {
 		Name = "Lackey2",
 		DisplayName = "Đàn em",
+
+		NameKey = "World.NameLackey",
 		Look = Characters.LOOKS.Lackey2,
 		Pose = "Stand",
 		CFrame = CFrame.lookAt(Vector3.new(endX - 5, deck, 2.5), Vector3.new(endX + 5, deck, 2.5)),
@@ -988,13 +1008,11 @@ function Harbor.build(map, tags)
 	local gates = Kit.folder("ZoneGates", map)
 	local function gateText(zoneId)
 		local zone = ZoneData[zoneId]
-		-- Song ngữ: tên Việt + tên Anh, cấp yêu cầu
-		return string.format(
-			"%s  •  %s\nCẤP / LV %d+",
-			string.upper(zone.Name),
-			string.upper(zone.NameEn or zone.Name),
-			zone.RequiredLevel
-		)
+		return {
+			Text = string.format("%s\nCẤP %d+", Kit.upper(zone.Name), zone.RequiredLevel),
+			Key = "World.Gate" .. zoneId,
+			Args = { zone.RequiredLevel },
+		}
 	end
 	Harbor.buildGate(
 		gates,
