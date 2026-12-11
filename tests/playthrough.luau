@@ -2032,6 +2032,10 @@ scenario(
 		server:run(function()
 			prepareFighter(a, 60)
 			prepareFighter(b, 8)
+			-- Người đang làm hướng dẫn tân thủ được miễn "cá hoảng sợ"; hai bot này đã xong hướng dẫn
+			for _, bot in { a, b } do
+				bot:data().Tutorial.Done = true
+			end
 			a:go("Fishing_Harbor")
 			b:go("Fishing_Harbor")
 			check(stateFolder:GetAttribute("Phase") == "Idle", "12:20: chưa có boss")
