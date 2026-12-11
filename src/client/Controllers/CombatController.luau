@@ -14,6 +14,8 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
 local FishAttackData = require(Shared.FishAttackData)
+local FishData = require(Shared.FishData)
+local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
 local Rarities = require(Shared.Rarities)
 local SkillData = require(Shared.SkillData)
@@ -173,6 +175,21 @@ local function damageNumber(text, color)
 end
 
 -- ===== Kỹ năng =====
+-- Mana dự đoán phía client (server là nguồn chính xác, gửi lại sau mỗi lần dùng kỹ năng)
+local function currentMana()
+	if not fight then
+		return 0
+	end
+	return math.min(fight.MaxMana, fight.Mana + fight.ManaRegen * (os.clock() - fight.ManaTime))
+end
+
+local function setMana(value)
+	if fight then
+		fight.Mana = value
+		fight.ManaTime = os.clock()
+	end
+end
+
 function CombatController:UseSkill(skillId)
 	if not fight then
 		return
@@ -183,7 +200,7 @@ function CombatController:UseSkill(skillId)
 		return
 	end
 	if data.Level < skill.UnlockLevel then
-		hud():Toast(string.format("%s mở khóa ở cấp %d", skill.Name, skill.UnlockLevel), "Error")
+		hud():Toast(Locale.T("Combat.SkillLocked", Locale.N(skill), skill.UnlockLevel), "Error")
 		return
 	end
 	if cutscene():IsPlaying() or os.clock() < fight.BusyUntil then
@@ -191,6 +208,10 @@ function CombatController:UseSkill(skillId)
 	end
 	local cooldown = cooldownEnds[skillId]
 	if cooldown and os.clock() < cooldown.End then
+		return
+	end
+	if currentMana() + 0.01 < (skill.ManaCost or 0) then
+		tempStatus(Locale.T("Combat.NoManaHint", skill.ManaCost), Theme.Warn)
 		return
 	end
 	Net.fireServer("UseSkill", skillId)
@@ -207,10 +228,16 @@ local function refreshSkillBar()
 	local data = ctx.StateController:Data()
 	local level = data and data.Level or 1
 	local now = os.clock()
+	local mana = currentMana()
+	if fight then
+		ui.Mana:Set(mana / math.max(1, fight.MaxMana), Locale.T("Combat.ManaBar", math.floor(mana), fight.MaxMana))
+	end
 	for skillId, entry in skillButtons do
 		local skill = SkillData.ById[skillId]
 		local locked = level < skill.UnlockLevel
 		entry.Lock.Visible = locked
+		local cost = skill.ManaCost or 0
+		entry.Cost.TextColor3 = if mana + 0.01 < cost then Theme.Bad else Color3.fromRGB(120, 190, 255)
 		local cooldown = cooldownEnds[skillId]
 		local remaining = cooldown and cooldown.End - now or 0
 		if remaining > 0 and not locked then
@@ -223,7 +250,7 @@ local function refreshSkillBar()
 		end
 	end
 	local potionRemaining = potionCooldownEnd - now
-	ui.Potion.Text = if potionRemaining > 0 then string.format("🧪 %.0fs", potionRemaining) else "🧪 Bình máu [H]"
+	ui.Potion.Text = if potionRemaining > 0 then Locale.T("Combat.PotionCooldown", potionRemaining) else Locale.T("Combat.PotionButton")
 end
 
 -- ===== Giao diện =====
@@ -261,7 +288,9 @@ local function buildUI(root)
 		UIKit.stroke(button, Theme.Accent, 1.5, 0.4)
 		UIKit.label({ Text = tostring(index), Font = Theme.FontBold, TextSize = 14, TextColor3 = Theme.Accent, Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(20, 16), Parent = button })
 		UIKit.label({
-			Text = skill.Name,
+			TextKey = function()
+				return Locale.N(skill)
+			end,
 			Font = Theme.FontBold,
 			TextSize = 13,
 			TextWrapped = true,
@@ -283,7 +312,8 @@ local function buildUI(root)
 		})
 		local timer = UIKit.label({ Text = "", Font = Theme.FontBold, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), ZIndex = 4, TextStrokeTransparency = 0.3, Parent = button })
 		local lock = UIKit.label({
-			Text = "🔒 Lv." .. skill.UnlockLevel,
+			TextKey = "Combat.SkillLock",
+			TextArgs = { skill.UnlockLevel },
 			Font = Theme.FontBold,
 			TextSize = 15,
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -294,11 +324,23 @@ local function buildUI(root)
 			Visible = false,
 			Parent = button,
 		})
-		skillButtons[skill.Id] = { Button = button, Overlay = overlay, Timer = timer, Lock = lock }
+		local costLabel = UIKit.label({
+			Text = if (skill.ManaCost or 0) > 0 then "💧" .. skill.ManaCost else "",
+			Font = Theme.FontBold,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -5, 0, 4),
+			Size = UDim2.fromOffset(40, 14),
+			ZIndex = 2,
+			Parent = button,
+		})
+		skillButtons[skill.Id] = { Button = button, Overlay = overlay, Timer = timer, Lock = lock, Cost = costLabel }
 	end
 
 	-- Chỉ báo làn
-	local lanes = UIKit.create("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -108), Size = UDim2.fromOffset(120, 16), Parent = ui.Container })
+	ui.Mana = UIKit.bar({ AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -106), Size = UDim2.fromOffset(420, 16), Color = Color3.fromRGB(70, 130, 255), TextSize = 12, Parent = ui.Container })
+	local lanes = UIKit.create("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -130), Size = UDim2.fromOffset(120, 16), Parent = ui.Container })
 	UIKit.list(lanes, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
 	ui.LaneDots = {}
 	for lane = -1, 1 do
@@ -309,7 +351,7 @@ local function buildUI(root)
 
 	-- Nút né trái / phải
 	UIKit.button({
-		Text = "◀\nNÉ TRÁI [A]",
+		TextKey = "Combat.DodgeLeft",
 		TextSize = 18,
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 24, 1, -24),
@@ -320,7 +362,7 @@ local function buildUI(root)
 		CombatController:Dodge(-1)
 	end)
 	UIKit.button({
-		Text = "▶\nNÉ PHẢI [D]",
+		TextKey = "Combat.DodgeRight",
 		TextSize = 18,
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -24, 1, -24),
@@ -333,7 +375,7 @@ local function buildUI(root)
 
 	-- Bình máu & bỏ chạy
 	ui.Potion = UIKit.button({
-		Text = "🧪 Bình máu [H]",
+		TextKey = "Combat.PotionButton",
 		TextSize = 15,
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -24, 1, -136),
@@ -344,7 +386,7 @@ local function buildUI(root)
 		CombatController:UsePotion()
 	end)
 	UIKit.button({
-		Text = "🏃 Bỏ chạy",
+		TextKey = "Combat.Flee",
 		TextSize = 15,
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 24, 1, -136),
@@ -361,9 +403,9 @@ local function cutsceneInfo(extra)
 	local info = {
 		Surface = fight.Surface,
 		Color = Rarities[fight.Tier].Color,
-		FishName = fight.FishName,
+		FishName = fight.Species and Locale.N(fight.Species) or fight.FishName,
 		Level = fight.Level,
-		RarityName = Rarities[fight.Tier].Name,
+		RarityName = Locale.N(Rarities[fight.Tier]),
 		LeapHeight = fight.LeapHeight,
 	}
 	for key, value in extra do
@@ -380,6 +422,7 @@ local function onStart(payload)
 	local anchor, groundY = computeAnchor(root, character, payload.FishPosition, payload.LaneSpacing)
 	fight = {
 		FishName = payload.FishName,
+		Species = FishData.ById[payload.SpeciesId],
 		Tier = payload.Tier,
 		Level = payload.Level,
 		MaxHP = payload.MaxHP,
@@ -392,11 +435,15 @@ local function onStart(payload)
 		Lane = 0,
 		AttackToken = 0,
 		BusyUntil = 0,
+		Mana = payload.Mana or 0,
+		MaxMana = payload.MaxMana or 0,
+		ManaRegen = payload.ManaRegen or 0,
+		ManaTime = os.clock(),
 	}
 	local rarity = Rarities[payload.Tier]
-	ui.FishName.Text = string.format("%s  •  %s  •  Lv.%d", payload.FishName, rarity.Name, payload.Level)
+	ui.FishName.Text = Locale.T("Combat.FishHeader", fight.Species and Locale.N(fight.Species) or payload.FishName, Locale.N(rarity), payload.Level)
 	ui.FishName.TextColor3 = rarity.Color
-	ui.FishHP:Set(1, string.format("%s / %s", Util.formatNumber(payload.MaxHP), Util.formatNumber(payload.MaxHP)))
+	ui.FishHP:Set(1, Locale.T("Combat.HpBar", Util.formatNumber(payload.MaxHP), Util.formatNumber(payload.MaxHP)))
 	ui.Container.Visible = true
 	hud():SetFishingBarVisible(false)
 	CharacterFX.setFighting(true)
@@ -410,20 +457,22 @@ local function onStart(payload)
 		cutscene():Play("FishIntro", cutsceneInfo({ Duration = intro }))
 		task.delay(intro + 0.1, function()
 			if fight and fight.FishName == payload.FishName then
-				hud():Flash("GIAO TRANH!", Theme.Warn)
-				tempStatus("Dùng kỹ năng 1-6 để đánh, A/D để né đòn!", Theme.Text, 2.5)
+				hud():Flash(Locale.T("Combat.FightFlash"), Theme.Warn)
+				tempStatus(Locale.T("Combat.FightHintIntro"), Theme.Text, 2.5)
 			end
 		end)
 	else
 		CombatFX.splash(fight.Surface, rarity.Color, 12)
-		hud():Flash("GIAO TRANH!", Theme.Warn)
-		tempStatus("Cá ở dưới nước sẽ bắn đòn lên — né khỏi ô đỏ! Kỹ năng 1-6 để đánh.", Theme.Text, 3)
+		hud():Flash(Locale.T("Combat.FightFlash"), Theme.Warn)
+		tempStatus(Locale.T("Combat.FightHint"), Theme.Text, 3)
 	end
 end
 
 local function onEnd(payload)
 	cutscene():Stop()
 	cancelAttackFx()
+	local species = (fight and fight.Species) or FishData.ById[payload.SpeciesId]
+	local fishName = species and Locale.N(species) or payload.FishName
 	fight = nil
 	CharacterFX.setFighting(false)
 	CharacterFX.onFightEnded(payload.Result)
@@ -432,15 +481,15 @@ local function onEnd(payload)
 	statusToken += 1
 	local result = payload.Result
 	if result == "Victory" then
-		hud():Flash("CHIẾN THẮNG!", Theme.Good)
-		hud():Toast(string.format("Hạ gục %s! +%s kinh nghiệm", payload.FishName, Util.formatNumber(payload.XP or 0)), "Success")
+		hud():Flash(Locale.T("Combat.VictoryFlash"), Theme.Good)
+		hud():Toast(Locale.T("Combat.VictoryToast", fishName, Util.formatNumber(payload.XP or 0)), "Success")
 	elseif result == "Defeat" then
-		hud():Flash("GỤC NGÃ...", Theme.Bad)
-		hud():Toast(payload.FishName .. " đã đánh bại bạn và bơi đi mất.", "Error")
+		hud():Flash(Locale.T("Combat.DefeatFlash"), Theme.Bad)
+		hud():Toast(Locale.T("Combat.DefeatToast", fishName), "Error")
 	elseif result == "Fled" then
-		hud():Toast("Bạn đã bỏ chạy, " .. payload.FishName .. " bơi đi mất.", "Info")
+		hud():Toast(Locale.T("Combat.FledToast", fishName), "Info")
 	else
-		hud():Toast(payload.FishName .. " đã bỏ trốn...", "Info")
+		hud():Toast(Locale.T("Combat.EscapedToast", fishName), "Info")
 	end
 	ctx.FishingController:OnFightEnded()
 end
@@ -448,6 +497,9 @@ end
 local function onSkill(payload)
 	local skill = SkillData.ById[payload.SkillId]
 	cooldownEnds[payload.SkillId] = { End = os.clock() + payload.Cooldown, Duration = payload.Cooldown }
+	if payload.Mana then
+		setMana(payload.Mana)
+	end
 	if not skill then
 		return
 	end
@@ -467,19 +519,19 @@ end
 local function onSkillHit(payload)
 	if payload.Damage then
 		if payload.Crit then
-			damageNumber("CHÍ MẠNG " .. Util.formatNumber(payload.Damage), Color3.fromRGB(255, 200, 40))
+			damageNumber(Locale.T("Combat.Crit", Util.formatNumber(payload.Damage)), Color3.fromRGB(255, 200, 40))
 		else
 			damageNumber(Util.formatNumber(payload.Damage), Color3.new(1, 1, 1))
 		end
 	end
 	if payload.Heal then
-		tempStatus("+" .. payload.Heal .. " máu", Theme.Good)
+		tempStatus(Locale.T("Combat.Heal", payload.Heal), Theme.Good)
 	elseif payload.Buff then
-		tempStatus("CUỒNG NỘ! Tăng sát thương trong " .. payload.Buff .. " giây", Theme.Warn)
+		tempStatus(Locale.T("Combat.Buff", payload.Buff), Theme.Warn)
 	elseif payload.Stun then
-		tempStatus("Cá bị choáng " .. payload.Stun .. " giây!", Theme.XP)
+		tempStatus(Locale.T("Combat.Stun", payload.Stun), Theme.XP)
 	end
-	ui.FishHP:Set(payload.FishHP / payload.FishMaxHP, string.format("%s / %s", Util.formatNumber(payload.FishHP), Util.formatNumber(payload.FishMaxHP)))
+	ui.FishHP:Set(payload.FishHP / payload.FishMaxHP, Locale.T("Combat.HpBar", Util.formatNumber(payload.FishHP), Util.formatNumber(payload.FishMaxHP)))
 end
 
 local function onCombatEvent(eventName, payload)
@@ -489,7 +541,7 @@ local function onCombatEvent(eventName, payload)
 		onEnd(payload)
 	elseif eventName == "PotionUsed" then
 		potionCooldownEnd = os.clock() + payload.Cooldown
-		tempStatus("🧪 Đã uống bình máu", Theme.Good)
+		tempStatus(Locale.T("Combat.PotionUsed"), Theme.Good)
 	elseif not fight then
 		return
 	elseif eventName == "Windup" then
@@ -505,16 +557,16 @@ local function onCombatEvent(eventName, payload)
 		}
 		CombatFX.telegraph(fight.PendingAttack)
 		statusToken += 1
-		local name = attack and string.upper(attack.Name) or "CÁ SẮP TẤN CÔNG"
+		local name = attack and string.upper(Locale.N(attack)) or Locale.T("Combat.AttackUnknown")
 		if payload.Unavoidable then
-			hud():SetStatus(string.format("☠ %s — ĐÒN DIỆN RỘNG, KHÔNG THỂ NÉ! Chịu đòn hoặc hồi máu!", name), Color3.fromRGB(200, 120, 255))
+			hud():SetStatus(Locale.T("Combat.WindupUnavoidable", name), Color3.fromRGB(200, 120, 255))
 		else
-			hud():SetStatus(string.format("⚠ %s! NÉ KHỎI Ô ĐỎ!", name), Theme.Bad)
+			hud():SetStatus(Locale.T("Combat.Windup", name), Theme.Bad)
 		end
 	elseif eventName == "AttackCancelled" then
 		cancelAttackFx()
 		if not cutscene():IsPlaying() then
-			tempStatus("Đòn của cá bị hủy!", Theme.XP)
+			tempStatus(Locale.T("Combat.AttackCancelled"), Theme.XP)
 		end
 	elseif eventName == "Impact" then
 		CombatFX.impact(fight.PendingAttack, payload.Hit)
@@ -522,14 +574,19 @@ local function onCombatEvent(eventName, payload)
 		if payload.Hit then
 			flashScreen()
 			CharacterFX.onHit(payload.Damage, payload.Unavoidable == true)
-			tempStatus(string.format("Trúng đòn! -%d máu", payload.Damage), Theme.Bad)
-		elseif payload.Dodged then
-			tempStatus("Nhanh nhẹn! Tự né được đòn", Theme.Good)
+			if payload.Unavoidable then
+				tempStatus(Locale.T("Combat.HitUnavoidable", payload.Damage), Color3.fromRGB(200, 120, 255))
+			else
+				tempStatus(Locale.T("Combat.Hit", payload.Damage), Theme.Bad)
+			end
 		else
-			tempStatus("Né thành công!", Theme.Good)
+			tempStatus(Locale.T("Combat.Dodged"), Theme.Good)
 		end
 	elseif eventName == "Skill" then
 		onSkill(payload)
+	elseif eventName == "NoMana" then
+		setMana(payload.Mana)
+		tempStatus(Locale.T("Combat.NoMana", payload.Cost), Theme.Warn)
 	elseif eventName == "SkillHit" then
 		onSkillHit(payload)
 	end

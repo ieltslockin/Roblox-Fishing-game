@@ -1,19 +1,31 @@
 -- UIKit: các hàm dựng giao diện bằng code (không cần kéo thả trong Studio).
 
 local Theme = require(script.Parent.Theme)
+local Locale = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Locale"))
 
 local UIKit = {}
 UIKit.Theme = Theme
 
+-- props đặc biệt:
+--   TextKey  = khóa chuỗi (xem shared/Locale.luau) hoặc hàm trả về chữ -> tự dịch lại khi đổi ngôn ngữ
+--   TextArgs = bảng tham số cho TextKey
 function UIKit.create(className, props, children)
 	local instance = Instance.new(className)
 	local parent = nil
+	local textKey, textArgs
 	for key, value in props or {} do
 		if key == "Parent" then
 			parent = value
+		elseif key == "TextKey" then
+			textKey = value
+		elseif key == "TextArgs" then
+			textArgs = value
 		else
 			instance[key] = value
 		end
+	end
+	if textKey then
+		Locale.bind(instance, textKey, table.unpack(textArgs or {}))
 	end
 	for _, child in children or {} do
 		child.Parent = instance
@@ -236,53 +248,117 @@ function UIKit.infoRow(list, order, text, color)
 	return row
 end
 
--- Hàng tab. onSelect(tên) được gọi khi đổi tab.
-function UIKit.tabs(parent, names, onSelect)
+-- Hàng tab. entries: danh sách { Id = "Stats", Key = "Character.TabStats" } (hoặc chuỗi: vừa là Id vừa là chữ).
+-- tabs.Current = Id đang chọn. onSelect(id) được gọi khi đổi tab.
+function UIKit.tabs(parent, entries, onSelect)
 	local row = UIKit.create("Frame", { Name = "Tabs", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 32), Parent = parent })
 	UIKit.list(row, Enum.FillDirection.Horizontal, 6)
 	local buttons = {}
-	local tabs = { Current = names[1] }
-	function tabs:Select(name)
-		self.Current = name
-		for tabName, button in buttons do
-			local active = tabName == name
+	local function idOf(entry)
+		return if type(entry) == "table" then entry.Id else entry
+	end
+	local tabs = { Current = idOf(entries[1]) }
+	function tabs:Select(id)
+		self.Current = id
+		for tabId, button in buttons do
+			local active = tabId == id
 			button.BackgroundColor3 = if active then Theme.Accent else Theme.Button
 			button.TextColor3 = if active then Theme.Dark else Theme.Text
 		end
-		onSelect(name)
+		onSelect(id)
 	end
-	for index, name in names do
+	for index, entry in entries do
+		local id = idOf(entry)
 		local button = UIKit.button({
-			Text = name,
+			TextKey = if type(entry) == "table" then entry.Key else entry,
 			TextSize = 14,
 			Size = UDim2.fromOffset(0, 30),
 			AutomaticSize = Enum.AutomaticSize.X,
 			LayoutOrder = index,
 			Parent = row,
 		}, function()
-			tabs:Select(name)
+			tabs:Select(id)
 		end)
 		UIKit.padding(button, 10, 0)
-		buttons[name] = button
+		buttons[id] = button
 	end
 	return tabs
 end
 
--- Cửa sổ giữa màn hình (chỉ mở một cửa sổ tại một thời điểm)
+-- Cửa sổ giữa màn hình (chỉ mở một cửa sổ tại một thời điểm, popup thì nổi lên trên cửa sổ đang mở).
+-- Mọi cửa sổ có nút ✕; bấm ra ngoài cửa sổ (vào lớp nền mờ) cũng đóng — người chơi không bao giờ bị kẹt.
 local windows = {}
+local backdrops = {} -- [parent] = lớp nền mờ phía sau cửa sổ
 
-function UIKit.window(parent, title, width, height)
+local function anyOpen(predicate)
+	for _, window in windows do
+		if window:IsOpen() and (not predicate or predicate(window)) then
+			return true
+		end
+	end
+	return false
+end
+
+local function refreshBackdrops()
+	for parent, backdrop in backdrops do
+		local open = false
+		for _, window in windows do
+			if window.Parent == parent and window:IsOpen() then
+				open = true
+			end
+		end
+		backdrop.Visible = open
+	end
+end
+
+local function ensureBackdrop(parent)
+	if backdrops[parent] then
+		return
+	end
+	local backdrop = UIKit.create("TextButton", {
+		Name = "WindowBackdrop",
+		Text = "",
+		AutoButtonColor = false,
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.75,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+		Visible = false,
+		ZIndex = 4,
+		Parent = parent,
+	})
+	backdrop.Activated:Connect(function()
+		-- Bấm ra ngoài: đóng popup trên cùng trước, không có popup thì đóng mọi cửa sổ
+		if anyOpen(function(window)
+			return window.Popup
+		end) then
+			for _, window in windows do
+				if window.Popup then
+					window:Close()
+				end
+			end
+		else
+			UIKit.closeAllWindows()
+		end
+	end)
+	backdrops[parent] = backdrop
+end
+
+-- title: khóa chuỗi hoặc chữ. options.Popup = true: nổi trên cửa sổ khác, không đóng chúng khi mở.
+function UIKit.window(parent, title, width, height, options)
+	options = options or {}
+	ensureBackdrop(parent)
 	local frame = UIKit.panel({
 		Name = "Window_" .. title,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(width, height),
 		Visible = false,
-		ZIndex = 5,
+		ZIndex = if options.Popup then 8 else 5,
 		Parent = parent,
 	})
 	local header = UIKit.label({
-		Text = title,
+		TextKey = title,
 		Font = Theme.FontBold,
 		TextSize = 22,
 		TextColor3 = Theme.Accent,
@@ -297,14 +373,15 @@ function UIKit.window(parent, title, width, height)
 		Size = UDim2.new(1, -28, 1, -58),
 		Parent = frame,
 	})
-	local window = { Frame = frame, Content = content, Title = header, OnOpen = nil, OnClose = nil }
+	local window = { Frame = frame, Content = content, Title = header, Parent = parent, Popup = options.Popup == true, OnOpen = nil, OnClose = nil }
 	function window:Open()
 		for _, other in windows do
-			if other ~= self and other:IsOpen() then
+			if other ~= self and other:IsOpen() and (not self.Popup or other.Popup) then
 				other:Close()
 			end
 		end
 		frame.Visible = true
+		refreshBackdrops()
 		if self.OnOpen then
 			self.OnOpen()
 		end
@@ -312,10 +389,15 @@ function UIKit.window(parent, title, width, height)
 	function window:Close()
 		if frame.Visible then
 			frame.Visible = false
+			refreshBackdrops()
 			if self.OnClose then
 				self.OnClose()
 			end
 		end
+	end
+	-- Đổi tiêu đề (khóa chuỗi hoặc chữ, kèm tham số)
+	function window:SetTitle(key, ...)
+		Locale.bind(header, key, ...)
 	end
 	function window:IsOpen()
 		return frame.Visible

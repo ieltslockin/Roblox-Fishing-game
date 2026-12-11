@@ -38,7 +38,8 @@ local function addProgress(player, amount, matches)
 	end
 	playerService:Changed(player)
 	if not wasComplete and isComplete(data) then
-		notify(player, string.format("Hoàn thành \"%s\"! Quay lại gặp Bà Năm để nhận thưởng.", definition.Title), "Quest")
+		local L = playerService:Lang(player)
+		notify(player, L.t("Server.QuestComplete", L.field(definition, "Title")), "Quest")
 	end
 end
 
@@ -61,7 +62,8 @@ local function onAccept(player)
 		data.Quests.Active.Progress = math.min(data.Level, offer.Objective.Level)
 	end
 	playerService:Changed(player)
-	notify(player, "Nhận nhiệm vụ: " .. offer.Title, "Quest")
+	local L = playerService:Lang(player)
+	notify(player, L.t("Server.QuestAccepted", L.field(offer, "Title")), "Quest")
 end
 
 local function onTurnIn(player)
@@ -75,7 +77,7 @@ local function onTurnIn(player)
 		return
 	end
 	if not isComplete(data) then
-		notify(player, "Nhiệm vụ chưa hoàn thành", "Error")
+		notify(player, playerService:Lang(player).t("Server.QuestNotDone"), "Error")
 		return
 	end
 	data.Quests.Active = nil
@@ -86,7 +88,7 @@ local function onTurnIn(player)
 	end
 	playerService:GiveRewards(player, definition.Reward)
 	playerService:Changed(player)
-	notify(player, "Đã trả nhiệm vụ: " .. definition.Title, "Quest")
+	notify(player, playerService:Lang(player).t("Server.QuestTurnedIn", playerService:Lang(player).field(definition, "Title")), "Quest")
 end
 
 function QuestService:Init(allServices)
@@ -118,6 +120,11 @@ function QuestService:Init(allServices)
 	events.FishGutted:Connect(function(player, fish)
 		addProgress(player, 1, function(objective)
 			return objective.Type == "GutFish" and fish.Tier >= (objective.MinTier or 1)
+		end)
+	end)
+	events.TrainingCompleted:Connect(function(player)
+		addProgress(player, 1, function(objective)
+			return objective.Type == "Train"
 		end)
 	end)
 	events.GroundBaitUsed:Connect(function(player)

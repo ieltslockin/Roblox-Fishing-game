@@ -51,9 +51,9 @@ function CombatService:StartFight(player, fish, spawnPosition, waterY)
 	local root, humanoid = getRoot(player)
 	local species = FishData.ById[fish.Species]
 	if not root or not species then
-		services.PlayerService:Notify(player, "Con cá đã thoát mất...", "Error")
+		services.PlayerService:NotifyT(player, "Error", "Server.FishEscaped")
 		if player.Parent then
-			Net.fireClient("Combat", player, "End", { Result = "Escaped", FishName = species and species.Name or "?" })
+			Net.fireClient("Combat", player, "End", { Result = "Escaped", FishName = species and species.Name or "?", SpeciesId = fish.Species })
 		end
 		return
 	end
@@ -68,6 +68,7 @@ function CombatService:StartFight(player, fish, spawnPosition, waterY)
 	local model, healthFill = FishVisuals.buildFishModel(species, fish.Tier, fish.Level, baseCFrame, depth + 4)
 	local rarity = Rarities[fish.Tier]
 
+	local derived = services.PlayerService:GetDerived(player)
 	local now = os.clock()
 	local isRare = fish.Tier >= Config.Combat.RareCutsceneTier
 	local introDuration = if isRare then Config.Combat.IntroDuration else 0
@@ -88,6 +89,10 @@ function CombatService:StartFight(player, fish, spawnPosition, waterY)
 		LastLaneChange = 0,
 		StunUntil = 0,
 		BuffUntil = 0,
+		Mana = derived and derived.MaxMana or 0, -- mana đầy khi vào trận
+		MaxMana = derived and derived.MaxMana or 0,
+		ManaRegen = derived and derived.ManaRegen or 0,
+		LastManaTick = now,
 		PausedUntil = now + introDuration, -- cá không tấn công trong cutscene
 		IntroStart = now,
 		IntroDuration = introDuration,
@@ -118,6 +123,9 @@ function CombatService:StartFight(player, fish, spawnPosition, waterY)
 		LaneSpacing = Config.Combat.LaneSpacing,
 		Intro = introDuration,
 		LeapHeight = fight.LeapHeight,
+		Mana = fight.Mana,
+		MaxMana = fight.MaxMana,
+		ManaRegen = fight.ManaRegen,
 	})
 end
 
@@ -136,7 +144,7 @@ function CombatService:EndFight(player, result)
 		humanoid.JumpHeight = fight.SavedJumpHeight
 	end
 
-	local payload = { Result = result, FishName = fight.Species.Name }
+	local payload = { Result = result, FishName = fight.Species.Name, SpeciesId = fight.Species.Id }
 	if result == "Victory" and player.Parent then
 		local playerService = services.PlayerService
 		local data = playerService:GetData(player)
@@ -164,7 +172,9 @@ end
 local function beginAttack(player, fight, now)
 	local attack = FishAttackData.pick(fight.Fish.Tier, random01)
 	local lanes = { fight.Lane }
-	if attack.Lanes >= 2 then
+	if attack.Lanes >= 3 then
+		lanes = table.clone(LANES) -- đòn diện rộng: cả 3 làn
+	elseif attack.Lanes >= 2 then
 		local others = {}
 		for _, lane in LANES do
 			if lane ~= fight.Lane then
@@ -175,7 +185,12 @@ local function beginAttack(player, fight, now)
 	end
 	local windup = fight.Stats.Windup * attack.WindupMult
 	fight.Pending = { Lanes = lanes, ImpactAt = now + windup, Attack = attack }
-	Net.fireClient("Combat", player, "Windup", { Lanes = lanes, Duration = windup, AttackId = attack.Id })
+	Net.fireClient("Combat", player, "Windup", {
+		Lanes = lanes,
+		Duration = windup,
+		AttackId = attack.Id,
+		Unavoidable = attack.Unavoidable == true,
+	})
 end
 
 local function resolveImpact(player, fight, humanoid, now)
@@ -183,18 +198,16 @@ local function resolveImpact(player, fight, humanoid, now)
 	fight.Pending = nil
 	fight.ShotStart = now
 
-	local result = { Hit = false, Dodged = false, Damage = 0, Lanes = pending.Lanes }
-	if table.find(pending.Lanes, fight.Lane) then
+	local unavoidable = pending.Attack.Unavoidable == true
+	local result = { Hit = false, Damage = 0, Lanes = pending.Lanes, Unavoidable = unavoidable }
+	-- Đòn diện rộng luôn trúng (phải chịu đòn); đòn thường trúng nếu người chơi đứng trong làn bị đánh
+	if unavoidable or table.find(pending.Lanes, fight.Lane) then
 		local derived = services.PlayerService:GetDerived(player)
-		if derived and rng:NextNumber() < derived.DodgeChance then
-			result.Dodged = true -- né tự động nhờ Nhanh Nhẹn
-		else
-			local raw = fight.Stats.Damage * pending.Attack.DamageMult
-			local damage = Formulas.damageTaken(raw, derived or { DamageReduction = 0 })
-			humanoid:TakeDamage(damage)
-			result.Hit = true
-			result.Damage = damage
-		end
+		local raw = fight.Stats.Damage * pending.Attack.DamageMult
+		local damage = Formulas.damageTaken(raw, derived or { DamageReduction = 0 })
+		humanoid:TakeDamage(damage)
+		result.Hit = true
+		result.Damage = damage
 	end
 
 	if rng:NextNumber() < fight.Stats.DoubleStrikeChance then
@@ -223,6 +236,10 @@ local function stepFights()
 		end
 
 		FishVisuals.animateFish(fight, now)
+
+		-- Hồi mana
+		fight.Mana = math.min(fight.MaxMana, fight.Mana + fight.ManaRegen * (now - fight.LastManaTick))
+		fight.LastManaTick = now
 
 		local paused = now < fight.PausedUntil
 		local stunned = now < fight.StunUntil
@@ -298,7 +315,8 @@ local function onUseSkill(player, skillId)
 		return
 	end
 	if data.Level < skill.UnlockLevel then
-		playerService:Notify(player, string.format("%s mở khóa ở cấp %d", skill.Name, skill.UnlockLevel), "Error")
+		local L = playerService:Lang(player)
+		playerService:Notify(player, L.t("Server.SkillUnlockAt", L.name(skill), skill.UnlockLevel), "Error")
 		return
 	end
 	local now = os.clock()
@@ -309,12 +327,27 @@ local function onUseSkill(player, skillId)
 	if playerCooldowns[skillId] and now < playerCooldowns[skillId] - 0.05 then
 		return
 	end
+	local manaCost = skill.ManaCost or 0
+	-- cộng phần mana hồi được từ lần cập nhật trước (vòng lặp chạy mỗi khung hình nên chênh lệch rất nhỏ)
+	local mana = math.min(fight.MaxMana, fight.Mana + fight.ManaRegen * (now - fight.LastManaTick))
+	if mana + 0.01 < manaCost then
+		Net.fireClient("Combat", player, "NoMana", { SkillId = skillId, Mana = mana, Cost = manaCost })
+		return
+	end
+	fight.Mana = mana - manaCost
+	fight.LastManaTick = now
 	local cooldown = Formulas.skillCooldown(skill, derived)
 	playerCooldowns[skillId] = now + cooldown
 	local skillLevel = data.SkillLevels[skillId] or 1
 	local cutscene = skill.Cutscene or 0
 
-	Net.fireClient("Combat", player, "Skill", { SkillId = skillId, Cooldown = cooldown, Cutscene = cutscene })
+	Net.fireClient("Combat", player, "Skill", {
+		SkillId = skillId,
+		Cooldown = cooldown,
+		Cutscene = cutscene,
+		Mana = fight.Mana,
+		MaxMana = fight.MaxMana,
+	})
 	if cutscene > 0 then
 		-- Kỹ năng mạnh: cá dừng tấn công, sát thương tính sau cutscene
 		fight.PausedUntil = now + cutscene + Config.Combat.CutsceneBuffer

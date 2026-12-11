@@ -27,12 +27,15 @@ Net.ClientToServer = {
 	SellItem = 10,
 	GutFish = 10,
 	Craft = 10,
-	Train = 10,
+	StartTraining = 3,
+	CancelTraining = 3,
 	BuyEssence = 10,
 	UpgradeSkill = 10,
 	RepairRod = 3,
 	AcceptQuest = 3,
 	TurnInQuest = 3,
+	SetLanguage = 3,
+	Teleport = 2,
 }
 
 -- Server -> Client

@@ -13,6 +13,8 @@ local ORDER = {
 	"FishingService",
 	"CombatService",
 	"CraftingService",
+	"TrainingService",
+	"TeleportService",
 	"ShopService",
 	"QuestService",
 	"MonetizationService",

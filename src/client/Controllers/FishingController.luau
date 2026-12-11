@@ -12,8 +12,10 @@ local Config = require(Shared.Config)
 local FishData = require(Shared.FishData)
 local ItemData = require(Shared.ItemData)
 local Net = require(Shared.Net)
+local Locale = require(Shared.Locale)
 local Rarities = require(Shared.Rarities)
 local ReelSim = require(Shared.ReelSim)
+local ZoneData = require(Shared.ZoneData)
 local Util = require(Shared.Util)
 
 local UI = script.Parent.Parent:WaitForChild("UI")
@@ -110,7 +112,7 @@ function FishingController:AttachBait()
 		Net.fireServer("AttachBait", selectedBait)
 		CharacterFX.onAttachBait(selectedBait)
 	else
-		hud():Toast("Hết mồi câu! Mua ở tiệm Ông Tư hoặc chế tạo Giun Đất từ phân thải.", "Error")
+		hud():Toast(Locale.T("Fishing.NoBait"), "Error")
 	end
 end
 
@@ -120,7 +122,7 @@ function FishingController:ThrowGroundBait()
 	end
 	ensureSelection()
 	if not selectedGroundBait then
-		hud():Toast("Hết mồi nền! Thu phân thải ở nhà xí + gặt lúa mì rồi chế tạo ở Bàn Chế Tạo.", "Error")
+		hud():Toast(Locale.T("Fishing.NoGroundBait"), "Error")
 		return
 	end
 	Net.fireServer("ThrowGroundBait", selectedGroundBait)
@@ -138,20 +140,22 @@ local function buildReelPanel(root)
 		Name = "ReelPanel",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -110),
-		Size = UDim2.fromOffset(520, 170),
+		Size = UDim2.fromOffset(520, 214),
 		Visible = false,
 		Parent = root,
 	})
 	panel.Frame = frame
 	panel.Title = UIKit.label({ Text = "", Font = Theme.FontBold, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 24), Parent = frame })
-	UIKit.label({ Text = "Tiến trình", TextSize = 14, TextColor3 = Theme.SubText, Position = UDim2.fromOffset(16, 40), Size = UDim2.fromOffset(100, 18), Parent = frame })
+	UIKit.label({ TextKey = "Fishing.Progress", TextSize = 14, TextColor3 = Theme.SubText, Position = UDim2.fromOffset(16, 40), Size = UDim2.fromOffset(100, 18), Parent = frame })
 	panel.Progress = UIKit.bar({ Position = UDim2.fromOffset(16, 58), Size = UDim2.new(1, -150, 0, 22), Color = Theme.Progress, Parent = frame })
-	UIKit.label({ Text = "Độ căng dây", TextSize = 14, TextColor3 = Theme.SubText, Position = UDim2.fromOffset(16, 86), Size = UDim2.fromOffset(120, 18), Parent = frame })
+	UIKit.label({ TextKey = "Fishing.Tension", TextSize = 14, TextColor3 = Theme.SubText, Position = UDim2.fromOffset(16, 86), Size = UDim2.fromOffset(120, 18), Parent = frame })
 	panel.Tension = UIKit.bar({ Position = UDim2.fromOffset(16, 104), Size = UDim2.new(1, -150, 0, 22), Color = Theme.Tension, Parent = frame })
-	panel.Hint = UIKit.label({ Text = "", TextSize = 15, Font = Theme.FontBold, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 134), Size = UDim2.new(1, -134, 0, 24), Parent = frame })
+	UIKit.label({ TextKey = "Fishing.Stamina", TextSize = 14, TextColor3 = Theme.SubText, Position = UDim2.fromOffset(16, 132), Size = UDim2.fromOffset(160, 18), Parent = frame })
+	panel.Stamina = UIKit.bar({ Position = UDim2.fromOffset(16, 150), Size = UDim2.new(1, -150, 0, 18), Color = Color3.fromRGB(90, 200, 110), Parent = frame })
+	panel.Hint = UIKit.label({ Text = "", TextSize = 15, Font = Theme.FontBold, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 180), Size = UDim2.new(1, -134, 0, 24), Parent = frame })
 
 	local holdButton = UIKit.button({
-		Text = "KÉO\n(giữ)",
+		TextKey = "Fishing.HoldButton",
 		TextSize = 22,
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -14, 0.5, 10),
@@ -180,16 +184,22 @@ local function updateReelPanel()
 	end
 	panel.Progress:Set(sim.Progress, string.format("%d%%", math.floor(sim.Progress * 100)))
 	panel.Tension:Set(sim.Tension, string.format("%d%%", math.floor(sim.Tension * 100)))
+	local staminaRatio = sim.Stamina / sim.Params.StaminaMax
+	panel.Stamina:Set(staminaRatio, string.format("%d / %d", math.max(0, math.floor(sim.Stamina)), sim.Params.StaminaMax))
+	panel.Stamina.Fill.BackgroundColor3 = if staminaRatio < 0.25 then Color3.fromRGB(255, 140, 40) else Color3.fromRGB(90, 200, 110)
 	local danger = sim.Tension > 0.75
 	panel.Tension.Fill.BackgroundColor3 = if danger then Color3.fromRGB(255, 40, 40) else Theme.Tension
 	if sim.Thrashing then
-		panel.Hint.Text = "🐟 CÁ ĐANG GIÃY! THẢ RA!"
+		panel.Hint.Text = Locale.T("Fishing.HintThrash")
 		panel.Hint.TextColor3 = Theme.Bad
 	elseif danger then
-		panel.Hint.Text = "⚠ Dây sắp đứt — thả ra!"
+		panel.Hint.Text = Locale.T("Fishing.HintDanger")
+		panel.Hint.TextColor3 = Theme.Warn
+	elseif staminaRatio < 0.25 then
+		panel.Hint.Text = Locale.T("Fishing.HintTired")
 		panel.Hint.TextColor3 = Theme.Warn
 	else
-		panel.Hint.Text = "Giữ chuột trái / E / nút KÉO để kéo — nhả ra cho dây chùng"
+		panel.Hint.Text = Locale.T("Fishing.HintHold")
 		panel.Hint.TextColor3 = Theme.SubText
 	end
 	panel.HoldButton.BackgroundColor3 = if isHolding() then Color3.fromRGB(60, 170, 95) else Theme.Good
@@ -212,9 +222,12 @@ local function finishReel(result)
 		end
 	end)
 	if result == "Caught" then
-		hud():SetStatus("Kéo lên được rồi!", Theme.Good)
+		hud():SetStatus(Locale.T("Fishing.StatusCaught"), Theme.Good)
 	elseif result == "Snapped" then
-		hud():Flash("GÃY CẦN!", Theme.Bad)
+		hud():Flash(Locale.T("Fishing.FlashSnapped"), Theme.Bad)
+		hud():ClearStatus()
+	elseif result == "Exhausted" then
+		hud():Flash(Locale.T("Fishing.FlashExhausted"), Theme.Warn)
 		hud():ClearStatus()
 	else
 		hud():ClearStatus()
@@ -257,7 +270,7 @@ local function startReel(payload)
 	FishingController.Phase = "Reeling"
 	CharacterFX.setReeling(true)
 	local rarity = Rarities[payload.Tier]
-	panel.Title.Text = "Đang kéo cá " .. rarity.Name .. "!"
+	panel.Title.Text = Locale.T("Fishing.ReelTitle", Locale.N(rarity))
 	panel.Title.TextColor3 = rarity.Color
 	panel.Frame.Visible = true
 	hud():ClearStatus()
@@ -268,7 +281,7 @@ end
 local function describeFish(fish)
 	local species = FishData.ById[fish.Species]
 	local rarity = Rarities[fish.Tier]
-	return string.format("%s [%s] Lv.%d — %s", species and species.Name or "?", rarity.Name, fish.Level, Util.formatWeight(fish.Weight))
+	return Locale.T("Fishing.FishDesc", species and Locale.N(species) or "?", Locale.N(rarity), fish.Level, Util.formatWeight(fish.Weight, Locale.Current))
 end
 
 local function onFishingEvent(eventName, payload)
@@ -276,18 +289,26 @@ local function onFishingEvent(eventName, payload)
 		FishingController.Phase = "Waiting"
 		CharacterFX.onCast(payload.BobberPosition, payload.InBubbles)
 		if payload.InBubbles then
-			hud():SetStatus("🫧 Phao trong bọt nước — chờ cá cắn câu... (" .. payload.ZoneName .. ")", Theme.SubText)
+			-- Server chỉ gửi tên vùng tiếng Việt: tra ngược về dữ liệu vùng để dịch
+			local zoneName = payload.ZoneName
+			for _, zone in ZoneData do
+				if type(zone) == "table" and zone.Name == zoneName then
+					zoneName = Locale.N(zone)
+					break
+				end
+			end
+			hud():SetStatus(Locale.T("Fishing.CastedBubbles", zoneName), Theme.SubText)
 		else
-			hud():SetStatus("Không có bọt nước ở đây... chắc chỉ câu được rác (nhấn G rải mồi nền)", Theme.Warn)
+			hud():SetStatus(Locale.T("Fishing.CastedNoBubbles"), Theme.Warn)
 		end
 	elseif eventName == "Bite" then
 		FishingController.Phase = "Intro"
 		CharacterFX.onBite(payload.Tier)
 		local rarity = Rarities[payload.Tier]
-		hud():Flash("CÁ CẮN CÂU!", rarity.Color)
-		local text = if payload.Fights then "⚠ Con cá này sẽ phản kháng! Kéo lên để giao tranh." else "Chuẩn bị kéo!"
+		hud():Flash(Locale.T("Fishing.BiteFlash"), rarity.Color)
+		local text = if payload.Fights then Locale.T("Fishing.BiteFights") else Locale.T("Fishing.BiteReady")
 		if payload.HookTooWeak then
-			text ..= " (Móc câu yếu hơn cá — cá giãy mạnh hơn!)"
+			text ..= Locale.T("Fishing.HookTooWeak")
 		end
 		hud():SetStatus(text, if payload.Fights or payload.HookTooWeak then Theme.Warn else Theme.Text)
 		task.delay(Config.Fishing.ReelIntroDelay, function()
@@ -309,20 +330,20 @@ local function onFishingEvent(eventName, payload)
 		end
 		if reason == "Fight" then
 			FishingController.Phase = "Fighting"
-			hud():SetStatus("Con cá phản kháng! Vào trạng thái giao tranh!", Theme.Warn)
+			hud():SetStatus(Locale.T("Fishing.FightStatus"), Theme.Warn)
 		else
 			FishingController.Phase = "Idle"
 			hud():ClearStatus()
 			if reason == "Caught" and payload.Fish then
-				hud():Toast("🎣 Bắt được " .. describeFish(payload.Fish), "Success")
+				hud():Toast(Locale.T("Fishing.ToastCaught", describeFish(payload.Fish)), "Success")
 			elseif reason == "Snapped" then
-				hud():Toast("Gãy cần! Về tiệm Ông Tư để sửa cần câu.", "Error")
+				hud():Toast(Locale.T("Fishing.ToastSnapped"), "Error")
 			elseif reason == "Escaped" then
-				hud():Toast("Cá đã thoát mất...", "Info")
+				hud():Toast(Locale.T("Fishing.ToastEscaped"), "Info")
 			elseif reason == "Cancelled" then
-				hud():Toast("Đã thu câu (mồi vẫn còn trên cần)", "Info")
+				hud():Toast(Locale.T("Fishing.ToastCancelled"), "Info")
 			elseif reason == "Interrupted" then
-				hud():Toast("Đã thu câu vì bạn rời khỏi chỗ câu", "Info")
+				hud():Toast(Locale.T("Fishing.ToastInterrupted"), "Info")
 			end
 			-- "Junk": server đã gửi thông báo thiếu mồi nền
 		end

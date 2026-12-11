@@ -42,9 +42,10 @@ function Util.formatNumber(n)
 	return (n < 0 and "-" or "") .. formatted
 end
 
-function Util.formatWeight(kg)
+-- lang: "vi" (mặc định) hoặc "en" — chỉ khác đơn vị tấn
+function Util.formatWeight(kg, lang)
 	if kg >= 1000 then
-		return string.format("%.2f tấn", kg / 1000)
+		return string.format(if lang == "en" then "%.2f t" else "%.2f tấn", kg / 1000)
 	elseif kg >= 1 then
 		return string.format("%.2f kg", kg)
 	end
