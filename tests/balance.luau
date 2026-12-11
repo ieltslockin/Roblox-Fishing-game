@@ -266,9 +266,10 @@ local function averageFishPrice(tier)
 	if not avgPriceCache[tier] then
 		local sum = 0
 		for _, species in FishData.ByTier[tier] do
-			local avg = (species.MinWeight + species.MaxWeight) / 2
-			-- trọng lượng thực tế lệch về phía nhẹ (rng^1.6) -> ~0.8 lần trung bình
-			sum += Formulas.fishPrice(species, avg * 0.8, 1)
+			-- kỳ vọng giá theo phân bố cân nặng thật (Formulas.rollWeight), lấy mẫu đều 200 điểm
+			for i = 1, 200 do
+				sum += Formulas.fishPrice(species, Formulas.rollWeight(species, (i - 0.5) / 200), 1) / 200
+			end
 		end
 		avgPriceCache[tier] = sum / #FishData.ByTier[tier]
 	end

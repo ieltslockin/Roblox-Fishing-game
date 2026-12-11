@@ -34,16 +34,19 @@ function Formulas.statBreakdown(data)
 			sumInto(gear, item.Stats)
 		end
 	end
+	local title = Config.Titles[tonumber(data.TitleTier) or 0]
 	local breakdown = {}
 	for _, stat in Config.StatOrder do
 		local base = data.Stats and data.Stats[stat] or 0
 		local essence = data.Essence and data.Essence[stat] or 0
 		local percent = data.Trained and data.Trained[stat] or 0
-		local flat = base + essence + gear[stat]
+		local fromTitle = title and title[stat] or 0
+		local flat = base + essence + gear[stat] + fromTitle
 		breakdown[stat] = {
 			Base = base,
 			Essence = essence,
 			Gear = gear[stat],
+			Title = fromTitle,
 			Percent = percent,
 			Flat = flat,
 			Total = math.floor(flat * (1 + percent / 100)),
@@ -59,6 +62,17 @@ function Formulas.statTotals(data)
 		totals[stat] = entry.Total
 	end
 	return totals
+end
+
+-- Bậc danh hiệu mới sau khi câu được cá bậc `fishTier` (defeated = đã thắng giao tranh).
+-- Chỉ tăng; cá bậc >= FightMinTier không thắng giao tranh thì không tính.
+function Formulas.nextTitleTier(current, fishTier, defeated)
+	current = tonumber(current) or 0
+	fishTier = math.clamp(math.floor(tonumber(fishTier) or 0), 0, #Config.Titles)
+	if fishTier >= Config.Fishing.FightMinTier and not defeated then
+		return current
+	end
+	return math.max(current, fishTier)
 end
 
 -- Chỉ số phái sinh. Mỗi chỉ số cơ bản quyết định một mặt:
@@ -235,22 +249,41 @@ function Formulas.rollTier(luck, minTier, maxTier, rng)
 	return weights[#weights].Tier
 end
 
+-- Cân nặng (1 cân ≈ 1 kg): bậc t nặng từ 10^(t-1) đến 10^t cân, mỗi loài một khoảng con trong đó.
+-- Vị trí của cân nặng trong khoảng của loài theo thang log: 0 = nhẹ nhất, 1 = nặng nhất.
+function Formulas.weightPosition(species, weight)
+	local lo, hi = species.MinWeight, species.MaxWeight
+	if not weight or weight <= lo then
+		return 0
+	elseif weight >= hi then
+		return 1
+	end
+	return math.log(weight / lo) / math.log(hi / lo)
+end
+
+-- Tung cân nặng phân bố log, lệch về phía nhẹ (cá nặng hiếm hơn). u = số ngẫu nhiên 0..1.
+function Formulas.rollWeight(species, u)
+	local r = math.clamp(u, 0, 1) ^ Config.Fishing.WeightSkew
+	return species.MinWeight * (species.MaxWeight / species.MinWeight) ^ r
+end
+
 -- Giá bán cá. sellMultiplier = derived.SellMultiplier (từ Sức Hút), mặc định 1.
+-- Cá càng nặng (trong khoảng của loài) càng đắt: hệ số WeightPriceMin..WeightPriceMax theo vị trí log.
 function Formulas.fishPrice(species, weight, sellMultiplier)
 	local rarity = Rarities[species.Tier]
-	local averageWeight = (species.MinWeight + species.MaxWeight) / 2
-	local weightFactor = 0.6 + 0.4 * (weight / averageWeight)
+	local fishing = Config.Fishing
+	local weightFactor = fishing.WeightPriceMin
+		+ (fishing.WeightPriceMax - fishing.WeightPriceMin) * Formulas.weightPosition(species, weight)
 	return math.max(
 		1,
 		math.floor(species.BasePrice * rarity.PriceMult * weightFactor * (sellMultiplier or 1))
 	)
 end
 
--- Số nguyên liệu cơ bản khi mổ cá (1-2, cá to hơn trung bình được 2).
+-- Số nguyên liệu cơ bản khi mổ cá (1-2, cá nặng hơn trung bình — nửa trên khoảng log — được 2).
 -- Sức Hút cho thêm cơ hội +1 (derived.GutBonusChance), tung riêng ở server.
 function Formulas.gutYield(species, weight)
-	local averageWeight = (species.MinWeight + species.MaxWeight) / 2
-	return if weight >= averageWeight then 2 else 1
+	return if Formulas.weightPosition(species, weight) >= 0.5 then 2 else 1
 end
 
 -- ===== Chế tạo =====

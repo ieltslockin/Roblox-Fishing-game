@@ -366,7 +366,21 @@ local function refreshSlots(data)
 			then Theme.Accent
 			else Theme.PanelLight
 	end
-	hero.Name.Text = Players.LocalPlayer.DisplayName .. "  •  " .. Locale.T("Hud.Level", data.Level)
+	-- Danh hiệu (màu độ hiếm của bậc) trước tên
+	local title = Config.Titles[data.TitleTier or 0]
+	hero.Name.RichText = true
+	hero.Name.Text = (
+		if title
+			then string.format(
+				'<font color="#%s">[%s]</font> ',
+				Rarities[data.TitleTier].Color:ToHex(),
+				Locale.N(title)
+			)
+			else ""
+	)
+		.. Players.LocalPlayer.DisplayName
+		.. "  •  "
+		.. Locale.T("Hud.Level", data.Level)
 end
 
 -- ===== Hộp: 2 cách tăng chỉ số =====
@@ -417,6 +431,7 @@ local function renderPopup()
 	end)
 	popup:SetIcon(stat)
 	popup.Effect.Text = statEffectText(stat, derived)
+		.. if entry.Title > 0 then "  " .. Locale.T("Character.TitleBonus", entry.Title) else ""
 
 	-- Cách 1: lên cấp (đơn vị)
 	local levelCard = optionCard(1, "Star", Locale.T("Character.OptionLevel"), Theme.Accent)

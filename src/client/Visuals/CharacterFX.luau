@@ -24,6 +24,8 @@ local BaitModels = require(script.Parent:WaitForChild("BaitModels"))
 local Activities = require(script.Parent:WaitForChild("CharacterActivities"))
 local SkillFX = require(script.Parent:WaitForChild("SkillFX"))
 local MovementFX = require(script.Parent:WaitForChild("MovementFX"))
+local NpcReactions = require(script.Parent:WaitForChild("NpcReactions"))
+local TitleTags = require(script.Parent:WaitForChild("TitleTags"))
 
 local CharacterFX = {}
 
@@ -1631,6 +1633,9 @@ function CharacterFX.init(_context)
 	})
 	-- Cảm giác di chuyển: nghiêng / nhún / nhảy / bụi chân cho mọi nhân vật gần
 	MovementFX.start()
+	-- Danh hiệu trên đầu người chơi + NPC kính chào / khinh bỉ theo danh hiệu
+	TitleTags.start()
+	NpcReactions.start()
 	-- Chiêu của người chơi khác (attribute SkillCast)
 	SkillFX.start({
 		hasAnimation = function(key)
