@@ -166,6 +166,19 @@ function FishVisuals.buildFishModel(species, tier, level, cframe, barHeight)
 	return model, fill
 end
 
+-- Boss thế giới (WorldBossService): mô hình cá thường phóng to + thanh máu lớn, nhìn thấy từ xa
+function FishVisuals.buildBossModel(species, tier, level, cframe, barHeight)
+	local model, fill = FishVisuals.buildFishModel(species, tier, level, cframe, barHeight)
+	local gui = fill:FindFirstAncestorOfClass("BillboardGui")
+	if gui then
+		gui.Size = UDim2.fromOffset(420, 96)
+		gui.MaxDistance = 1500
+		gui.AlwaysOnTop = true
+	end
+	model.Name = "WorldBoss"
+	return model, fill
+end
+
 function FishVisuals.updateHealthBar(fight)
 	local fill = fight.HealthFill
 	if not fill or not fill.Parent then

@@ -292,7 +292,8 @@ function FishingService:GiveFish(player, fish, defeated)
 end
 
 -- Lý do không thả câu được ở chỗ này (khóa chuỗi Server.* kèm tham số), nil nếu được
-local function castProblem(player, data, root, zone, waterY)
+-- castTarget (tùy chọn): chỗ phao rơi — khi Boss Thế Giới còn trên biển, cá thường hoảng sợ không cắn câu
+local function castProblem(player, data, root, zone, waterY, castTarget)
 	local rodId = data.Equipped.Rod
 	if not rodId or not ItemData.ById[rodId] then
 		return "Server.NoRodEquipped"
@@ -313,7 +314,19 @@ local function castProblem(player, data, root, zone, waterY)
 		local L = services.PlayerService:Lang(player)
 		return "Server.ZoneNeedLevel", zone.RequiredLevel, L.name(zone)
 	end
+	if services.WorldBossService:CastOutcome(castTarget) == "Scared" then
+		return "WorldBoss.FishScared"
+	end
 	return nil
+end
+
+-- Boss Thế Giới: quăng câu gần boss = vào trận chung (không cần mồi, không tạo phiên câu thường)
+local function tryJoinBoss(player, castTarget)
+	if not services.WorldBossService:TryJoin(player, castTarget) then
+		return false
+	end
+	Net.fireClient("Fishing", player, "Ended", { Reason = "Fight" })
+	return true
 end
 
 -- Thả phao xuống castTarget (đã kiểm tra mồi câu). Trả về true nếu bắt đầu phiên câu.
@@ -325,17 +338,20 @@ local function startCast(player, castTarget)
 		return false
 	end
 	local L = playerService:Lang(player)
-	if data.AttachedBait == "" or not ItemData.ById[data.AttachedBait] then
-		notify(player, L.t("Server.NoBaitAttached"), "Error")
-		return false
-	end
 	local flat = Vector3.new(castTarget.X - root.Position.X, 0, castTarget.Z - root.Position.Z)
 	if flat.Magnitude > Config.Fishing.MaxCastDistance + 4 then
 		notify(player, L.t("Server.FaceSeaToCast"), "Error")
 		return false
 	end
+	if tryJoinBoss(player, castTarget) then
+		return true
+	end
+	if data.AttachedBait == "" or not ItemData.ById[data.AttachedBait] then
+		notify(player, L.t("Server.NoBaitAttached"), "Error")
+		return false
+	end
 	local _, zone, waterY = services.WorldService:FindZoneAt(castTarget)
-	local problem, a, b = castProblem(player, data, root, zone, waterY)
+	local problem, a, b = castProblem(player, data, root, zone, waterY, castTarget)
 	if problem then
 		notify(player, L.t(problem, a, b), "Error")
 		return false
@@ -536,9 +552,12 @@ local function onAutoFish(player, target, groundBaitId, baitId)
 		return
 	end
 	local castTarget = resolveTarget(root, target)
+	if tryJoinBoss(player, castTarget) then
+		return
+	end
 	-- Kiểm tra trước để không phí mồi nền khi đằng nào cũng không thả câu được
 	local _, zone, waterY = services.WorldService:FindZoneAt(castTarget)
-	local problem, a, b = castProblem(player, data, root, zone, waterY)
+	local problem, a, b = castProblem(player, data, root, zone, waterY, castTarget)
 	if problem then
 		notify(player, playerService:Lang(player).t(problem, a, b), "Error")
 		stopped("CastProblem")
@@ -566,6 +585,12 @@ function FishingService:Bite(player, session)
 	local data = playerService:GetData(player)
 	local derived = playerService:GetDerived(player)
 	if not data or not derived then
+		self:EndSession(player, "Interrupted")
+		return
+	end
+	if services.WorldBossService:IsAlive() then
+		-- Boss Thế Giới xuất hiện trong lúc chờ: cá thường hoảng sợ bỏ đi
+		notify(player, playerService:Lang(player).t("WorldBoss.FishScared"), "Error")
 		self:EndSession(player, "Interrupted")
 		return
 	end

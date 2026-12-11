@@ -250,10 +250,11 @@ local function onGutFish(player, target)
 	local bonusCount = 0
 	local kept = {}
 	for _, fish in data.FishBag do
-		local match = target == "ALL"
+		local species = FishData.ById[fish.Species]
+		-- "ALL" không mổ nhầm cá Boss Thế Giới (phải chọn đúng con)
+		local match = (target == "ALL" and not (species and species.Boss))
 			or fish.Uid == target
 			or (typeof(target) == "number" and fish.Tier == target)
-		local species = FishData.ById[fish.Species]
 		if match and species then
 			local materialId = ItemData.materialFor(fish.Tier)
 			local amount = Formulas.gutYield(species, fish.Weight)
@@ -274,7 +275,7 @@ local function onGutFish(player, target)
 	data.FishBag = kept
 	local L = playerService:Lang(player)
 	local parts = {}
-	for tier = 1, 10 do
+	for tier = 1, ItemData.BossTier do
 		local materialId = ItemData.materialFor(tier)
 		local amount = gained[materialId]
 		if amount then
@@ -283,7 +284,7 @@ local function onGutFish(player, target)
 		end
 	end
 	playerService:Changed(player)
-	for tier = 10, 1, -1 do
+	for tier = ItemData.BossTier, 1, -1 do
 		local materialId = ItemData.materialFor(tier)
 		if gained[materialId] then
 			showAction(player, "Gut", materialId)
