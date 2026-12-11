@@ -210,12 +210,19 @@ local function rodPiece(model, handle, name, size, offset, color, props)
 end
 
 -- Dựng cần câu trong hệ tọa độ "grip": gốc ở tay, cần chĩa theo -Z
-local function buildRod(character, hand, tier)
+-- Tư thế cầm cần trên tay (cần chĩa ra trước, ngóc lên 40°)
+local function handGrip(hand)
+	local gripOffset = if hand.Name == "RightHand" then 0 else hand.Size.Y / 2 - 0.2
+	return hand.CFrame * CFrame.new(0, -gripOffset, -0.1) * CFrame.Angles(rad(40), 0, 0)
+end
+
+-- Dựng cần gắn vào `hand` (Part bất kỳ: bàn tay hoặc thân). options: { Name, Grip (CFrame thế giới), TipName }
+local function buildRod(character, hand, tier, options)
+	options = options or {}
 	local style = ROD_STYLES[math.clamp(tier, 1, #ROD_STYLES)]
 	local model = Instance.new("Model")
-	model.Name = "FishingRodVisual"
-	local gripOffset = if hand.Name == "RightHand" then 0 else hand.Size.Y / 2 - 0.2
-	local grip = hand.CFrame * CFrame.new(0, -gripOffset, -0.1) * CFrame.Angles(rad(40), 0, 0)
+	model.Name = options.Name or "FishingRodVisual"
+	local grip = options.Grip or handGrip(hand)
 
 	-- Cán (Part gốc, hàn vào tay bằng Weld để giữ đúng góc dù tay cử động)
 	local handle = Instance.new("Part")
@@ -467,7 +474,7 @@ local function buildRod(character, hand, tier)
 	-- Đầu cần: Attachment "Tip"
 	local tipPart = blanks[#blanks]
 	local tip = Instance.new("Attachment")
-	tip.Name = "Tip"
+	tip.Name = options.TipName or "Tip"
 	-- Trục X của Tip chĩa dọc theo cần (để dây câu rời đầu cần theo hướng cần rồi mới võng xuống)
 	tip.CFrame =
 		CFrame.fromMatrix(Vector3.new(0, 0, -tipPart.Size.Z / 2), Vector3.new(0, 0, -1), Vector3.yAxis)
@@ -844,5 +851,117 @@ function FishingVisuals.createBubbles(position, item, ownerName)
 	foam.Parent = workspace
 	return foam
 end
+
+-- ===== Cần câu theo người: đeo chéo sau lưng khi đi lại, cầm trên tay khi giao tranh =====
+-- Server đặt attribute trên Model nhân vật: EquippedRod (Rod_1..Rod_10), RodInHand (đang câu / giao tranh).
+--   * Có "FishingRodVisual" (đang câu, createVisuals dựng) -> không vẽ thêm.
+--   * RodInHand = true (giao tranh)  -> "HeldRodVisual" trên tay phải (có Attachment "Tip" cho vệt Quất Cần).
+--   * còn lại                        -> "BackRodVisual" đeo chéo sau lưng (Tip đặt tên "BackTip").
+-- Mọi Part: Massless, không va chạm, CanQuery/CanTouch = false. Dựng phía server nên ai cũng thấy.
+local function torsoOf(character)
+	return character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+end
+
+local function backGrip(torso)
+	-- Cán ở hông phải phía sau, cần chĩa chéo lên qua vai trái
+	local base = Vector3.new(0.55, -0.8, torso.Size.Z / 2 + 0.28)
+	local direction = Vector3.new(-0.42, 0.9, 0).Unit
+	return torso.CFrame * CFrame.lookAt(base, base + direction, Vector3.zAxis)
+end
+
+local function refreshCarriedRod(character)
+	if not character.Parent then
+		return
+	end
+	local inHand = character:GetAttribute("RodInHand") == true
+	local fishing = character:FindFirstChild("FishingRodVisual") ~= nil
+	local tier = resolveRodTier(character, character:GetAttribute("EquippedRod"))
+	local wantBack = not inHand and not fishing
+	local wantHeld = inHand and not fishing
+	for name, wanted in { BackRodVisual = wantBack, HeldRodVisual = wantHeld } do
+		local existing = character:FindFirstChild(name)
+		if existing and (not wanted or existing:GetAttribute("RodTier") ~= tier) then
+			existing:Destroy()
+			existing = nil
+		end
+		if wanted and not existing then
+			if name == "BackRodVisual" then
+				local torso = torsoOf(character)
+				if torso then
+					buildRod(
+						character,
+						torso,
+						tier,
+						{ Name = name, Grip = backGrip(torso), TipName = "BackTip" }
+					)
+				end
+			else
+				local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
+				if hand then
+					buildRod(character, hand, tier, { Name = name })
+				end
+			end
+		end
+	end
+end
+
+FishingVisuals.refreshCarriedRod = refreshCarriedRod
+
+local watched = setmetatable({}, { __mode = "k" })
+local function watchCharacter(character)
+	if watched[character] then
+		return
+	end
+	watched[character] = true
+	local pending = false
+	local function schedule()
+		if pending then
+			return
+		end
+		pending = true
+		task.defer(function()
+			pending = false
+			refreshCarriedRod(character)
+		end)
+	end
+	character:GetAttributeChangedSignal("RodInHand"):Connect(schedule)
+	character:GetAttributeChangedSignal("EquippedRod"):Connect(schedule)
+	character.ChildAdded:Connect(function(child)
+		if child.Name == "FishingRodVisual" or child.Name == "UpperTorso" or child.Name == "Torso" then
+			schedule()
+		end
+	end)
+	character.ChildRemoved:Connect(function(child)
+		if child.Name == "FishingRodVisual" then
+			schedule()
+		end
+	end)
+	-- Chờ thân nhân vật có đủ (Torso / UpperTorso) rồi mới đeo cần
+	task.spawn(function()
+		local deadline = os.clock() + 10
+		while character.Parent and not torsoOf(character) and os.clock() < deadline do
+			task.wait(0.2)
+		end
+		schedule()
+	end)
+end
+
+function FishingVisuals.startRodWatcher()
+	local function onPlayer(player)
+		if player.Character then
+			watchCharacter(player.Character)
+		end
+		player.CharacterAdded:Connect(watchCharacter)
+	end
+	for _, player in Players:GetPlayers() do
+		onPlayer(player)
+	end
+	Players.PlayerAdded:Connect(onPlayer)
+end
+
+-- Tự chạy khi FishingService nạp module này trên server
+task.defer(function()
+	FishingVisuals.startRodWatcher()
+end)
 
 return FishingVisuals

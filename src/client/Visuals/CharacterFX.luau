@@ -14,11 +14,13 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared.Config)
 local Rarities = require(Shared.Rarities)
 local SkillData = require(Shared.SkillData)
 
 local FXKit = require(script.Parent:WaitForChild("FXKit"))
 local Anim = require(script.Parent:WaitForChild("ProceduralAnim"))
+local FirstPerson = require(script.Parent:WaitForChild("FirstPerson"))
 
 local CharacterFX = {}
 
@@ -415,44 +417,280 @@ local function rodTipTrail(color, seconds)
 end
 
 -- ===== Câu cá =====
+-- ===== Góc nhìn thứ nhất: rải mồi nền + gắn mồi vào móc =====
+-- Thời lượng khớp thời gian chờ của server (Config.Fishing.*ActionTime) để chuỗi "chạm mặt nước" liền mạch.
+local function actionTime(field, default)
+	local fishing = Config.Fishing
+	local value = fishing and fishing[field]
+	return if type(value) == "number" and value > 0 then value else default
+end
+
+-- Mô hình mồi theo cấp (Giun Đất ... Mồi Hoàng Kim): danh sách khối { Shape, Size, Offset, Color, Neon }
+local BAIT_SHAPES = {
+	{ -- 1 giun đất: ba đốt hồng nâu cong
+		{
+			"Ball",
+			Vector3.new(0.16, 0.16, 0.28),
+			CFrame.new(0, 0, -0.18) * CFrame.Angles(0, 0.5, 0),
+			Color3.fromRGB(200, 120, 110),
+		},
+		{ "Ball", Vector3.new(0.17, 0.17, 0.3), CFrame.new(0, 0, 0), Color3.fromRGB(185, 105, 95) },
+		{
+			"Ball",
+			Vector3.new(0.15, 0.15, 0.26),
+			CFrame.new(0.08, 0, 0.18) * CFrame.Angles(0, -0.6, 0),
+			Color3.fromRGB(205, 130, 120),
+		},
+	},
+	{ -- 2 dế mèn
+		{ "Ball", Vector3.new(0.22, 0.18, 0.4), CFrame.new(0, 0, 0), Color3.fromRGB(70, 50, 30) },
+		{
+			"Block",
+			Vector3.new(0.4, 0.03, 0.03),
+			CFrame.new(0, -0.05, 0.08) * CFrame.Angles(0, 0, 0.4),
+			Color3.fromRGB(50, 35, 20),
+		},
+	},
+	{ -- 3 tôm tươi: thân cong cam + đuôi
+		{ "Ball", Vector3.new(0.2, 0.2, 0.3), CFrame.new(0, 0, -0.12), Color3.fromRGB(245, 140, 90) },
+		{
+			"Ball",
+			Vector3.new(0.17, 0.17, 0.26),
+			CFrame.new(0, -0.06, 0.1) * CFrame.Angles(0.6, 0, 0),
+			Color3.fromRGB(240, 120, 80),
+		},
+		{ "Block", Vector3.new(0.18, 0.03, 0.12), CFrame.new(0, -0.14, 0.24), Color3.fromRGB(250, 160, 110) },
+	},
+	{ -- 4 mực ống
+		{ "Block", Vector3.new(0.16, 0.16, 0.36), CFrame.new(0, 0, 0), Color3.fromRGB(245, 235, 225) },
+		{ "Block", Vector3.new(0.04, 0.04, 0.22), CFrame.new(-0.04, 0, 0.28), Color3.fromRGB(235, 200, 200) },
+		{ "Block", Vector3.new(0.04, 0.04, 0.22), CFrame.new(0.04, 0, 0.28), Color3.fromRGB(235, 200, 200) },
+	},
+	{ -- 5 cá mồi bạc
+		{ "Ball", Vector3.new(0.14, 0.2, 0.42), CFrame.new(0, 0, 0), Color3.fromRGB(205, 215, 225) },
+		{ "Block", Vector3.new(0.03, 0.16, 0.12), CFrame.new(0, 0, 0.26), Color3.fromRGB(180, 190, 205) },
+	},
+	{ -- 6 cua biển: mai + hai càng
+		{
+			"Cylinder",
+			Vector3.new(0.1, 0.34, 0.34),
+			CFrame.Angles(0, 0, math.pi / 2),
+			Color3.fromRGB(230, 110, 60),
+		},
+		{ "Ball", Vector3.new(0.12, 0.1, 0.16), CFrame.new(-0.2, 0, -0.14), Color3.fromRGB(215, 90, 50) },
+		{ "Ball", Vector3.new(0.12, 0.1, 0.16), CFrame.new(0.2, 0, -0.14), Color3.fromRGB(215, 90, 50) },
+	},
+	{ -- 7 sò huyết
+		{ "Ball", Vector3.new(0.3, 0.16, 0.26), CFrame.new(0, 0, 0), Color3.fromRGB(120, 40, 45) },
+	},
+	{ -- 8 bạch tuộc con
+		{ "Ball", Vector3.new(0.24, 0.24, 0.24), CFrame.new(0, 0.05, 0), Color3.fromRGB(150, 80, 170) },
+		{
+			"Block",
+			Vector3.new(0.04, 0.2, 0.04),
+			CFrame.new(-0.07, -0.12, 0) * CFrame.Angles(0, 0, 0.4),
+			Color3.fromRGB(170, 100, 190),
+		},
+		{
+			"Block",
+			Vector3.new(0.04, 0.2, 0.04),
+			CFrame.new(0.07, -0.12, 0) * CFrame.Angles(0, 0, -0.4),
+			Color3.fromRGB(170, 100, 190),
+		},
+	},
+	{ -- 9 mồi ngọc trai
+		{ "Ball", Vector3.new(0.22, 0.22, 0.22), CFrame.new(0, 0, 0), Color3.fromRGB(250, 245, 255), true },
+	},
+	{ -- 10 mồi hoàng kim
+		{ "Ball", Vector3.new(0.26, 0.22, 0.24), CFrame.new(0, 0, 0), Color3.fromRGB(255, 205, 70), true },
+	},
+}
+
+local function buildBait(tier)
+	local spec = BAIT_SHAPES[math.clamp(tier, 1, #BAIT_SHAPES)]
+	local parts = {}
+	for _, piece in spec do
+		local shape = piece[1]
+		local p = FXKit.part({
+			Name = "Bait",
+			Shape = Enum.PartType[shape],
+			Size = piece[2],
+			Color = piece[4],
+			Material = if piece[5] then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+		})
+		table.insert(parts, { Part = p, Offset = piece[3] })
+	end
+	if tier >= 9 then
+		local light = Instance.new("PointLight")
+		light.Color = spec[1][4]
+		light.Range = 4
+		light.Brightness = 1.5
+		light.Parent = parts[1].Part
+	end
+	return {
+		Place = function(cf)
+			for _, entry in parts do
+				entry.Part.CFrame = cf * entry.Offset
+			end
+		end,
+		Destroy = function()
+			for _, entry in parts do
+				entry.Part:Destroy()
+			end
+		end,
+	}
+end
+
+-- CFrame bàn tay (R15: Hand; R6: đầu dưới cánh tay)
+local function handCFrame(side)
+	local hand = handPart(side)
+	if not hand then
+		local root = rootPart()
+		return root and root.CFrame or CFrame.new()
+	end
+	if hand.Name == "Right Arm" or hand.Name == "Left Arm" then
+		return hand.CFrame * CFrame.new(0, -hand.Size.Y / 2, 0)
+	end
+	return hand.CFrame
+end
+
+local function feetFront(distance)
+	local root = rootPart()
+	if not root then
+		return Vector3.zero
+	end
+	return root.Position - UP * (groundOffset() - 0.1) + root.CFrame.LookVector * (distance or 1.6)
+end
+
 function CharacterFX.onThrowGroundBait(waterPosition)
+	local D = actionTime("GroundBaitActionTime", 1.5)
+	local tScoop, tWind, tThrow = D * 0.3, D * 0.45, D * 0.52
+	local alive = true
+	-- Xô mồi nền ở tay trái + nắm mồi ở tay phải (chỉ phía mình)
+	local bucket = FXKit.part({
+		Name = "GroundBaitBucket",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.9, 1.1, 1.1),
+		Color = Color3.fromRGB(60, 120, 200),
+		Material = Enum.Material.SmoothPlastic,
+	})
+	local mash = FXKit.part({
+		Name = "GroundBaitMash",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.1, 0.95, 0.95),
+		Color = Color3.fromRGB(140, 100, 55),
+		Material = Enum.Material.Sand,
+	})
+	local handful = FXKit.part({
+		Name = "Handful",
+		Shape = Enum.PartType.Ball,
+		Size = Vector3.one * 0.45,
+		Color = Color3.fromRGB(150, 105, 55),
+		Material = Enum.Material.Sand,
+		Transparency = 1,
+	})
+	local leadBall = nil
+	local function bucketCFrame()
+		return CFrame.new(handCFrame("Left").Position + Vector3.new(0, -0.35, 0))
+			* CFrame.Angles(0, 0, math.pi / 2)
+	end
+	FXKit.run(D, function(_, elapsed)
+		bucket.CFrame = bucketCFrame()
+		mash.CFrame = bucketCFrame() * CFrame.new(0.4, 0, 0)
+		local inHand = elapsed > tScoop * 0.8 and elapsed < tThrow
+		handful.Transparency = if inHand then 0 else 1
+		handful.Position = handCFrame("Right").Position
+	end, function()
+		return alive
+	end, function()
+		bucket:Destroy()
+		mash:Destroy()
+		handful:Destroy()
+	end)
+
+	-- Góc nhìn thứ nhất: nhìn xuống xô -> ngẩng lên theo nắm mồi bay ra mặt nước
+	local started = os.clock()
+	FirstPerson.enter(function()
+		local elapsed = os.clock() - started
+		if elapsed < tWind then
+			return bucket.Position + Vector3.new(0, 0.3, 0)
+		elseif leadBall and leadBall.Parent then
+			return leadBall.Position
+		end
+		return waterPosition or (handCFrame("Right").Position + rootPart().CFrame.LookVector * 10)
+	end)
+	FirstPerson.release(D + 0.15) -- gắn mồi ngay sau đó thì giữ nguyên góc nhìn
+
 	playAction("ThrowGroundBait", {
-		Duration = 0.75,
+		Duration = D,
 		Keys = {
+			-- Bốc mồi: tay trái nâng xô trước bụng, tay phải thọc vào xô
 			{
-				t = 0.25,
+				t = tScoop * 0.5,
 				pose = {
-					rArmFwd = -45,
-					rArmOut = 15,
-					rElbow = 20,
-					torsoTurn = -25,
-					torsoBend = -5,
-					lArmFwd = 35,
-					lArmOut = 10,
+					lArmFwd = 70,
+					lArmOut = -18,
+					lElbow = 60,
+					rArmFwd = 55,
+					rArmOut = -32,
+					rElbow = 55,
+					torsoBend = 14,
+					neckNod = 30,
 				},
 				ease = "out",
 			},
 			{
-				t = 0.42,
-				pose = { rArmFwd = 125, rElbow = 10, torsoTurn = 20, torsoBend = 15, lArmFwd = -15 },
+				t = tScoop,
+				pose = {
+					lArmFwd = 70,
+					lArmOut = -18,
+					lElbow = 60,
+					rArmFwd = 48,
+					rArmOut = -34,
+					rElbow = 40,
+					torsoBend = 16,
+					neckNod = 32,
+				},
+			},
+			-- Lấy đà: tay phải vung ra sau vai, người xoay
+			{
+				t = tWind,
+				pose = {
+					lArmFwd = 45,
+					lArmOut = 10,
+					lElbow = 40,
+					rArmFwd = 150,
+					rArmOut = 20,
+					rElbow = 95,
+					torsoTurn = -22,
+					torsoBend = -4,
+				},
+				ease = "out",
+			},
+			-- Ném + vung theo đà
+			{
+				t = tThrow,
+				pose = { rArmFwd = 95, rElbow = 5, torsoTurn = 18, torsoBend = 12, lArmFwd = 20 },
 				ease = "in",
 			},
-			{ t = 0.75, pose = NEUTRAL },
+			{ t = D * 0.8, pose = { rArmFwd = 60, rElbow = 10, torsoTurn = 8, torsoBend = 6, lArmFwd = 15 } },
+			{ t = D, pose = NEUTRAL },
 		},
 		Events = {
 			{
-				t = 0.38,
+				t = tThrow,
 				fn = function()
 					if not waterPosition then
 						return
 					end
-					local from = handPosition("Right")
+					local from = handCFrame("Right").Position
 					local rng = Random.new()
 					local colors = {
 						Color3.fromRGB(150, 105, 55),
 						Color3.fromRGB(200, 165, 80),
 						Color3.fromRGB(120, 85, 45),
 					}
+					local flight = math.max(0.35, D - tThrow - 0.25)
 					for i = 1, 9 do
 						local target = waterPosition
 							+ Vector3.new(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3))
@@ -464,8 +702,11 @@ function CharacterFX.onThrowGroundBait(waterPosition)
 							Color = colors[(i % 3) + 1],
 							Material = Enum.Material.Sand,
 						})
+						if i == 1 then
+							leadBall = ball
+						end
 						local height = rng:NextNumber(5, 8)
-						local seconds = rng:NextNumber(0.55, 0.75)
+						local seconds = flight * rng:NextNumber(0.9, 1.1)
 						FXKit.run(
 							seconds,
 							function(a)
@@ -473,78 +714,182 @@ function CharacterFX.onThrowGroundBait(waterPosition)
 							end,
 							nil,
 							function()
-								ball:Destroy()
 								if i % 3 == 0 then
-									FXKit.ring(target + UP * 0.1, 0.5, 3, WHITE, 0.4)
+									FXKit.ring(target + UP * 0.05, 0.5, 4, Color3.fromRGB(220, 240, 255), 0.5)
 								end
+								ball:Destroy()
 							end
 						)
 					end
-					FXKit.burst(from, {
-						Color = Color3.fromRGB(190, 150, 90),
-						Count = 10,
-						Speed = NumberRange.new(4, 8),
-						Spread = Vector2.new(40, 40),
-						LightEmission = 0,
-						Lifetime = NumberRange.new(0.3, 0.6),
-					})
+					task.delay(flight, function()
+						FXKit.crystalSplash(waterPosition, Color3.fromRGB(230, 245, 255), 6, 8)
+					end)
 				end,
 			},
 		},
 	})
+	task.delay(D + 0.2, function()
+		alive = false
+	end)
 end
 
 function CharacterFX.onAttachBait(baitId)
+	local D = actionTime("AttachBaitActionTime", 1.4)
 	local tier = tonumber(string.match(tostring(baitId or ""), "_(%d+)$")) or 1
+	local tPick, tLift, tHook = D * 0.22, D * 0.38, D * 0.6
+	local alive = true
+	-- Hộp mồi dưới chân, móc câu ở tay trái, con mồi theo tay phải rồi nằm trên móc
+	local tinPosition = feetFront(1.4)
+	local tin = FXKit.part({
+		Name = "BaitTin",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.5, 1, 1),
+		CFrame = CFrame.new(tinPosition + UP * 0.25) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = Color3.fromRGB(170, 175, 180),
+		Material = Enum.Material.Metal,
+	})
+	local soil = FXKit.part({
+		Name = "BaitTinSoil",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.05, 0.85, 0.85),
+		CFrame = CFrame.new(tinPosition + UP * 0.5) * CFrame.Angles(0, 0, math.pi / 2),
+		Color = Color3.fromRGB(90, 65, 40),
+		Material = Enum.Material.Ground,
+	})
+	local shank = FXKit.part({
+		Name = "HookShank",
+		Size = Vector3.new(0.05, 0.4, 0.05),
+		Color = Color3.fromRGB(200, 205, 215),
+		Material = Enum.Material.Metal,
+	})
+	local bend = FXKit.part({
+		Name = "HookBend",
+		Size = Vector3.new(0.05, 0.05, 0.2),
+		Color = Color3.fromRGB(200, 205, 215),
+		Material = Enum.Material.Metal,
+	})
+	local barb = FXKit.part({
+		Name = "HookBarb",
+		Size = Vector3.new(0.05, 0.16, 0.05),
+		Color = Color3.fromRGB(200, 205, 215),
+		Material = Enum.Material.Metal,
+	})
+	local line = FXKit.part({
+		Name = "HookLine",
+		Size = Vector3.new(0.03, 1.6, 0.03),
+		Color = Color3.fromRGB(240, 240, 240),
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = 0.2,
+	})
+	local bait = buildBait(tier)
+	local hooked = false
+	local function hookCFrame()
+		local root = rootPart()
+		local facing = if root then root.CFrame - root.CFrame.Position else CFrame.new()
+		return CFrame.new(handCFrame("Left").Position + UP * 0.25) * facing
+	end
+	FXKit.run(D, function(_, elapsed)
+		local hookCF = hookCFrame()
+		shank.CFrame = hookCF
+		bend.CFrame = hookCF * CFrame.new(0, -0.2, -0.08)
+		barb.CFrame = hookCF * CFrame.new(0, -0.13, -0.18)
+		line.CFrame = hookCF * CFrame.new(0, 1, 0)
+		if hooked then
+			bait.Place(
+				hookCF * CFrame.new(0, -0.1, -0.12) * CFrame.Angles(0, 0, math.sin(elapsed * 18) * 0.25)
+			)
+		elseif elapsed < tPick then
+			bait.Place(CFrame.new(tinPosition + UP * 0.6) * CFrame.Angles(0, elapsed * 4, 0))
+		else
+			bait.Place(
+				handCFrame("Right")
+					* CFrame.new(0, -0.15, -0.1)
+					* CFrame.Angles(0, math.sin(elapsed * 22) * 0.4, 0)
+			)
+		end
+	end, function()
+		return alive
+	end, function()
+		for _, part in { tin, soil, shank, bend, barb, line } do
+			part:Destroy()
+		end
+		bait.Destroy()
+	end)
+
+	-- Góc nhìn thứ nhất: nhìn hộp mồi -> nhìn tay xỏ mồi vào móc
+	local started = os.clock()
+	FirstPerson.enter(function()
+		if os.clock() - started < tPick then
+			return tinPosition + UP * 0.3
+		end
+		return shank.Position + Vector3.new(0, -0.3, 0)
+	end)
+	-- Về góc thứ ba đúng lúc server thả câu (Config.Fishing.AttachBaitActionTime)
+	FirstPerson.release(math.max(0, D - 0.35))
+
 	playAction("AttachBait", {
-		Duration = 0.9,
+		Duration = D,
 		Keys = {
+			-- Cúi bốc mồi trong hộp, tay trái giơ móc
 			{
-				t = 0.2,
+				t = tPick,
 				pose = {
-					rArmFwd = 70,
-					rArmOut = -28,
-					rElbow = 75,
-					lArmFwd = 70,
-					lArmOut = -28,
-					lElbow = 75,
-					neckNod = 28,
-					torsoBend = 8,
-				},
-			},
-			{
-				t = 0.45,
-				pose = {
-					rArmFwd = 72,
-					rArmOut = -28,
-					rElbow = 95,
-					lArmFwd = 68,
-					lArmOut = -28,
-					lElbow = 60,
-					neckNod = 30,
-					torsoBend = 8,
-				},
-			},
-			{
-				t = 0.65,
-				pose = {
-					rArmFwd = 68,
-					rArmOut = -28,
-					rElbow = 70,
 					lArmFwd = 72,
-					lArmOut = -28,
-					lElbow = 90,
+					lArmOut = -12,
+					lElbow = 55,
+					rArmFwd = 32,
+					rArmOut = -10,
+					rElbow = 20,
+					torsoBend = 22,
 					neckNod = 30,
-					torsoBend = 8,
+					rootDrop = 0.25,
+					rKnee = 18,
+					lKnee = 18,
+				},
+				ease = "out",
+			},
+			-- Nhấc mồi lên ngang ngực
+			{
+				t = tLift,
+				pose = {
+					lArmFwd = 75,
+					lArmOut = -18,
+					lElbow = 60,
+					rArmFwd = 70,
+					rArmOut = -25,
+					rElbow = 75,
+					torsoBend = 10,
+					neckNod = 28,
 				},
 			},
-			{ t = 0.9, pose = NEUTRAL },
+			-- Xỏ mồi vào móc (hai tay chụm lại, rung nhẹ)
+			{
+				t = tHook,
+				pose = {
+					lArmFwd = 76,
+					lArmOut = -26,
+					lElbow = 62,
+					rArmFwd = 74,
+					rArmOut = -36,
+					rElbow = 80,
+					torsoBend = 10,
+					neckNod = 30,
+				},
+			},
+			-- Giơ móc lên ngắm, tay phải hạ xuống
+			{
+				t = D * 0.82,
+				pose = { lArmFwd = 95, lArmOut = -14, lElbow = 50, rArmFwd = 25, rElbow = 20, neckNod = 18 },
+				ease = "out",
+			},
+			{ t = D, pose = NEUTRAL },
 		},
 		Events = {
 			{
-				t = 0.5,
+				t = tHook,
 				fn = function()
-					FXKit.burst(handPosition("Right"), {
+					hooked = true
+					FXKit.burst(shank.Position, {
 						Color = ColorSequence.new(WHITE, rarityColor(tier)),
 						Count = 8 + tier,
 						Speed = NumberRange.new(2, 5),
@@ -552,7 +897,7 @@ function CharacterFX.onAttachBait(baitId)
 						Acceleration = Vector3.new(0, 4, 0),
 						LightEmission = 1,
 						Size = NumberSequence.new({
-							NumberSequenceKeypoint.new(0, 0.25),
+							NumberSequenceKeypoint.new(0, 0.2),
 							NumberSequenceKeypoint.new(1, 0),
 						}),
 					})
@@ -560,9 +905,14 @@ function CharacterFX.onAttachBait(baitId)
 			},
 		},
 	})
+	task.delay(D + 0.1, function()
+		alive = false
+	end)
 end
 
 function CharacterFX.onCast(bobberPosition, inBubbles)
+	-- Đang ở góc thứ nhất (gắn mồi xong) thì về góc thứ ba mượt
+	FirstPerson.release(0)
 	lastBobber = bobberPosition
 	goIdleHold()
 	playAction("Cast", {
@@ -664,6 +1014,7 @@ function CharacterFX.onReelCancel()
 end
 
 function CharacterFX.onBite(tier)
+	FirstPerson.cancel()
 	local color = rarityColor(tier)
 	goIdleHold()
 	playAction("Bite", {
@@ -983,6 +1334,9 @@ end
 
 -- ===== Giao tranh =====
 function CharacterFX.setFighting(active)
+	if active then
+		FirstPerson.cancel()
+	end
 	fighting = active == true
 	if fighting then
 		reeling = false
