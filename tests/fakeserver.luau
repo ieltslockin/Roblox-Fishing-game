@@ -977,8 +977,10 @@ function FakeServer:_buildServices()
 	local marketplaceService = {
 		PromptGamePassPurchaseFinished = newSignal(self),
 		PromptProductPurchaseFinished = newSignal(self),
-		UserOwnsGamePassAsync = function()
-			return false
+		UserOwnsGamePassAsync = function(_, userId, passId)
+			server:wait(0.1)
+			local owned = server.OwnedPasses[userId]
+			return owned ~= nil and owned[passId] == true
 		end,
 	}
 	self.Marketplace = marketplaceService
@@ -1495,6 +1497,7 @@ function FakeServer.new(options)
 		Listeners = {},
 		Deaths = {},
 		DataStores = options.DataStores or {},
+		OwnedPasses = {}, -- [UserId] = { [passId] = true } (Game Pass giả)
 		CloseHandlers = {},
 		NextUserId = options.FirstUserId or 1000,
 		Verbose = options.Verbose,

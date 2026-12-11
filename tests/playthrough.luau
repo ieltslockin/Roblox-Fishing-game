@@ -1694,6 +1694,232 @@ for _, seedValue in { 11, 2024, 99991 } do
 	scenario("bot nghịch ngẫu nhiên seed " .. seedValue, monkey(seedValue, 1500))
 end
 
+scenario("quà ngày: lỡ một ngày thì về ngày 1, chuỗi 7 ngày quay vòng", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	server:run(function()
+		local function claim()
+			bot:fire("ClaimDaily")
+			bot:wait(0.6)
+			return bot:data().Retention.Daily.Streak
+		end
+		check(claim() == 1, "ngày đầu là ngày 1")
+		server.TimeBase += 86400
+		check(claim() == 2, "hôm sau là ngày 2")
+		server.TimeBase += 86400 * 2 -- lỡ một ngày
+		check(claim() == 1, "lỡ một ngày phải về ngày 1")
+		for day = 2, 7 do
+			server.TimeBase += 86400
+			check(claim() == day, "chuỗi phải lên ngày " .. day)
+		end
+		server.TimeBase += 86400
+		check(claim() == 1, "xong ngày 7 thì quay về ngày 1")
+		-- đồng hồ lùi (server khác lệch giờ): không nhận lại được
+		local coins = bot:data().Coins
+		server.TimeBase -= 86400 * 3
+		claim()
+		check(bot:data().Coins == coins, "đồng hồ lùi mà nhận quà lần nữa")
+	end, 600)
+	return server, bot
+end)
+
+-- Bật sản phẩm / Game Pass giả trong Config của server này
+local function enableProducts(server)
+	local Config = server:require("src/shared/Config")
+	Config.StarterPack.ProductId = 9001
+	Config.DeveloperProducts[1].ProductId = 9002
+	Config.GamePasses.BigBag.Id = 7001
+	return Config
+end
+
+local function receipt(server, bot, productId, purchaseId)
+	return server.Marketplace.ProcessReceipt({
+		PlayerId = bot.Player.UserId,
+		ProductId = productId,
+		PurchaseId = purchaseId,
+		CurrencySpent = 99,
+	})
+end
+
+scenario("giỏ cá đầy khi có và không có Game Pass Túi Cá Lớn", function()
+	local server = newServer()
+	local Config = enableProducts(server)
+	local plain = Bot.new(server, { Name = "Thuong" })
+	server.OwnedPasses[plain.Player.UserId + 1] = { [Config.GamePasses.BigBag.Id] = true }
+	local big = Bot.new(server, { Name = "TuiLon" })
+	server:run(function()
+		bot = nil
+		server:waitFor(function()
+			return server.Services.MonetizationService:OwnsPass(big.Player, "BigBag")
+		end, 10)
+		local services = server.Services
+		check(
+			services.PlayerService:GetBagCapacity(plain.Player) == Config.FishBagCapacity,
+			"không có pass: giỏ thường"
+		)
+		check(
+			services.PlayerService:GetBagCapacity(big.Player) == Config.FishBagCapacity * 2,
+			"có pass: giỏ gấp đôi"
+		)
+		local species = plain.Shared.FishData.ByTier[1][1].Id
+		local function fill(target, count)
+			local bag = target:data().FishBag
+			while #bag < count do
+				table.insert(
+					bag,
+					{
+						Uid = "f" .. #bag .. target.Player.Name,
+						Species = species,
+						Tier = 1,
+						Level = 1,
+						Weight = 1,
+					}
+				)
+			end
+		end
+		fill(plain, Config.FishBagCapacity)
+		fill(big, Config.FishBagCapacity)
+		plain:go("Fishing_Harbor")
+		big:go("Fishing_Harbor")
+		check(plain:fishOnce() == "AutoStopped:CastProblem", "không có pass: 60 cá là đầy")
+		local outcome = big:fishOnce()
+		check(
+			string.find(outcome, "Fishing:") or string.find(outcome, "Combat:"),
+			"có pass: 60 cá vẫn câu được: " .. outcome
+		)
+		fill(big, Config.FishBagCapacity * 2)
+		check(big:fishOnce() == "AutoStopped:CastProblem", "có pass: 120 cá là đầy")
+		-- mua pass giữa game
+		plain:sell()
+		server.OwnedPasses[plain.Player.UserId] = { [Config.GamePasses.BigBag.Id] = true }
+		server.Marketplace.PromptGamePassPurchaseFinished:Fire(
+			plain.Player,
+			Config.GamePasses.BigBag.Id,
+			true
+		)
+		plain:wait(0.5)
+		check(
+			services.PlayerService:GetBagCapacity(plain.Player) == Config.FishBagCapacity * 2,
+			"mua pass giữa game phải có giỏ lớn ngay"
+		)
+		checkReleased(server, big, "túi lớn")
+	end, 1800)
+	return server, plain
+end)
+
+scenario(
+	"Gói Khởi Đầu: mua 2 lần, gọi lại cùng giao dịch, rời game giữa lúc mua",
+	function()
+		local server = newServer()
+		server.AllowPearls = true
+		local Config = enableProducts(server)
+		local pack = Config.StarterPack
+		local bot = Bot.new(server)
+		local Enum = roblox.Enum
+		server:run(function()
+			local data = bot:data()
+			local coins, pearls, bait = data.Coins, data.Pearls, bot:count("Bait_2")
+			check(
+				receipt(server, bot, pack.ProductId, "buy-1") == Enum.ProductPurchaseDecision.PurchaseGranted,
+				"lần 1 phải Granted"
+			)
+			check(
+				data.Coins == coins + pack.Coins and data.Pearls == pearls + pack.Pearls,
+				"lần 1 phải cộng xu + ngọc"
+			)
+			check(
+				bot:count("Bait_2") == bait + pack.Items.Bait_2 and data.StarterPackBought,
+				"lần 1 phải cộng đồ"
+			)
+			-- Roblox gọi lại cùng giao dịch: không cộng lần nữa
+			check(
+				receipt(server, bot, pack.ProductId, "buy-1") == Enum.ProductPurchaseDecision.PurchaseGranted,
+				"gọi lại phải Granted"
+			)
+			check(data.Coins == coins + pack.Coins, "gọi lại cùng giao dịch mà cộng 2 lần")
+			-- mua lần 2: chỉ bù ngọc
+			receipt(server, bot, pack.ProductId, "buy-2")
+			check(
+				data.Coins == coins + pack.Coins and bot:count("Bait_2") == bait + pack.Items.Bait_2,
+				"lần 2 không được cộng gói"
+			)
+			check(data.Pearls == pearls + pack.Pearls + pack.DuplicatePearls, "lần 2 phải bù ngọc")
+			-- hai lần gọi song song cùng giao dịch
+			local results = {}
+			server:spawn(function()
+				results[1] = receipt(server, bot, Config.DeveloperProducts[1].ProductId, "pearl-1")
+			end)
+			server:spawn(function()
+				results[2] = receipt(server, bot, Config.DeveloperProducts[1].ProductId, "pearl-1")
+			end)
+			bot:wait(2)
+			local pearlsNow = data.Pearls
+			check(
+				pearlsNow == pearls + pack.Pearls + pack.DuplicatePearls + Config.DeveloperProducts[1].Pearls,
+				"gọi song song mà cộng 2 lần"
+			)
+			-- rời game đúng lúc đang lưu giao dịch
+			local decision
+			server:spawn(function()
+				decision = receipt(server, bot, Config.DeveloperProducts[1].ProductId, "pearl-2")
+			end)
+			local player = bot.Player
+			server:removePlayer(player)
+			bot:wait(3)
+			local saved = server:savedData(player)
+			local grantedInSave = table.find(saved.Receipts, "pearl-2") ~= nil
+			if decision == Enum.ProductPurchaseDecision.PurchaseGranted then
+				check(
+					grantedInSave and saved.Pearls == pearlsNow + Config.DeveloperProducts[1].Pearls,
+					"Granted mà bản lưu không có quà"
+				)
+			else
+				check(
+					not grantedInSave and saved.Pearls == pearlsNow,
+					"NotProcessedYet mà bản lưu đã có quà"
+				)
+			end
+			-- vào lại: Roblox gọi lại giao dịch, chỉ được cộng đúng 1 lần
+			bot:rejoin()
+			bot:wait(1)
+			receipt(server, bot, Config.DeveloperProducts[1].ProductId, "pearl-2")
+			check(
+				bot:data().Pearls == pearlsNow + Config.DeveloperProducts[1].Pearls,
+				"rời game giữa lúc mua: ngọc sai " .. bot:data().Pearls
+			)
+			-- người chơi đã rời: chưa xử lý
+			local gone = server:addPlayer({ Name = "Gone" })
+			server:removePlayer(gone)
+			local late = server.Marketplace.ProcessReceipt({
+				PlayerId = gone.UserId,
+				ProductId = pack.ProductId,
+				PurchaseId = "late",
+			})
+			check(
+				late == Enum.ProductPurchaseDecision.NotProcessedYet,
+				"người chơi đã rời phải NotProcessedYet"
+			)
+			-- DataStore hỏng lúc lưu: hoàn tác
+			local before = bot:data().Pearls
+			server.DataStoreBroken = true
+			local broken = receipt(server, bot, Config.DeveloperProducts[1].ProductId, "pearl-3")
+			server.DataStoreBroken = false
+			check(
+				broken == Enum.ProductPurchaseDecision.NotProcessedYet and bot:data().Pearls == before,
+				"lưu lỗi phải hoàn tác"
+			)
+		end, 1800)
+		local errors = {}
+		for _, err in server.Errors do
+			if not string.find(err, "[DataService] Lưu", 1, true) then
+				table.insert(errors, err)
+			end
+		end
+		server.Errors = errors
+		return server, bot
+	end
+)
+
 scenario("hai người chơi câu cùng vùng, một người rời đi", function()
 	local server = newServer()
 	local a = Bot.new(server, { Name = "A" })
