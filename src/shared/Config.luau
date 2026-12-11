@@ -281,6 +281,15 @@ Config.InteractDistance = 22
 Config.EssenceBaseCost = 20 -- ngọc trai cho 1 tinh hoa (+5 chỉ số), giá tăng dần
 Config.EssenceCostStep = 3
 Config.EssenceAmount = 5
+-- Nhiệm vụ "Truy Nã" lặp lại (QuestData.makeBounty): câu Count con cá đúng một bậc ngẫu nhiên 1–10.
+-- Thưởng xu = RewardBase * cấp người chơi ^ RewardLevelExponent * TierMult[bậc].
+Config.Bounty = {
+	Count = 3,
+	RewardBase = 50,
+	RewardLevelExponent = 1.8,
+	TierMult = { 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75 },
+}
+
 Config.EssenceMaxPerStat = 40 -- tối đa 40 tinh hoa mỗi chỉ số (+200)
 Config.SkillMaxLevel = 20
 Config.SkillBonusPerLevel = 0.08

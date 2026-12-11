@@ -13,6 +13,7 @@ local QuestData = require(Shared.QuestData)
 local QuestService = {}
 
 local services
+local rng = Random.new()
 
 local function notify(player, text, kind)
 	services.PlayerService:Notify(player, text, kind)
@@ -114,6 +115,11 @@ local function sanitize(player)
 		quests.Active = nil
 	end
 	quests.ChainIndex = math.clamp(math.floor(tonumber(quests.ChainIndex) or 1), 1, #QuestData.Chain + 1)
+	-- Seed riêng cho bậc cá truy nã (QuestData.bountyTier), đặt một lần ở server, client đọc qua State
+	if typeof(quests.BountySeed) ~= "number" or quests.BountySeed ~= quests.BountySeed then
+		quests.BountySeed = rng:NextInteger(1, 2147483646)
+	end
+	services.PlayerService:Changed(player)
 end
 
 function QuestService:Init(allServices)

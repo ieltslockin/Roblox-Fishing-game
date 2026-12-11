@@ -7,9 +7,11 @@
 -- Làm xong hết thì Bà Năm giao nhiệm vụ "Truy Nã" lặp lại.
 -- Mục tiêu (Objective) dùng chung định dạng với hướng dẫn: xem Objectives.luau.
 -- Phần thưởng CHỈ có xu (tiền mềm) và vật phẩm — ngọc trai (tiền cứng) chỉ có khi nạp Robux.
--- Nhiệm vụ KHÔNG thưởng kinh nghiệm — muốn lên cấp phải đánh chết cá mạnh.
+-- Nhiệm vụ KHÔNG thưởng kinh nghiệm — muốn lên cấp phải câu cá và hạ cá phản kháng.
 
+local Config = require(script.Parent.Config)
 local Objectives = require(script.Parent.Objectives)
+local Rarities = require(script.Parent.Rarities)
 local ZoneData = require(script.Parent.ZoneData)
 
 local QuestData = {}
@@ -195,18 +197,50 @@ for index, quest in QuestData.Chain do
 	QuestData.ById[quest.Id] = quest
 end
 
--- Nhiệm vụ lặp lại sau khi xong chuỗi chính, độ khó theo cấp người chơi
-function QuestData.makeBounty(playerLevel)
-	local minLevel = math.max(6, playerLevel - 3)
+-- Bậc cá của lần truy nã kế tiếp: "ngẫu nhiên" 1–10 nhưng TẤT ĐỊNH theo (BountySeed, BountiesDone),
+-- để client (bảng của Bà Năm) và server luôn ra cùng một bậc, mở bảng bao nhiêu lần cũng không đổi.
+-- BountySeed: số ngẫu nhiên riêng của mỗi người chơi, server đặt một lần (QuestService); thiếu thì là 0.
+function QuestData.bountyTier(quests)
+	local function int(value)
+		value = tonumber(value) or 0
+		if value ~= value or value == math.huge or value == -math.huge then
+			return 0
+		end
+		return math.floor(value) % 2147483647
+	end
+	local seed = int(quests and quests.BountySeed)
+	local done = int(quests and quests.BountiesDone)
+	-- Trộn số nguyên (LCG 2 vòng, giữ trong 2^31 để không mất chính xác của số thực)
+	local x = (seed * 48271 + done * 69621 + 12345) % 2147483647
+	x = (x * 48271 + 11) % 2147483647
+	x = (x * 48271 + 7) % 2147483647
+	return x % #Rarities + 1
+end
+
+-- Phần thưởng xu của truy nã: tăng theo cấp người chơi và theo bậc cá
+function QuestData.bountyReward(playerLevel, tier)
+	local bounty = Config.Bounty
+	local mult = bounty.TierMult[math.clamp(tier, 1, #bounty.TierMult)]
+	return math.floor(bounty.RewardBase * math.max(1, playerLevel) ^ bounty.RewardLevelExponent * mult)
+end
+
+-- Nhiệm vụ lặp lại sau khi xong chuỗi chính: câu Count con cá đúng bậc `tier` (1–10).
+-- Cá bậc 1–2 lên bờ luôn, cá bậc >= 3 phải thắng giao tranh mới tính là câu được.
+-- tier bỏ trống = bậc kế tiếp theo `quests` (QuestData.bountyTier).
+function QuestData.makeBounty(playerLevel, tier, quests)
+	tier = tier or QuestData.bountyTier(quests)
+	local count = Config.Bounty.Count
+	local rarity = Rarities[tier]
 	return {
 		Id = "Bounty",
 		Chapter = "Bounty",
 		Title = "Truy Nã Cá Dữ",
 		TitleEn = "Wanted: Fierce Fish",
-		Desc = string.format("Hạ gục 3 con cá từ cấp %d trở lên.", minLevel),
-		DescEn = string.format("Defeat 3 fish of level %d or higher.", minLevel),
-		Objective = { Type = "DefeatFish", Count = 3, MinLevel = minLevel },
-		Reward = { Coins = math.floor(50 * playerLevel ^ 1.8) },
+		Desc = string.format("Câu %d con cá bậc %d (%s).", count, tier, rarity.Name),
+		DescEn = string.format("Catch %d tier %d fish (%s).", count, tier, rarity.NameEn),
+		Objective = { Type = "CatchFish", Count = count, Tier = tier },
+		Reward = { Coins = QuestData.bountyReward(playerLevel, tier) },
+		Tier = tier,
 	}
 end
 
@@ -230,7 +264,7 @@ function QuestData.getOffer(quests, playerLevel)
 	if quests.Active then
 		return nil
 	end
-	return QuestData.Chain[quests.ChainIndex] or QuestData.makeBounty(playerLevel)
+	return QuestData.Chain[quests.ChainIndex] or QuestData.makeBounty(playerLevel, nil, quests)
 end
 
 function QuestData.isComplete(quests)

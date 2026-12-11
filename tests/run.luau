@@ -361,6 +361,78 @@ test("hướng dẫn: bước 2 là lên cấp 2, cá đầu tiên không giao t
 	check(math.ceil(Formulas.xpToNext(1) / xp) <= 5, "lên cấp 2 không được cần quá 5 con cá")
 end)
 
+test(
+	"truy nã: bậc ngẫu nhiên 1–10 ổn định, câu đúng bậc, thưởng tăng theo bậc",
+	function()
+		local seen = {}
+		for seed = 0, 40 do
+			for done = 0, 60 do
+				local quests =
+					{ ChainIndex = #QuestData.Chain + 1, BountiesDone = done, BountySeed = seed * 7919 }
+				local tier = QuestData.bountyTier(quests)
+				check(tier >= 1 and tier <= 10 and tier % 1 == 0, "bậc ngoài 1–10: " .. tostring(tier))
+				seen[tier] = (seen[tier] or 0) + 1
+				-- Def ổn định: mở bảng nhiều lần vẫn cùng một nhiệm vụ
+				local a = QuestData.getOffer(quests, 50)
+				local b = QuestData.getOffer(quests, 50)
+				check(a.Id == "Bounty" and a.Tier == tier and b.Tier == tier, "getOffer phải ổn định")
+				check(
+					a.Desc == b.Desc and a.Reward.Coins == b.Reward.Coins,
+					"getOffer phải ổn định (chữ, thưởng)"
+				)
+			end
+		end
+		for tier = 1, 10 do
+			check((seen[tier] or 0) > 100, "bậc " .. tier .. " gần như không bao giờ ra")
+		end
+		-- Dữ liệu lạ không làm hỏng
+		check(QuestData.bountyTier({}) >= 1, "thiếu seed vẫn chạy")
+		check(
+			QuestData.bountyTier({ BountySeed = 0 / 0, BountiesDone = -5 }) >= 1,
+			"seed NaN vẫn ra bậc hợp lệ"
+		)
+		for _, level in { 1, 20, 60, 100 } do
+			for tier = 1, 10 do
+				local bounty = QuestData.makeBounty(level, tier)
+				check(
+					bounty.Objective.Type == "CatchFish" and bounty.Objective.Tier == tier,
+					"mục tiêu: câu đúng bậc"
+				)
+				check(bounty.Objective.Count == Config.Bounty.Count, "số cá")
+				check(string.find(bounty.Desc, Rarities[tier].Name, 1, true), "Desc có tên bậc")
+				check(string.find(bounty.DescEn, Rarities[tier].NameEn, 1, true), "DescEn có tên bậc")
+				if tier > 1 then
+					check(
+						bounty.Reward.Coins > QuestData.makeBounty(level, tier - 1).Reward.Coins,
+						"thưởng phải tăng theo bậc"
+					)
+				end
+				if level > 1 then
+					check(
+						bounty.Reward.Coins > QuestData.makeBounty(1, tier).Reward.Coins,
+						"thưởng tăng theo cấp"
+					)
+				end
+			end
+		end
+		-- Câu đúng bậc mới tính, cá bậc thấp không giao tranh vẫn tính
+		local objective = QuestData.makeBounty(30, 2).Objective
+		check(
+			Objectives.apply(objective, 0, "FishCaught", { Tier = 2, Level = 10 }, false) == 1,
+			"cá bậc 2 tính"
+		)
+		check(
+			Objectives.apply(objective, 0, "FishCaught", { Tier = 3, Level = 20 }, true) == nil,
+			"sai bậc không tính"
+		)
+		local high = QuestData.makeBounty(30, 7).Objective
+		check(
+			Objectives.apply(high, 0, "FishCaught", { Tier = 7, Level = 70 }, true) == 1,
+			"cá bậc 7 thắng giao tranh tính"
+		)
+	end
+)
+
 test("ReelSim: hết độ bền thì buông cần", function()
 	local params = ReelSim.makeParams(3, 1, 0, 1)
 	local state = ReelSim.new(params, 99)

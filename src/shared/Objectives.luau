@@ -5,7 +5,7 @@
 --   Craft         { ItemId?, Count }             chế tạo ở Bàn Chế Tạo
 --   UseGroundBait { Count }                      rải mồi nền (G)
 --   AttachBait    { Count }                      gắn mồi câu (R)
---   CatchFish     { Count, MinTier? }            bắt cá (kể cả cá phải đánh)
+--   CatchFish     { Count, MinTier?, Tier? }     bắt cá (kể cả cá phải đánh thắng); Tier = đúng bậc đó
 --   DefeatFish    { Count, MinLevel?, MinTier? } hạ gục cá phản kháng
 --   GutFish       { Count, MinTier? }            mổ cá lấy nguyên liệu
 --   SellFish      { Count }                      bán cá cho Ông Tư
@@ -91,7 +91,11 @@ function Objectives.progress(objective, event, a, b)
 	local kind = objective.Type
 	if event == "FishCaught" then
 		local fish, defeated = a, b
-		if kind == "CatchFish" and fish.Tier >= (objective.MinTier or 1) then
+		if
+			kind == "CatchFish"
+			and fish.Tier >= (objective.MinTier or 1)
+			and (objective.Tier == nil or fish.Tier == objective.Tier)
+		then
 			return 1
 		elseif
 			kind == "DefeatFish"
