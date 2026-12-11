@@ -169,6 +169,11 @@ local function indexAdd(record)
 	end
 	local ttl = math.max(60, math.floor(record.Expires - now()))
 	if call(index.SetAsync, index, record.Id, summary(record), ttl, record.Price) then
+		for _, entry in cache.Entries do
+			if entry.Id == record.Id then
+				return
+			end
+		end
 		table.insert(cache.Entries, summary(record))
 	end
 end
@@ -243,15 +248,19 @@ end
 -- ===== Chốt tin của người bán =====
 -- Tin Pending (đã ký quỹ, chưa chắc đã ghi lên sổ): ghi "Void" nếu sổ chưa có, để lần ghi muộn không thể lọt.
 local function resolvePending(player, entry)
-	local state
+	local state, record
 	local ok = call(listings.UpdateAsync, listings, listingKey(entry.Id), function(old)
 		if old == nil then
 			state = "Void"
 			return { Id = entry.Id, State = "Void", Seller = player.UserId, ClosedAt = now() }
 		end
 		state = if type(old) == "table" then old.State else "Void"
+		record = old
 		return nil
 	end)
+	if ok and state == "Active" and type(record) == "table" then
+		indexAdd(record) -- tin đã lên sổ nhưng lần đăng trước chưa kịp ghi chỉ mục
+	end
 	return if ok then state else nil
 end
 
