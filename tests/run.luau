@@ -571,6 +571,20 @@ test("nhiệm vụ mua / đeo đồ không kẹt khi đã có món đó từ tr�
 		Objectives.initialProgress({ Type = "Buy", ItemId = "Bait_1", Count = 10 }, owned) == 0,
 		"đồ tiêu hao vẫn phải mua mới tính"
 	)
+	-- đã tập xong buổi trước khi nhận "Buổi Tập Đầu Tiên": không bắt chờ lượt tập ngày mai
+	local train = { Type = "Train", Count = 1 }
+	check(
+		Objectives.initialProgress(train, { Training = { Sessions = 0 } }) == 0,
+		"chưa tập thì tiến độ 0"
+	)
+	check(
+		Objectives.initialProgress(train, { Training = { Sessions = 4 } }) == 1,
+		"đã tập thì xong ngay"
+	)
+	check(
+		Objectives.initialProgress(train, { Training = { Sessions = 0 / 0 } }) == 0,
+		"dữ liệu hỏng thì 0"
+	)
 end)
 
 local Locale = Loader.shared("Locale")
@@ -669,6 +683,27 @@ test("song ngữ: mọi khóa dùng trong mã nguồn đều tồn tại", funct
 			missing,
 			if Locale.has("Common.Type" .. item.Type) then nil else "Common.Type" .. item.Type
 		)
+	end
+	-- Chữ trong thế giới 3D và huy hiệu (thiếu thì hiện nguyên khóa / tiếng Việt cho người chơi tiếng Anh)
+	local dynamicKeys = {}
+	for zoneId, zone in Loader.shared("ZoneData") do
+		if type(zone) == "table" then
+			table.insert(dynamicKeys, "World.Gate" .. zoneId)
+		end
+	end
+	for _, species in FishData.List do
+		table.insert(dynamicKeys, "World.Fish_" .. species.Id)
+	end
+	for tier = 1, #Rarities do
+		table.insert(dynamicKeys, "World.Rarity_" .. tier)
+	end
+	for badge in Config.Badges or {} do
+		table.insert(dynamicKeys, "Retention.Badge" .. badge)
+	end
+	for _, key in dynamicKeys do
+		if not Locale.has(key) then
+			table.insert(missing, key)
+		end
 	end
 	check(#missing == 0, "Khóa chưa khai báo:\n" .. table.concat(missing, "\n"))
 end)

@@ -96,6 +96,11 @@ function HudController:SetFishingBarVisible(visible)
 	el.FishingBar.Visible = visible
 	el.TapHint.Visible = visible and el.TapHint:GetAttribute("Wanted") == true
 	el.SideMenu.Visible = visible
+	-- Giao tranh: ẩn luôn hàng xu / ngọc và thẻ nhiệm vụ (bảng máu cá ở giữa trên, chữ hướng dẫn dài)
+	el.TopRight.Visible = visible
+	if el.QuestCard:GetAttribute("Wanted") ~= false then
+		el.QuestCard.Visible = visible
+	end
 end
 
 function HudController:SetGroundBaitTimer(expiresAt)
@@ -330,7 +335,8 @@ end
 local function refreshQuestTracker(state)
 	local data = state.Data
 	local tutorialActive = data.Tutorial and not data.Tutorial.Done
-	el.QuestCard.Visible = not tutorialActive
+	el.QuestCard:SetAttribute("Wanted", not tutorialActive)
+	el.QuestCard.Visible = not tutorialActive and el.FishingBar.Visible
 	if tutorialActive then
 		return
 	end
@@ -492,6 +498,7 @@ local function buildPlayerCard(root)
 	}, function()
 		ctx.CharacterController:Toggle("Stats")
 	end)
+	UIKit.textStroke(el.Points, 1.5)
 end
 
 local function currencyPill(parent, order, iconName, color, onPlus)
@@ -530,17 +537,26 @@ local function currencyPill(parent, order, iconName, color, onPlus)
 	return label, pill
 end
 
+-- Xu / ngọc trai nằm ngay bên phải thẻ người chơi (góc trên phải để trống cho bảng người chơi của Roblox,
+-- trên máy tính bảng đó hiện sẵn ở góc phải và từng che mất số xu).
+-- Thẻ nhiệm vụ nằm dưới hàng nút nhỏ bên trái, không còn đè lên cột nút bên phải.
 local function buildTopRight(root)
 	local column = UIKit.create("Frame", {
 		Name = "TopRight",
 		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 14),
-		Size = UDim2.fromOffset(400, 60),
+		Position = UDim2.fromOffset(372, 14 + 112 / 2 - 30),
+		Size = UDim2.fromOffset(420, 60),
 		Parent = root,
 	})
-	UIKit.list(column, Enum.FillDirection.Horizontal, 16, Enum.HorizontalAlignment.Right)
+	UIKit.list(
+		column,
+		Enum.FillDirection.Horizontal,
+		22,
+		Enum.HorizontalAlignment.Left,
+		Enum.VerticalAlignment.Center
+	)
 	local coinPill, pearlPill
+	el.TopRight = column
 	el.Coins, coinPill = currencyPill(column, 1, "Coin", Theme.Coin, nil)
 	el.Pearls, pearlPill = currencyPill(column, 2, "Pearl", Theme.Pearl, function()
 		ctx.ShopController:Open("Robux")
@@ -552,23 +568,29 @@ local function buildTopRight(root)
 	local quest = UIKit.button({
 		Name = "QuestCard",
 		Text = "",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -14, 0, 82),
-		Size = UDim2.fromOffset(310, 0),
+		Position = UDim2.fromOffset(14, 192),
+		Size = UDim2.fromOffset(340, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = Theme.Panel,
 		Parent = root,
 	}, function()
 		ctx.QuestController:Open()
 	end)
-	quest:FindFirstChild("Shade"):Destroy()
-	UIKit.padding(quest, 64, 10, 12, 10)
-	UIKit.list(quest, Enum.FillDirection.Vertical, 4)
+	UIKit.padding(quest, 10, 10, 12, 10)
+	-- Huy hiệu bên trái; cột chữ bên phải (trước đây huy hiệu nằm trong UIListLayout nên bị đẩy lên dòng riêng)
 	Icons.badge("Quest", {
-		Position = UDim2.fromOffset(-54, 0),
 		Size = UDim2.fromOffset(46, 46),
 		Parent = quest,
 	})
+	local questBody = UIKit.create("Frame", {
+		Name = "Body",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(56, 0),
+		Size = UDim2.new(1, -56, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Parent = quest,
+	})
+	UIKit.list(questBody, Enum.FillDirection.Vertical, 4)
 	el.QuestTitle = UIKit.label({
 		Text = "",
 		Font = Theme.FontBlack,
@@ -577,7 +599,7 @@ local function buildTopRight(root)
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Size = UDim2.new(1, 0, 0, 22),
 		LayoutOrder = 1,
-		Parent = quest,
+		Parent = questBody,
 	})
 	el.QuestText = UIKit.label({
 		Text = "",
@@ -586,14 +608,16 @@ local function buildTopRight(root)
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.fromScale(1, 0),
 		LayoutOrder = 2,
-		Parent = quest,
+		-- Điện thoại: chỉ tên nhiệm vụ + thanh tiến độ (thẻ gọn, không che cần điều khiển)
+		Visible = not UIKit.Compact,
+		Parent = questBody,
 	})
 	el.QuestBar = UIKit.bar({
 		Size = UDim2.new(1, 0, 0, 18),
 		Color = Theme.Progress,
 		TextSize = 12,
 		LayoutOrder = 3,
-		Parent = quest,
+		Parent = questBody,
 	})
 	el.QuestCard = quest
 end
@@ -628,15 +652,36 @@ end
 
 local function buildSideMenu(root)
 	local size = 70
-	local column = UIKit.create("Frame", {
-		Name = "SideMenu",
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -14, 0.56, 0),
-		Size = UDim2.fromOffset(size, #MENU * (size + 8)),
-		Parent = root,
-	})
-	UIKit.list(column, Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Right)
+	local column
+	if UIKit.Compact then
+		-- Điện thoại ngang: 2 cột sát góc trên phải, tránh nút nhảy của Roblox ở góc dưới phải
+		local rows = math.ceil(#MENU / 2)
+		column = UIKit.create("Frame", {
+			Name = "SideMenu",
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -14, 0, 14),
+			Size = UDim2.fromOffset(size * 2 + 10, rows * (size + 10)),
+			Parent = root,
+		})
+		UIKit.create("UIGridLayout", {
+			CellSize = UDim2.fromOffset(size, size),
+			CellPadding = UDim2.fromOffset(10, 10),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			Parent = column,
+		})
+	else
+		column = UIKit.create("Frame", {
+			Name = "SideMenu",
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -14, 0.54, 0),
+			Size = UDim2.fromOffset(size, #MENU * (size + 8)),
+			Parent = root,
+		})
+		UIKit.list(column, Enum.FillDirection.Vertical, 8, Enum.HorizontalAlignment.Right)
+	end
 	for index, entry in MENU do
 		local button = UIKit.iconButton(entry.Icon, {
 			Name = entry.Id,
@@ -898,8 +943,11 @@ function HudController:Init(context)
 		TextSize = 26,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.28),
-		Size = UDim2.fromOffset(720, 36),
+		Position = UDim2.fromScale(0.5, if UIKit.Compact then 0.38 else 0.28),
+		Size = UDim2.fromOffset(760, 36),
+		-- Câu dài (hướng dẫn giao tranh) xuống dòng thay vì tràn ra hai bên
+		TextWrapped = true,
+		AutomaticSize = Enum.AutomaticSize.Y,
 		Visible = false,
 		Parent = root,
 	})
@@ -910,7 +958,7 @@ function HudController:Init(context)
 		TextSize = 54,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.4),
+		Position = UDim2.fromScale(0.5, if UIKit.Compact then 0.52 else 0.4),
 		Size = UDim2.fromOffset(820, 70),
 		Visible = false,
 		ZIndex = 4,

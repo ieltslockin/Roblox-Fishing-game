@@ -267,6 +267,8 @@ end
 
 -- ===== Giao diện =====
 local function buildUI(root)
+	-- Điện thoại ngang: đẩy nút né / bỏ chạy / bình máu lên khỏi cần điều khiển và nút nhảy của Roblox
+	local lift = if UIKit.Compact then 150 else 0
 	ui.Flash = UIKit.create("Frame", {
 		Name = "DamageFlash",
 		Size = UDim2.fromScale(1, 1),
@@ -463,7 +465,7 @@ local function buildUI(root)
 		TextKey = "Combat.DodgeLeft",
 		TextSize = 18,
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 24, 1, -24),
+		Position = UDim2.new(0, 24, 1, -24 - lift),
 		Size = UDim2.fromOffset(130, 100),
 		BackgroundColor3 = Color3.fromRGB(60, 120, 170),
 		Parent = ui.Container,
@@ -474,7 +476,7 @@ local function buildUI(root)
 		TextKey = "Combat.DodgeRight",
 		TextSize = 18,
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -24, 1, -24),
+		Position = UDim2.new(1, -24, 1, -24 - lift),
 		Size = UDim2.fromOffset(130, 100),
 		BackgroundColor3 = Color3.fromRGB(60, 120, 170),
 		Parent = ui.Container,
@@ -487,7 +489,7 @@ local function buildUI(root)
 		TextKey = "Combat.PotionButton",
 		TextSize = 15,
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -24, 1, -136),
+		Position = UDim2.new(1, -24, 1, -136 - lift),
 		Size = UDim2.fromOffset(150, 40),
 		BackgroundColor3 = Color3.fromRGB(170, 60, 80),
 		Parent = ui.Container,
@@ -498,7 +500,7 @@ local function buildUI(root)
 		TextKey = "Combat.Flee",
 		TextSize = 15,
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 24, 1, -136),
+		Position = UDim2.new(0, 24, 1, -136 - lift),
 		Size = UDim2.fromOffset(130, 40),
 		BackgroundColor3 = Theme.ButtonDisabled,
 		Parent = ui.Container,

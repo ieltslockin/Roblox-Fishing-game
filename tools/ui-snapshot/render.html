@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="vi">
+	<head>
+		<meta charset="utf-8" />
+		<title>UI snapshot</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800;900&family=Nunito+Sans:wght@400;600;700;800;900&family=Luckiest+Guy&family=Bangers&family=Source+Sans+3:wght@400;600;700&display=block&subset=vietnamese"
+		/>
+		<style>
+			html,
+			body {
+				margin: 0;
+				padding: 0;
+				background: #222;
+			}
+			#stage {
+				position: relative;
+				overflow: hidden;
+				font-family: Montserrat, "Noto Color Emoji", sans-serif;
+			}
+			/* Cảnh nền giả: trời, biển, cầu gỗ — để thấy độ tương phản như trong game */
+			.scene-bg {
+				position: absolute;
+				inset: 0;
+				background:
+					radial-gradient(ellipse 60% 18% at 70% 52%, rgba(255, 255, 255, 0.35), transparent 70%),
+					linear-gradient(180deg, #7cc8f2 0%, #bfe6fb 44%, #e9f6fb 47%, #3fb3dc 48%, #1d8cc4 70%, #146a9c 100%);
+			}
+			.scene-bg::after {
+				content: "";
+				position: absolute;
+				left: 0;
+				right: 0;
+				bottom: 0;
+				height: 22%;
+				background:
+					repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 120px),
+					linear-gradient(180deg, #b98a56, #8d643a);
+				clip-path: polygon(0 35%, 100% 0, 100% 100%, 0 100%);
+			}
+			.topbar {
+				position: absolute;
+				left: 0;
+				top: 0;
+				right: 0;
+				z-index: 1;
+				pointer-events: none;
+			}
+			.topbtn {
+				position: absolute;
+				top: 8px;
+				width: 44px;
+				height: 44px;
+				border-radius: 12px;
+				background: rgba(18, 18, 21, 0.62);
+			}
+			.topbtn::after {
+				content: "";
+				position: absolute;
+				inset: 13px;
+				border-radius: 4px;
+				border: 3px solid rgba(255, 255, 255, 0.85);
+			}
+			.topbtn.chat::after {
+				border-radius: 50% 50% 50% 4px;
+			}
+			.touch {
+				position: absolute;
+				border-radius: 50%;
+				z-index: 9000;
+				border: 3px solid rgba(255, 255, 255, 0.55);
+				background: rgba(255, 255, 255, 0.12);
+			}
+			.touch.jump::after {
+				content: "";
+				position: absolute;
+				left: 30%;
+				top: 32%;
+				width: 40%;
+				height: 30%;
+				border-left: 4px solid rgba(255, 255, 255, 0.8);
+				border-top: 4px solid rgba(255, 255, 255, 0.8);
+				transform: rotate(45deg) translate(8%, 8%);
+			}
+			.playerlist {
+				position: absolute;
+				right: 4px;
+				width: 250px;
+				z-index: 8000;
+				font: 600 14px "Nunito Sans", sans-serif;
+				color: #fff;
+				border-radius: 8px;
+				overflow: hidden;
+				background: rgba(25, 27, 29, 0.6);
+			}
+			.playerlist > div {
+				display: grid;
+				grid-template-columns: 1fr 44px 64px;
+				padding: 8px 12px;
+			}
+			.playerlist .pl-head {
+				background: rgba(0, 0, 0, 0.25);
+				color: rgba(255, 255, 255, 0.75);
+				font-size: 12px;
+			}
+			.screengui {
+				position: absolute;
+				left: 0;
+			}
+			.rb {
+				position: absolute;
+				box-sizing: border-box;
+			}
+			.clip {
+				position: absolute;
+				inset: 0;
+				overflow: hidden;
+			}
+			.txt {
+				position: absolute;
+				display: flex;
+				box-sizing: border-box;
+				pointer-events: none;
+				z-index: 0;
+			}
+			.txt > span {
+				display: block;
+				overflow-wrap: normal;
+				word-break: keep-all;
+			}
+			.img {
+				position: absolute;
+				inset: 0;
+			}
+			.img.placeholder {
+				background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.25) 0 6px, rgba(0, 0, 0, 0.15) 6px 12px);
+				color: rgba(255, 255, 255, 0.7);
+				font: 700 10px Montserrat;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+			}
+			.img.avatar {
+				background:
+					radial-gradient(circle at 50% 38%, #ffd9b8 0 22%, transparent 23%),
+					radial-gradient(ellipse 46% 38% at 50% 100%, #3f7fd8 0 98%, transparent 100%),
+					linear-gradient(#9fd6ff, #6cb6f0);
+			}
+			.viewport3d {
+				position: absolute;
+				inset: 0;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				color: rgba(255, 255, 255, 0.35);
+				font: 900 28px Montserrat;
+				background: radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, 0.12), transparent 70%);
+			}
+			.viewport3d::before {
+				content: "";
+				position: absolute;
+				left: 50%;
+				top: 18%;
+				width: 34%;
+				height: 64%;
+				transform: translateX(-50%);
+				border-radius: 40% 40% 12% 12%;
+				background:
+					radial-gradient(circle at 50% 16%, #ffd9b8 0 15%, transparent 16%),
+					linear-gradient(transparent 30%, rgba(70, 120, 200, 0.75) 30%);
+			}
+			.group-tint {
+				position: absolute;
+				inset: 0;
+				mix-blend-mode: multiply;
+				pointer-events: none;
+			}
+			.scrollbar {
+				position: absolute;
+				right: 0;
+				top: 0;
+				border-radius: 4px;
+				z-index: 100000;
+			}
+			body.debug .dbg-overflow {
+				outline: 2px dashed #ff2d55 !important;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="stage"></div>
+		<script src="render.js"></script>
+	</body>
+</html>
