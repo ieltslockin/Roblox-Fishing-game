@@ -1,9 +1,10 @@
 -- TrainingService: tập luyện bằng xu ở phòng gym, võ đường quyền pháp hoặc chỗ ngồi thiền.
 --   * Tới nơi tập (tag "TrainingFacility"), chọn 2 chỉ số bất kỳ trong 6, trả xu.
---   * Treo máy Config.Training.Duration giây (15 phút) ở gần nơi tập -> mỗi chỉ số đã chọn +StatGain.
+--   * Treo máy Config.Training.Duration giây (15 phút) ở gần nơi tập -> mỗi chỉ số đã chọn +PercentPerSession %
+--     (rèn luyện tăng theo PHẦN TRĂM, lên cấp tăng theo ĐƠN VỊ). data.Trained[stat] lưu số % đã tập.
 --     Đi ra xa thì đồng hồ tạm dừng; thoát game thì tiến độ được lưu và tập tiếp khi quay lại đúng chỗ đó.
 --   * Mỗi ngày (giờ Việt Nam) được bắt đầu DailyFree buổi; Premium / gói tháng / VIP được DailyPremium buổi.
---   * Mỗi chỉ số nhận tối đa Config.Training.MaxPerStat từ tập luyện.
+--   * Mỗi chỉ số nhận tối đa Config.Training.MaxPercent % từ tập luyện.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -19,8 +20,8 @@ local TrainingService = {}
 local services
 local nearState = {} -- [player] = true/false lần báo gần nhất
 
-local function notify(player, text, kind)
-	services.PlayerService:Notify(player, text, kind)
+local function notifyT(player, kind, key, ...)
+	services.PlayerService:NotifyT(player, kind, key, ...)
 end
 
 local function facilityInfo(facilityId)
@@ -66,16 +67,17 @@ local function onStart(player, facilityId, statA, statB)
 	if not data or not facility then
 		return
 	end
+	local L = playerService:Lang(player)
 	if data.Training.Active then
-		notify(player, "Bạn đang có một buổi tập chưa xong", "Error")
+		notifyT(player, "Error", "Training.AlreadyActive")
 		return
 	end
 	if not isNearFacility(player, facilityId) then
-		notify(player, "Hãy tới " .. facility.Name .. " để tập", "Error")
+		notifyT(player, "Error", "Training.GoToFacility", L.name(facility))
 		return
 	end
 	if services.FishingService:IsBusy(player) then
-		notify(player, "Không thể tập khi đang câu cá hoặc giao tranh", "Error")
+		notifyT(player, "Error", "Training.BusyFishing")
 		return
 	end
 	local stats = { statA, statB }
@@ -83,13 +85,13 @@ local function onStart(player, facilityId, statA, statB)
 		if typeof(stat) ~= "string" or not Config.StatInfo[stat] then
 			return
 		end
-		if (data.Trained[stat] or 0) >= Config.Training.MaxPerStat then
-			notify(player, Config.StatInfo[stat].Name .. " đã tập tối đa", "Error")
+		if (data.Trained[stat] or 0) >= Config.Training.MaxPercent then
+			notifyT(player, "Error", "Training.StatMaxed", L.name(Config.StatInfo[stat]))
 			return
 		end
 	end
 	if statA == statB then
-		notify(player, "Hãy chọn 2 chỉ số khác nhau", "Error")
+		notifyT(player, "Error", "Training.PickTwoDifferent")
 		return
 	end
 
@@ -97,13 +99,13 @@ local function onStart(player, facilityId, statA, statB)
 	local used, limit = TrainingService:GetDailyStatus(player)
 	if used >= limit then
 		local hours = math.ceil(Formulas.secondsUntilReset(os.time()) / 3600)
-		local extra = if limit < Config.Training.DailyPremium then " Premium / gói tháng được tập " .. Config.Training.DailyPremium .. " lần/ngày." else ""
-		notify(player, string.format("Hôm nay bạn đã tập đủ %d/%d buổi. Quay lại sau khoảng %d giờ.%s", used, limit, hours, extra), "Error")
+		local extra = if limit < Config.Training.DailyPremium then L.t("Training.DailyLimitPremium", Config.Training.DailyPremium) else ""
+		playerService:Notify(player, L.t("Training.DailyLimit", used, limit, hours) .. extra, "Error")
 		return
 	end
 	local cost = Formulas.trainingCost(data.Level)
 	if not playerService:Spend(player, "Coins", cost) then
-		notify(player, string.format("Cần %s xu cho một buổi tập", Util.formatNumber(cost)), "Error")
+		notifyT(player, "Error", "Training.NotEnoughCoins", Util.formatNumber(cost))
 		return
 	end
 
@@ -111,10 +113,14 @@ local function onStart(player, facilityId, statA, statB)
 	data.Training.Active = { Facility = facilityId, Stats = stats, Elapsed = 0 }
 	nearState[player] = nil
 	playerService:Changed(player)
-	notify(
+	notifyT(
 		player,
-		string.format("Bắt đầu tập ở %s: %s & %s. Ở gần đây %d phút nhé!", facility.Name, Config.StatInfo[statA].Name, Config.StatInfo[statB].Name, Config.Training.Duration // 60),
-		"Success"
+		"Success",
+		"Training.Started",
+		L.name(facility),
+		L.name(Config.StatInfo[statA]),
+		L.name(Config.StatInfo[statB]),
+		Config.Training.Duration // 60
 	)
 end
 
@@ -127,24 +133,25 @@ local function onCancel(player)
 	nearState[player] = nil
 	services.PlayerService:Changed(player)
 	Net.fireClient("World", player, "TrainingProgress", { Active = false })
-	notify(player, "Đã hủy buổi tập (không hoàn lại xu và lượt tập)", "Info")
+	notifyT(player, "Info", "Training.Cancelled")
 end
 
 local function complete(player, data)
 	local active = data.Training.Active
 	data.Training.Active = nil
 	data.Training.Sessions += 1
+	local L = services.PlayerService:Lang(player)
 	local parts = {}
 	for _, stat in active.Stats do
 		local before = data.Trained[stat] or 0
-		data.Trained[stat] = math.min(Config.Training.MaxPerStat, before + Config.Training.StatGain)
-		table.insert(parts, string.format("%s +%d", Config.StatInfo[stat].Name, data.Trained[stat] - before))
+		data.Trained[stat] = math.min(Config.Training.MaxPercent, before + Config.Training.PercentPerSession)
+		table.insert(parts, L.t("Training.StatGain", L.name(Config.StatInfo[stat]), data.Trained[stat] - before))
 	end
 	nearState[player] = nil
 	services.PlayerService:Changed(player, true)
 	Net.fireClient("World", player, "TrainingProgress", { Active = false, Completed = true })
 	local facility = Config.Training.Facilities[active.Facility]
-	notify(player, string.format("Hoàn thành buổi tập ở %s: %s!", facility and facility.Name or "?", table.concat(parts, ", ")), "LevelUp")
+	notifyT(player, "LevelUp", "Training.Completed", if facility then L.name(facility) else "?", table.concat(parts, ", "))
 	services.PlayerService.Events.TrainingCompleted:Fire(player, active.Facility)
 end
 
@@ -170,7 +177,7 @@ local function tick(dt)
 					Near = near,
 				})
 				if near ~= nearState[player] and nearState[player] ~= nil and not near then
-					notify(player, "Bạn đã rời nơi tập — đồng hồ tập tạm dừng", "Info")
+					notifyT(player, "Info", "Training.LeftArea")
 				end
 				nearState[player] = near
 			end

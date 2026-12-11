@@ -1,5 +1,7 @@
 -- CraftingController: cửa sổ Bàn Chế Tạo & Thớt Mổ Cá (tới gần bàn và nhấn F),
--- cùng hiệu ứng phía client khi thu hoạch ở nhà xí / ruộng lúa mì.
+-- cùng hiệu ứng phía client khi thu hoạch ở nhà xí / ruộng lúa mì và cutscene "đi cầu".
+-- Thiếu nguyên liệu? Mỗi hàng có nút 📍 dịch chuyển thẳng tới nơi lấy:
+--   Phân Thải -> nhà xí, Lúa Mì -> ruộng lúa, Nguyên liệu cấp N -> bãi câu có cá độ hiếm N.
 
 local ProximityPromptService = game:GetService("ProximityPromptService")
 
@@ -9,6 +11,7 @@ local CraftData = require(Shared.CraftData)
 local FishData = require(Shared.FishData)
 local Formulas = require(Shared.Formulas)
 local ItemData = require(Shared.ItemData)
+local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
 local Rarities = require(Shared.Rarities)
 local Util = require(Shared.Util)
@@ -21,7 +24,14 @@ local CraftingController = {}
 
 local ctx
 local window, tabs, list
-local TAB_NAMES = { "Mồi nền", "Mồi câu", "Mổ cá", "Nguyên liệu" }
+local TABS = {
+	{ Id = "GroundBait", Key = "Crafting.TabGroundBait" },
+	{ Id = "Bait", Key = "Crafting.TabBait" },
+	{ Id = "Gut", Key = "Crafting.TabGut" },
+	{ Id = "Materials", Key = "Crafting.TabMaterials" },
+}
+-- Tên tab cũ (tiếng Việt) vẫn mở được
+local LEGACY_TABS = { ["Mồi nền"] = "GroundBait", ["Mồi câu"] = "Bait", ["Mổ cá"] = "Gut", ["Nguyên liệu"] = "Materials" }
 
 local function count(itemId)
 	return ctx.StateController:ItemCount(itemId)
@@ -29,7 +39,34 @@ end
 
 local function itemName(itemId)
 	local item = ItemData.ById[itemId]
-	return item and item.Name or itemId
+	return item and Locale.N(item) or itemId
+end
+
+-- ===== Đi lấy nguyên liệu =====
+-- Trả về nút 📍 cho một nguyên liệu (nil nếu không có nơi lấy, vd. đồ mua ở tiệm)
+local function sourceButton(itemId, width)
+	local item = ItemData.ById[itemId]
+	if not item then
+		return nil
+	end
+	local text, destination, arg
+	if itemId == "Waste" then
+		text, destination = Locale.T("Teleport.GoGetWaste"), "Outhouse"
+	elseif itemId == "Wheat" then
+		text, destination = Locale.T("Teleport.GoGetWheat"), "Wheat"
+	elseif item.Type == "Material" and item.Tier then
+		text, destination, arg = Locale.T("Teleport.GoGetMaterial", Locale.N(Rarities[item.Tier])), "Fishing", item.Tier
+	else
+		return nil
+	end
+	return {
+		Text = text,
+		Width = width or 170,
+		Color = Theme.Accent,
+		OnClick = function()
+			ctx.TeleportController:Go(destination, arg)
+		end,
+	}
 end
 
 -- ===== Chế tạo =====
@@ -68,11 +105,7 @@ end
 
 local function qualityInfoRow(order)
 	local fine, perfect = Formulas.craftQualityChances(derived().Luck or 0)
-	UIKit.infoRow(list, order, string.format(
-		"Mỗi món chế tạo có cơ hội ra chất lượng cao (nhờ MAY MẮN): ★ Tốt %s  •  ★★ Hoàn Hảo %s. Hàng ★ có may mắn, tốc độ cắn câu (và thời gian bọt nước) cao hơn.",
-		percent(fine),
-		percent(perfect)
-	), Theme.SubText)
+	UIKit.infoRow(list, order, Locale.T("Crafting.QualityInfo", percent(fine), percent(perfect)), Theme.SubText)
 end
 
 local function recipeRows(outputType)
@@ -83,40 +116,51 @@ local function recipeRows(outputType)
 		if output and output.Type == outputType then
 			order += 1
 			local inputs = {}
+			local firstMissing
 			for _, input in recipe.Inputs do
 				local have = count(input.ItemId)
-				table.insert(inputs, string.format("%d %s (có %s)", input.Count, itemName(input.ItemId), Util.formatNumber(have)))
+				table.insert(inputs, Locale.T("Crafting.RecipeInput", input.Count, itemName(input.ItemId), Util.formatNumber(have)))
+				if have < input.Count and not firstMissing and sourceButton(input.ItemId) then
+					firstMissing = input.ItemId
+				end
 			end
 			local possible = maxCraftable(recipe)
 			local details = {}
 			if output.Luck then
-				table.insert(details, "May mắn +" .. output.Luck)
+				table.insert(details, Locale.T("Crafting.DetailLuck", output.Luck))
 			end
 			if output.MaxFishTier then
-				table.insert(details, "Kéo cá tới " .. Rarities[output.MaxFishTier].Name)
+				local minTier = Formulas.catchTierRange(10, output.MaxFishTier)
+				table.insert(details, Locale.T("Crafting.DetailTierRange", Locale.N(Rarities[minTier]), Locale.N(Rarities[output.MaxFishTier])))
 			end
-			local description = string.format("Cần: %s → được %d\n%s", table.concat(inputs, " + "), recipe.Output.Count, table.concat(details, " • "))
+			local description = Locale.T("Crafting.RecipeDesc", table.concat(inputs, " + "), recipe.Output.Count, table.concat(details, " • "))
 			local buttons = {}
-			for _, times in { 1, 5 } do
+			if possible < 1 and firstMissing then
+				-- Thiếu nguyên liệu: nút 📍 tới nơi lấy món còn thiếu đầu tiên
+				table.insert(buttons, sourceButton(firstMissing, 170))
+				table.insert(buttons, { Text = Locale.T("Crafting.CraftTimes", 1), Width = 90, Enabled = false })
+			else
+				for _, times in { 1, 5 } do
+					table.insert(buttons, {
+						Text = Locale.T("Crafting.CraftTimes", times),
+						Width = 85,
+						Enabled = possible >= times,
+						Color = Theme.Good,
+						OnClick = function()
+							Net.fireServer("Craft", recipe.Id, times)
+						end,
+					})
+				end
 				table.insert(buttons, {
-					Text = string.format("Chế x%d", times),
-					Width = 90,
-					Enabled = possible >= times,
-					Color = Theme.Good,
+					Text = Locale.T("Common.Max"),
+					Width = 85,
+					Enabled = possible >= 1,
 					OnClick = function()
-						Net.fireServer("Craft", recipe.Id, times)
+						Net.fireServer("Craft", recipe.Id, possible)
 					end,
 				})
 			end
-			table.insert(buttons, {
-				Text = "Tối đa",
-				Width = 80,
-				Enabled = possible >= 1,
-				OnClick = function()
-					Net.fireServer("Craft", recipe.Id, possible)
-				end,
-			})
-			local title = string.format("[Cấp %d] %s  (có %s)", output.Tier or 1, output.Name, qualityCountText(output.BaseId or output.Id))
+			local title = Locale.T("Crafting.RecipeTitle", output.Tier or 1, Locale.N(output), qualityCountText(output.BaseId or output.Id))
 			UIKit.itemRow(list, order, title, Rarities[output.Tier or 1].Color, description, buttons)
 		end
 	end
@@ -132,13 +176,10 @@ local function gutRows(data)
 		end
 		return a.Weight > b.Weight
 	end)
-	UIKit.infoRow(list, 0, string.format(
-		"Mổ cá biến cá trong giỏ thành NGUYÊN LIỆU cùng cấp với độ hiếm của cá (cá to hơn trung bình cho 2 nguyên liệu).\nSỨC HÚT: %s cơ hội được thêm 1 nguyên liệu mỗi con. Nguyên liệu cấp N dùng chế mồi nền và mồi câu cấp N+1.",
-		percent(derived().GutBonusChance or 0)
-	), Theme.SubText)
-	UIKit.itemRow(list, 1, string.format("Giỏ cá: %d / %d con", #fishes, Config.FishBagCapacity), Theme.Accent, "Mổ toàn bộ giỏ cá một lần.", {
+	UIKit.infoRow(list, 0, Locale.T("Crafting.GutInfo", percent(derived().GutBonusChance or 0)), Theme.SubText)
+	UIKit.itemRow(list, 1, Locale.T("Crafting.BagRow", #fishes, Config.FishBagCapacity), Theme.Accent, Locale.T("Crafting.BagRowDesc"), {
 		{
-			Text = "🔪 Mổ tất cả",
+			Text = Locale.T("Crafting.GutAll"),
 			Width = 150,
 			Color = Theme.Warn,
 			Enabled = #fishes > 0,
@@ -157,9 +198,9 @@ local function gutRows(data)
 		if byTier[tier] then
 			order += 1
 			local rarity = Rarities[tier]
-			UIKit.itemRow(list, order, string.format("Tất cả cá %s (%d con)", rarity.Name, byTier[tier]), rarity.Color, "→ " .. itemName(ItemData.materialFor(tier)), {
+			UIKit.itemRow(list, order, Locale.T("Crafting.TierRow", Locale.N(rarity), byTier[tier]), rarity.Color, "→ " .. itemName(ItemData.materialFor(tier)), {
 				{
-					Text = "Mổ hết",
+					Text = Locale.T("Crafting.GutTier"),
 					Width = 110,
 					OnClick = function()
 						Net.fireServer("GutFish", tier)
@@ -176,12 +217,12 @@ local function gutRows(data)
 		UIKit.itemRow(
 			list,
 			100 + index,
-			string.format("%s  [%s]", species and species.Name or "?", rarity.Name),
+			Locale.T("Crafting.FishRow", species and Locale.N(species) or "?", Locale.N(rarity)),
 			rarity.Color,
-			string.format("Lv.%d • %s • bán được %s xu", fish.Level, Util.formatWeight(fish.Weight), Util.formatNumber(price)),
+			Locale.T("Crafting.FishDesc", fish.Level, Util.formatWeight(fish.Weight, Locale.Current), Util.formatNumber(price)),
 			{
 				{
-					Text = string.format("Mổ → %d %s", yield, itemName(ItemData.materialFor(fish.Tier))),
+					Text = Locale.T("Crafting.GutOne", yield, itemName(ItemData.materialFor(fish.Tier))),
 					Width = 250,
 					OnClick = function()
 						Net.fireServer("GutFish", fish.Uid)
@@ -193,17 +234,24 @@ local function gutRows(data)
 end
 
 local function materialRows()
-	UIKit.infoRow(list, 0, "Phân Thải: thu ở NHÀ XÍ cuối làng.  Lúa Mì: gặt ở RUỘNG LÚA MÌ cạnh nhà xí.\nNguyên liệu cấp 1-10: mổ cá có độ hiếm tương ứng.", Theme.SubText)
+	UIKit.infoRow(list, 0, Locale.T("Crafting.MaterialsInfo"), Theme.SubText)
 	local order = 0
 	for _, itemId in { "Waste", "Wheat" } do
 		order += 1
 		local item = ItemData.ById[itemId]
-		UIKit.itemRow(list, order, string.format("%s  x%s", item.Name, Util.formatNumber(count(itemId))), Theme.Text, item.Desc, {})
+		UIKit.itemRow(list, order, Locale.T("Crafting.MaterialRow", Locale.N(item), Util.formatNumber(count(itemId))), Theme.Text, Locale.D(item), { sourceButton(itemId, 170) })
 	end
 	for tier = 1, 10 do
 		order += 1
 		local item = ItemData.ById[ItemData.materialFor(tier)]
-		UIKit.itemRow(list, order, string.format("[Cấp %d] %s  x%s", tier, item.Name, Util.formatNumber(count(item.Id))), Rarities[tier].Color, item.Desc or "", {})
+		UIKit.itemRow(
+			list,
+			order,
+			Locale.T("Crafting.MaterialTierRow", tier, Locale.N(item), Util.formatNumber(count(item.Id))),
+			Rarities[tier].Color,
+			Locale.D(item),
+			{ sourceButton(item.Id, 230) }
+		)
 	end
 end
 
@@ -218,31 +266,87 @@ local function render()
 	local scroll = list.CanvasPosition
 	UIKit.clear(list)
 	local tab = tabs.Current
-	if tab == "Mồi nền" then
-		UIKit.infoRow(list, 0, "Rải mồi nền (G) tạo BỌT NƯỚC; chỉ thả câu vào bọt nước mới câu được cá. Mồi nền cấp càng cao kéo được cá càng hiếm.", Theme.Accent)
+	if tab == "GroundBait" then
+		UIKit.infoRow(list, 0, Locale.T("Crafting.GroundBaitIntro"), Theme.Accent)
 		recipeRows("GroundBait")
-	elseif tab == "Mồi câu" then
-		UIKit.infoRow(list, 0, "Mồi câu gắn lên cần (R). Mồi xịn tăng may mắn và giúp cá cắn nhanh hơn. Mồi câu cũng mua được ở tiệm Ông Tư.", Theme.Accent)
+	elseif tab == "Bait" then
+		UIKit.infoRow(list, 0, Locale.T("Crafting.BaitIntro"), Theme.Accent)
 		recipeRows("Bait")
-	elseif tab == "Mổ cá" then
+	elseif tab == "Gut" then
 		gutRows(data)
-	elseif tab == "Nguyên liệu" then
+	elseif tab == "Materials" then
 		materialRows()
 	end
 	list.CanvasPosition = scroll
 end
 
-function CraftingController:Open(tabName)
+function CraftingController:Open(tabId)
 	window:Open()
-	tabs:Select(tabName or tabs.Current)
+	tabs:Select(LEGACY_TABS[tabId or ""] or tabId or tabs.Current)
+end
+
+-- ===== Nhà xí: lúc trống, prompt đổi thành "Đi cầu" cho tới khi có phân lại =====
+local outhouseToken = 0
+
+local function setPromptAction(prompt, key)
+	if not prompt or not prompt:IsA("ProximityPrompt") then
+		return
+	end
+	prompt:SetAttribute("ActionKey", key)
+	prompt.ActionText = Locale.T(key or "Common.PromptOuthouseAction")
+end
+
+local function markOuthouseEmpty(prompt, seconds)
+	outhouseToken += 1
+	local token = outhouseToken
+	setPromptAction(prompt, "Gather.PromptPoopAction")
+	task.delay(seconds, function()
+		if token == outhouseToken and prompt.Parent then
+			setPromptAction(prompt, nil)
+		end
+	end)
+end
+
+local function onPoop(payload)
+	local prompt = payload.Prompt
+	local duration = payload.Duration or Config.Gathering.PoopDuration
+	if prompt and prompt:IsA("ProximityPrompt") then
+		prompt.Enabled = false
+		task.delay(duration, function()
+			if prompt.Parent then
+				prompt.Enabled = true
+			end
+		end)
+	end
+	UIKit.closeAllWindows()
+	local played = ctx.CutsceneController and ctx.CutsceneController:Play("Poop", {
+		Duration = duration,
+		Outhouse = payload.Outhouse,
+		Position = payload.Position,
+	})
+	if not played then
+		-- Chưa có cutscene (bên đồ họa chưa làm) -> chỉ báo bằng chữ
+		ctx.HudController:Toast(Locale.T("Gather.PoopFallback", duration), "Info")
+	end
 end
 
 -- ===== Thu hoạch: ẩn prompt / cây lúa phía client trong lúc chờ hồi =====
 local function onWorldEvent(eventName, payload)
+	if eventName == "Poop" then
+		onPoop(payload)
+		return
+	end
 	if eventName ~= "Harvested" then
 		return
 	end
 	local prompt = payload.Prompt
+	if payload.Kind == "Outhouse" then
+		-- Nhà xí vẫn bấm được khi trống (để đi cầu), chỉ đổi chữ hành động
+		if prompt and prompt:IsA("ProximityPrompt") then
+			markOuthouseEmpty(prompt, payload.Cooldown)
+		end
+		return
+	end
 	if prompt and prompt:IsA("ProximityPrompt") then
 		prompt.Enabled = false
 		task.delay(payload.Cooldown, function()
@@ -272,8 +376,8 @@ end
 
 function CraftingController:Init(context)
 	ctx = context
-	window = UIKit.window(ctx.Gui, "🔨 Bàn Chế Tạo & Thớt Mổ Cá", 820, 500)
-	tabs = UIKit.tabs(window.Content, TAB_NAMES, function()
+	window = UIKit.window(ctx.Gui, "Crafting.WindowTitle", 820, 500)
+	tabs = UIKit.tabs(window.Content, TABS, function()
 		list.CanvasPosition = Vector2.zero
 		render()
 	end)
@@ -283,6 +387,7 @@ end
 
 function CraftingController:Start()
 	ctx.StateController.Changed:Connect(render)
+	Locale.Changed:Connect(render)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)
 		if prompt:GetAttribute("Interaction") == "Craft" then
 			self:Open()

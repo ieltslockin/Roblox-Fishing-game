@@ -1,5 +1,6 @@
 -- CraftingService: thu thập nguyên liệu, mổ cá và chế tạo.
---   - Nhà xí (tag "Outhouse"): thu Phân Thải, hồi lại theo thời gian cho từng người chơi.
+--   - Nhà xí (tag "Outhouse"): KHÔNG phải lúc nào cũng có phân. Có thì thu Phân Thải; trống thì nhân vật
+--     tự "đi cầu" (World "Poop" -> client chạy cutscene "Poop") rồi mới được phân. Mỗi người chơi một kho riêng.
 --   - Ruộng lúa mì (tag "Wheat"): mỗi cây gặt được Lúa Mì, mọc lại riêng cho từng người chơi.
 --   - Bàn chế tạo (tag "CraftStation"):
 --       * Mổ cá trong giỏ -> Nguyên liệu cấp = độ hiếm của cá (1-2 cái tùy cân nặng, Sức Hút cho cơ hội +1).
@@ -22,39 +23,21 @@ local MAX_CRAFT_TIMES = 50
 
 local services
 local rng = Random.new()
-local outhouseReady = {} -- [player] = os.clock() khi dùng được lại
+local outhouseReady = {} -- [player] = os.clock() khi nhà xí có phân lại (mỗi người chơi một "kho" riêng)
+local poopReady = {} -- [player] = os.clock() khi nhân vật "mắc" lại
+local pooping = {} -- [player] = true trong lúc cutscene đi cầu
 local wheatReady = {} -- [player] = { [plantModel] = os.clock() khi mọc lại }
 
-local function notify(player, text, kind)
-	services.PlayerService:Notify(player, text, kind)
+local function notifyT(player, kind, key, ...)
+	services.PlayerService:NotifyT(player, kind, key, ...)
 end
 
 local function nearStation(player)
 	if services.WorldService:IsNear(player, services.WorldService.Tags.Craft) then
 		return true
 	end
-	notify(player, "Hãy đến Bàn Chế Tạo cạnh bãi biển", "Error")
+	notifyT(player, "Error", "Crafting.GoToStation")
 	return false
-end
-
--- ===== Thu thập =====
-local function harvestOuthouse(player, prompt)
-	local now = os.clock()
-	local readyAt = outhouseReady[player] or 0
-	if now < readyAt then
-		notify(player, string.format("Nhà xí đang... chờ thêm %d giây nữa", math.ceil(readyAt - now)), "Info")
-		return
-	end
-	local amount = Config.Gathering.OuthouseYield
-	outhouseReady[player] = now + Config.Gathering.OuthouseCooldown
-	services.PlayerService:AddItem(player, "Waste", amount)
-	notify(player, string.format("+%d %s 💩", amount, ItemData.ById.Waste.Name), "Success")
-	Net.fireClient("World", player, "Harvested", {
-		Kind = "Outhouse",
-		Prompt = prompt,
-		Cooldown = Config.Gathering.OuthouseCooldown,
-	})
-	services.PlayerService.Events.ItemGathered:Fire(player, "Waste", amount)
 end
 
 local function findTaggedAncestor(instance, tag)
@@ -66,6 +49,86 @@ local function findTaggedAncestor(instance, tag)
 		current = current.Parent
 	end
 	return nil
+end
+
+-- ===== Thu thập =====
+-- Nhà xí có phân: thu OuthouseYield, sau đó trống OuthouseCooldown giây.
+-- Nhà xí trống: nhân vật tự đi cầu (cutscene PoopDuration giây, đứng yên) -> PoopYield, rồi phải chờ PoopCooldown.
+local function startPoop(player, prompt)
+	local playerService = services.PlayerService
+	local humanoid = playerService:GetHumanoid(player)
+	if not humanoid then
+		return
+	end
+	local gathering = Config.Gathering
+	local outhouse = findTaggedAncestor(prompt, services.WorldService.Tags.Outhouse)
+	local position = if outhouse and outhouse:IsA("Model") then outhouse:GetPivot().Position elseif outhouse and outhouse:IsA("BasePart") then outhouse.Position else nil
+	pooping[player] = true
+	local saved = { WalkSpeed = humanoid.WalkSpeed, JumpPower = humanoid.JumpPower, JumpHeight = humanoid.JumpHeight }
+	humanoid.WalkSpeed = 0
+	humanoid.JumpPower = 0
+	humanoid.JumpHeight = 0
+	notifyT(player, "Info", "Gather.PoopStart")
+	Net.fireClient("World", player, "Poop", {
+		Duration = gathering.PoopDuration,
+		Outhouse = outhouse,
+		Position = position,
+		Prompt = prompt,
+	})
+	task.delay(gathering.PoopDuration, function()
+		pooping[player] = nil
+		if humanoid.Parent and humanoid.WalkSpeed == 0 then
+			humanoid.WalkSpeed = saved.WalkSpeed
+			humanoid.JumpPower = saved.JumpPower
+			humanoid.JumpHeight = saved.JumpHeight
+		end
+		if not player.Parent or not playerService:GetData(player) then
+			return
+		end
+		poopReady[player] = os.clock() + gathering.PoopCooldown
+		local amount = gathering.PoopYield
+		playerService:AddItem(player, "Waste", amount)
+		notifyT(player, "Success", "Gather.PoopDone", amount, playerService:Lang(player).name(ItemData.ById.Waste))
+		Net.fireClient("World", player, "PoopDone", { Prompt = prompt, Cooldown = gathering.PoopCooldown })
+		playerService.Events.ItemGathered:Fire(player, "Waste", amount)
+	end)
+end
+
+local function harvestOuthouse(player, prompt)
+	if pooping[player] then
+		notifyT(player, "Info", "Gather.PoopBusy")
+		return
+	end
+	local gathering = Config.Gathering
+	local now = os.clock()
+	local readyAt = outhouseReady[player] or 0
+	if now >= readyAt then
+		-- Còn phân: thu bình thường
+		local amount = gathering.OuthouseYield
+		outhouseReady[player] = now + gathering.OuthouseCooldown
+		services.PlayerService:AddItem(player, "Waste", amount)
+		notifyT(player, "Success", "Gather.OuthouseGained", amount, services.PlayerService:Lang(player).name(ItemData.ById.Waste))
+		Net.fireClient("World", player, "Harvested", {
+			Kind = "Outhouse",
+			Prompt = prompt,
+			Empty = true,
+			Cooldown = gathering.OuthouseCooldown,
+		})
+		services.PlayerService.Events.ItemGathered:Fire(player, "Waste", amount)
+		return
+	end
+	-- Hết phân: tự đi cầu nếu đã "mắc"
+	local poopAt = poopReady[player] or 0
+	if now >= poopAt then
+		startPoop(player, prompt)
+		return
+	end
+	notifyT(player, "Info", "Gather.OuthouseEmptyWait", math.ceil(math.min(readyAt, poopAt) - now))
+end
+
+-- Đang trong cutscene đi cầu (TeleportService / các dịch vụ khác dùng để chặn thao tác)
+function CraftingService:IsBusy(player)
+	return pooping[player] == true
 end
 
 local function harvestWheat(player, prompt)
@@ -81,13 +144,13 @@ local function harvestWheat(player, prompt)
 	local now = os.clock()
 	local readyAt = perPlayer[plant] or 0
 	if now < readyAt then
-		notify(player, string.format("Cây lúa này chưa mọc lại (còn %d giây)", math.ceil(readyAt - now)), "Info")
+		notifyT(player, "Info", "Gather.WheatWait", math.ceil(readyAt - now))
 		return
 	end
 	local amount = Config.Gathering.WheatYield
 	perPlayer[plant] = now + Config.Gathering.WheatRegrow
 	services.PlayerService:AddItem(player, "Wheat", amount)
-	notify(player, string.format("+%d %s 🌾", amount, ItemData.ById.Wheat.Name), "Success")
+	notifyT(player, "Success", "Gather.WheatGained", amount, services.PlayerService:Lang(player).name(ItemData.ById.Wheat))
 	Net.fireClient("World", player, "Harvested", {
 		Kind = "Wheat",
 		Prompt = prompt,
@@ -150,18 +213,19 @@ local function onGutFish(player, target)
 		return
 	end
 	data.FishBag = kept
+	local L = playerService:Lang(player)
 	local parts = {}
 	for tier = 1, 10 do
 		local materialId = ItemData.materialFor(tier)
 		local amount = gained[materialId]
 		if amount then
 			playerService:AddItem(player, materialId, amount)
-			table.insert(parts, string.format("%d %s", amount, ItemData.ById[materialId].Name))
+			table.insert(parts, string.format("%d %s", amount, L.name(ItemData.ById[materialId])))
 		end
 	end
 	playerService:Changed(player)
-	local bonusText = if bonusCount > 0 then string.format(" (Sức Hút: +%d)", bonusCount) else ""
-	notify(player, string.format("Đã mổ %d con cá: +%s%s", guttedCount, table.concat(parts, ", "), bonusText), "Success")
+	local bonusText = if bonusCount > 0 then L.t("Crafting.GutBonus", bonusCount) else ""
+	playerService:Notify(player, L.t("Crafting.GutDone", guttedCount, table.concat(parts, ", "), bonusText), "Success")
 end
 
 -- ===== Chế tạo =====
@@ -180,15 +244,16 @@ local function onCraft(player, recipeId, times)
 	for _, input in recipe.Inputs do
 		possible = math.min(possible, math.floor(playerService:GetItemCount(player, input.ItemId) / input.Count))
 	end
+	local L = playerService:Lang(player)
 	if possible <= 0 then
 		local missing = {}
 		for _, input in recipe.Inputs do
 			local have = playerService:GetItemCount(player, input.ItemId)
 			if have < input.Count then
-				table.insert(missing, string.format("%s (%d/%d)", ItemData.ById[input.ItemId].Name, have, input.Count))
+				table.insert(missing, L.t("Crafting.MissingItem", L.name(ItemData.ById[input.ItemId]), have, input.Count))
 			end
 		end
-		notify(player, "Thiếu nguyên liệu: " .. table.concat(missing, ", "), "Error")
+		notifyT(player, "Error", "Crafting.Missing", table.concat(missing, ", "))
 		return
 	end
 	for _, input in recipe.Inputs do
@@ -215,11 +280,11 @@ local function onCraft(player, recipeId, times)
 		if amount > 0 then
 			local itemId = if quality > 1 then ItemData.qualityVariant(outputItem.BaseId or output.ItemId, quality) else output.ItemId
 			playerService:AddItem(player, itemId, amount)
-			table.insert(parts, string.format("+%d %s", amount, ItemData.ById[itemId].Name))
+			table.insert(parts, string.format("+%d %s", amount, L.name(ItemData.ById[itemId])))
 		end
 	end
 	local kind = if byQuality[3] > 0 then "Rare" else "Success"
-	notify(player, "Chế tạo thành công: " .. table.concat(parts, ", "), kind)
+	notifyT(player, kind, "Crafting.CraftDone", table.concat(parts, ", "))
 	playerService.Events.ItemCrafted:Fire(player, output.ItemId, total)
 end
 
@@ -238,6 +303,8 @@ function CraftingService:Start()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		outhouseReady[player] = nil
+		poopReady[player] = nil
+		pooping[player] = nil
 		wheatReady[player] = nil
 	end)
 end

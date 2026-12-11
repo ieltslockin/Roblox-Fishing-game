@@ -14,6 +14,7 @@ local ORDER = {
 	"CombatService",
 	"CraftingService",
 	"TrainingService",
+	"TeleportService",
 	"ShopService",
 	"QuestService",
 	"MonetizationService",

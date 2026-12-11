@@ -51,9 +51,9 @@ function CombatService:StartFight(player, fish, spawnPosition, waterY)
 	local root, humanoid = getRoot(player)
 	local species = FishData.ById[fish.Species]
 	if not root or not species then
-		services.PlayerService:Notify(player, "Con cá đã thoát mất...", "Error")
+		services.PlayerService:NotifyT(player, "Error", "Server.FishEscaped")
 		if player.Parent then
-			Net.fireClient("Combat", player, "End", { Result = "Escaped", FishName = species and species.Name or "?" })
+			Net.fireClient("Combat", player, "End", { Result = "Escaped", FishName = species and species.Name or "?", SpeciesId = fish.Species })
 		end
 		return
 	end
@@ -144,7 +144,7 @@ function CombatService:EndFight(player, result)
 		humanoid.JumpHeight = fight.SavedJumpHeight
 	end
 
-	local payload = { Result = result, FishName = fight.Species.Name }
+	local payload = { Result = result, FishName = fight.Species.Name, SpeciesId = fight.Species.Id }
 	if result == "Victory" and player.Parent then
 		local playerService = services.PlayerService
 		local data = playerService:GetData(player)
@@ -315,7 +315,8 @@ local function onUseSkill(player, skillId)
 		return
 	end
 	if data.Level < skill.UnlockLevel then
-		playerService:Notify(player, string.format("%s mở khóa ở cấp %d", skill.Name, skill.UnlockLevel), "Error")
+		local L = playerService:Lang(player)
+		playerService:Notify(player, L.t("Server.SkillUnlockAt", L.name(skill), skill.UnlockLevel), "Error")
 		return
 	end
 	local now = os.clock()

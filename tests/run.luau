@@ -18,7 +18,7 @@ local function check(condition, message)
 	end
 end
 
-local MODULES = { "Config", "Util", "Rarities", "FishData", "ItemData", "CraftData", "SkillData", "FishAttackData", "ZoneData", "QuestData", "Formulas", "ReelSim" }
+local MODULES = { "Config", "Util", "Rarities", "FishData", "ItemData", "CraftData", "SkillData", "FishAttackData", "ZoneData", "QuestData", "Formulas", "ReelSim", "Locale" }
 for _, name in MODULES do
 	test("nạp module " .. name, function()
 		Loader.shared(name)
@@ -217,6 +217,149 @@ test("kỹ năng tốn mana, đòn diện rộng không né được", function(
 		end
 	end
 	check(unavoidable >= 2, "cần ít nhất 2 đòn diện rộng phải tank")
+end)
+
+local Locale = Loader.shared("Locale")
+local SkillDataAll = Loader.shared("SkillData")
+local ZoneData = Loader.shared("ZoneData")
+local Formulas = Loader.shared("Formulas")
+
+-- Chuỗi các ký hiệu định dạng (%d, %s, %.1f ...) của một mẫu, bỏ qua %%
+local function placeholders(text)
+	local found = {}
+	for spec in string.gmatch((string.gsub(text, "%%%%", "")), "%%[%-%+ #0]*%d*%.?%d*([sdifgxXq])") do
+		table.insert(found, spec)
+	end
+	return table.concat(found)
+end
+
+test("song ngữ: mọi khóa có vi + en, cùng ký hiệu định dạng", function()
+	local problems = {}
+	for _, moduleName in Locale.Modules do
+		local entries = Loader.shared("Lang/" .. moduleName)
+		for key, entry in entries do
+			local full = moduleName .. "." .. key
+			if type(entry) ~= "table" or type(entry.vi) ~= "string" or type(entry.en) ~= "string" then
+				table.insert(problems, full .. ": thiếu vi/en")
+			elseif placeholders(entry.vi) ~= placeholders(entry.en) then
+				table.insert(problems, string.format("%s: vi '%s' ≠ en '%s'", full, placeholders(entry.vi), placeholders(entry.en)))
+			else
+				local ok = pcall(string.format, entry.vi, 1, 2, 3, 4, 5, 6, 7, 8)
+				if placeholders(entry.vi) == "" and not ok then
+					table.insert(problems, full .. ": mẫu lỗi")
+				end
+			end
+		end
+	end
+	check(#problems == 0, table.concat(problems, "\n"))
+end)
+
+test("song ngữ: mọi khóa dùng trong mã nguồn đều tồn tại", function()
+	local fs = require("@lune/fs")
+	local modules = {}
+	for _, moduleName in Locale.Modules do
+		modules[moduleName] = true
+	end
+	local missing = {}
+	local function scan(dir)
+		for _, name in fs.readDir(dir) do
+			local path = dir .. "/" .. name
+			if fs.isDir(path) then
+				scan(path)
+			elseif string.sub(name, -5) == ".luau" and not string.find(path, "/Lang/", 1, true) then
+				for line in string.gmatch(fs.readFile(path), "[^\n]+") do
+					-- bỏ dòng chú thích và khóa ghép động ("Common.Slot" .. slot — kiểm tra riêng bên dưới)
+					if not string.match(line, "^%s*%-%-") then
+						for moduleName, key, after in string.gmatch(line, '"(%u%a+)%.(%u[%w_]*)"()') do
+							local dynamic = string.sub(line, after, after + 2) == " .."
+							if modules[moduleName] and not dynamic and not Locale.has(moduleName .. "." .. key) then
+								table.insert(missing, string.format("%s: %s.%s", path, moduleName, key))
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	scan("src")
+	-- Các khóa ghép động
+	for _, slot in { "Rod", "Hook", "Armor", "Charm" } do
+		table.insert(missing, if Locale.has("Common.Slot" .. slot) then nil else "Common.Slot" .. slot)
+	end
+	for _, currency in { "Coins", "Pearls" } do
+		table.insert(missing, if Locale.has("Server.Currency" .. currency) then nil else "Server.Currency" .. currency)
+	end
+	for _, destination in { "Outhouse", "Wheat", "Shop", "Quest", "Craft" } do
+		table.insert(missing, if Locale.has("Teleport.Arrived" .. destination) then nil else "Teleport.Arrived" .. destination)
+	end
+	for _, item in ItemData.List do
+		table.insert(missing, if Locale.has("Common.Type" .. item.Type) then nil else "Common.Type" .. item.Type)
+	end
+	check(#missing == 0, "Khóa chưa khai báo:\n" .. table.concat(missing, "\n"))
+end)
+
+test("song ngữ: dữ liệu có tên tiếng Anh", function()
+	local missing = {}
+	local function need(entry, label, fields)
+		for _, field in fields do
+			if entry[field] ~= nil and entry[field .. "En"] == nil then
+				table.insert(missing, label .. "." .. field .. "En")
+			end
+		end
+	end
+	for _, item in ItemData.List do
+		need(item, item.Id, { "Name", "Desc" })
+	end
+	for _, fish in FishData.List do
+		need(fish, fish.Id, { "Name" })
+	end
+	for _, skill in SkillDataAll.List do
+		need(skill, skill.Id, { "Name" })
+	end
+	for tier = 1, 10 do
+		need(Rarities[tier], "Rarity" .. tier, { "Name" })
+	end
+	for id, zone in ZoneData do
+		if type(zone) == "table" then
+			need(zone, "Zone." .. tostring(id), { "Name" })
+		end
+	end
+	for _, quest in QuestData.Chain do
+		need(quest, quest.Id or "?", { "Title", "Desc" })
+	end
+	for stat, info in Config.StatInfo do
+		need(info, stat, { "Name", "Desc" })
+	end
+	check(#missing == 0, "Thiếu bản tiếng Anh: " .. table.concat(missing, ", "))
+	-- Đổi ngôn ngữ thật sự đổi chữ
+	check(Locale.get("vi", "Common.Close") ~= Locale.get("en", "Training.WindowTitle"), "Locale.get lỗi")
+	check(Locale.name("en", ItemData.ById.Waste) == "Waste" and Locale.name("vi", ItemData.ById.Waste) == "Phân Thải", "Locale.name lỗi")
+end)
+
+test("rèn luyện tăng theo %, cộng điểm tăng theo đơn vị", function()
+	local data = {
+		Stats = { STR = 20, VIT = 10, END = 10, INT = 10, LUK = 10, CHA = 10 },
+		Essence = {},
+		Trained = { STR = 10 },
+		Equipped = {},
+		Inventory = {},
+	}
+	local ok, breakdown = pcall(Formulas.statBreakdown, data)
+	check(ok, "statBreakdown lỗi: " .. tostring(breakdown))
+	local str = breakdown.STR
+	check(str.Percent == 10, "phần trăm rèn luyện phải là 10")
+	check(str.Total == math.floor((str.Base + str.Essence + str.Gear) * 1.1), "tổng = (gốc + tinh hoa + trang bị) × (1 + %)")
+	check(breakdown.VIT.Total == breakdown.VIT.Base + breakdown.VIT.Essence + breakdown.VIT.Gear, "không rèn luyện thì không nhân")
+end)
+
+test("mồi nền cấp N kéo cá N-3..N, bị giới hạn bởi vùng biển", function()
+	local window = Config.Fishing.GroundBaitTierWindow
+	for gb = 1, 10 do
+		local minTier, maxTier = Formulas.catchTierRange(10, gb)
+		check(maxTier == gb and minTier == math.max(1, gb - window), "sai khoảng cấp cho mồi nền " .. gb)
+	end
+	local minTier, maxTier = Formulas.catchTierRange(4, 9)
+	check(maxTier == 4 and minTier <= maxTier, "vùng biển cấp 4 phải chặn trên ở 4")
 end)
 
 print(string.format("Kết quả: %d đạt, %d lỗi", passed, failed))

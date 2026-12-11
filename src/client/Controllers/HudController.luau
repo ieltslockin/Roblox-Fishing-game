@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local ItemData = require(Shared.ItemData)
+local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
 local QuestData = require(Shared.QuestData)
 local Util = require(Shared.Util)
@@ -20,6 +21,7 @@ local HudController = {}
 local ctx
 local el = {}
 local groundBaitExpiresAt = 0
+local updateHealth -- cập nhật chữ thanh máu (gán khi nhân vật xuất hiện)
 
 -- ===== Thông báo =====
 function HudController:Toast(text, kind)
@@ -103,7 +105,8 @@ function HudController:SetGroundBaitTimer(expiresAt)
 end
 
 -- ===== Thanh thao tác câu cá =====
-local function actionButton(order, key, title, onClick, onCycle)
+-- titleKey = nil: tiêu đề do RefreshFishingBar tự đặt
+local function actionButton(order, key, titleKey, onClick, onCycle)
 	local button = UIKit.button({
 		Text = "",
 		Size = UDim2.fromOffset(190, 78),
@@ -126,7 +129,7 @@ local function actionButton(order, key, title, onClick, onCycle)
 	})
 	UIKit.corner(badge, 6)
 	local titleLabel = UIKit.label({
-		Text = title,
+		TextKey = titleKey,
 		Font = Theme.FontBold,
 		TextSize = 17,
 		Position = UDim2.fromOffset(44, 10),
@@ -162,7 +165,7 @@ local function itemLabel(itemId)
 	if not item then
 		return "—"
 	end
-	return string.format("%s x%d", item.Name, ctx.StateController:ItemCount(itemId))
+	return Locale.T("Hud.ItemCount", Locale.N(item), ctx.StateController:ItemCount(itemId))
 end
 
 function HudController:RefreshFishingBar()
@@ -172,31 +175,31 @@ function HudController:RefreshFishingBar()
 	end
 	local fishing = ctx.FishingController
 	local bait = fishing:GetSelectedBait()
-	el.AttachButton.Sub.Text = if bait then itemLabel(bait) else "Hết mồi câu — mua/chế tạo"
+	el.AttachButton.Sub.Text = if bait then itemLabel(bait) else Locale.T("Hud.NoBait")
 	el.AttachButton.Sub.TextColor3 = if bait then Theme.SubText else Theme.Bad
 
 	local groundBait = fishing:GetSelectedGroundBait()
-	el.GroundBaitButton.Sub.Text = if groundBait then itemLabel(groundBait) else "Hết mồi nền — chế tạo ở Bàn Chế Tạo"
+	el.GroundBaitButton.Sub.Text = if groundBait then itemLabel(groundBait) else Locale.T("Hud.NoGroundBait")
 	el.GroundBaitButton.Sub.TextColor3 = if groundBait then Theme.SubText else Theme.Bad
 
 	local cast = el.CastButton
 	local rodId = data.Equipped.Rod
 	if fishing.Phase == "Waiting" then
-		cast.Title.Text = "Thu câu"
-		cast.Sub.Text = "Đang chờ cá cắn..."
+		cast.Title.Text = Locale.T("Hud.ReelInTitle")
+		cast.Sub.Text = Locale.T("Hud.WaitingBite")
 		cast.Sub.TextColor3 = Theme.SubText
 	elseif rodId and data.BrokenRods[rodId] then
-		cast.Title.Text = "Thả câu"
-		cast.Sub.Text = "Cần đã GÃY! Sửa ở tiệm"
+		cast.Title.Text = Locale.T("Hud.CastTitle")
+		cast.Sub.Text = Locale.T("Hud.RodSnapped")
 		cast.Sub.TextColor3 = Theme.Bad
 	elseif data.AttachedBait == "" or not ItemData.ById[data.AttachedBait] then
-		cast.Title.Text = "Thả câu"
-		cast.Sub.Text = "Chưa gắn mồi (nhấn R)"
+		cast.Title.Text = Locale.T("Hud.CastTitle")
+		cast.Sub.Text = Locale.T("Hud.NoBaitAttached")
 		cast.Sub.TextColor3 = Theme.Warn
 	else
 		local bait = ItemData.ById[data.AttachedBait]
-		cast.Title.Text = "Thả câu"
-		cast.Sub.Text = "Mồi: " .. (bait and bait.Name or "?")
+		cast.Title.Text = Locale.T("Hud.CastTitle")
+		cast.Sub.Text = Locale.T("Hud.BaitAttached", bait and Locale.N(bait) or "?")
 		cast.Sub.TextColor3 = Theme.Good
 	end
 end
@@ -204,30 +207,30 @@ end
 -- ===== Cập nhật theo dữ liệu =====
 local function refreshPlayerPanel(state)
 	local data = state.Data
-	el.Level.Text = "Cấp " .. data.Level
-	el.XP:Set(data.XP / math.max(1, state.XPToNext), string.format("KN %s / %s", Util.formatNumber(data.XP), Util.formatNumber(state.XPToNext)))
+	el.Level.Text = Locale.T("Hud.Level", data.Level)
+	el.XP:Set(data.XP / math.max(1, state.XPToNext), Locale.T("Hud.XP", Util.formatNumber(data.XP), Util.formatNumber(state.XPToNext)))
 	el.Coins.Text = "🪙 " .. Util.formatNumber(data.Coins)
 	el.Pearls.Text = "💎 " .. Util.formatNumber(data.Pearls)
-	el.Points.Text = if data.StatPoints > 0 then string.format("+%d điểm chỉ số!", data.StatPoints) else ""
+	el.Points.Text = if data.StatPoints > 0 then Locale.T("Hud.StatPoints", data.StatPoints) else ""
 end
 
 local function refreshQuestTracker(state)
 	local data = state.Data
 	local definition = QuestData.getActiveDefinition(data.Quests)
 	if not definition then
-		el.QuestTitle.Text = "Nhiệm vụ"
-		el.QuestText.Text = "Đến gặp Bà Năm để nhận nhiệm vụ mới."
+		el.QuestTitle.Text = Locale.T("Hud.QuestHeader")
+		el.QuestText.Text = Locale.T("Hud.QuestNone")
 		el.QuestText.TextColor3 = Theme.SubText
 		return
 	end
 	local target = QuestData.targetOf(definition.Objective)
 	local progress = data.Quests.Active.Progress
-	el.QuestTitle.Text = definition.Title
+	el.QuestTitle.Text = Locale.F(definition, "Title")
 	if progress >= target then
-		el.QuestText.Text = "✔ Hoàn thành! Quay lại gặp Bà Năm."
+		el.QuestText.Text = Locale.T("Hud.QuestDone")
 		el.QuestText.TextColor3 = Theme.Good
 	else
-		el.QuestText.Text = string.format("%s\nTiến độ: %s / %s", definition.Desc, Util.formatNumber(progress), Util.formatNumber(target))
+		el.QuestText.Text = Locale.T("Hud.QuestProgress", Locale.D(definition), Util.formatNumber(progress), Util.formatNumber(target))
 		el.QuestText.TextColor3 = Theme.Text
 	end
 end
@@ -238,8 +241,9 @@ local function bindHumanoid(character)
 		return
 	end
 	local function update()
-		el.HP:Set(humanoid.Health / math.max(1, humanoid.MaxHealth), string.format("Máu %d / %d", math.ceil(humanoid.Health), humanoid.MaxHealth))
+		el.HP:Set(humanoid.Health / math.max(1, humanoid.MaxHealth), Locale.T("Hud.HP", math.ceil(humanoid.Health), humanoid.MaxHealth))
 	end
+	updateHealth = update
 	humanoid.HealthChanged:Connect(update)
 	humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(update)
 	update()
@@ -251,7 +255,7 @@ function HudController:Init(context)
 
 	-- Bảng nhân vật (góc trái trên)
 	local panel = UIKit.panel({ Name = "PlayerPanel", Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(280, 120), Parent = root })
-	el.Level = UIKit.label({ Text = "Cấp 1", Font = Theme.FontBold, TextSize = 24, TextColor3 = Theme.Accent, Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(120, 28), Parent = panel })
+	el.Level = UIKit.label({ Text = Locale.T("Hud.Level", 1), Font = Theme.FontBold, TextSize = 24, TextColor3 = Theme.Accent, Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(120, 28), Parent = panel })
 	el.Points = UIKit.label({ Text = "", TextSize = 14, Font = Theme.FontBold, TextColor3 = Theme.Good, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(120, 12), Size = UDim2.fromOffset(148, 22), Parent = panel })
 	el.XP = UIKit.bar({ Position = UDim2.fromOffset(12, 40), Size = UDim2.fromOffset(256, 16), Color = Theme.XP, Parent = panel })
 	el.HP = UIKit.bar({ Position = UDim2.fromOffset(12, 62), Size = UDim2.fromOffset(256, 20), Color = Theme.HP, TextSize = 14, Parent = panel })
@@ -261,37 +265,37 @@ function HudController:Init(context)
 	-- Nút menu
 	local menu = UIKit.create("Frame", { Name = "Menu", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 142), Size = UDim2.fromOffset(170, 140), Parent = root })
 	UIKit.list(menu, Enum.FillDirection.Vertical, 8)
-	UIKit.button({ Text = "👤 Nhân vật [C]", Size = UDim2.fromOffset(170, 38), LayoutOrder = 1, Parent = menu }, function()
-		ctx.CharacterController:Toggle("Chỉ số")
+	UIKit.button({ TextKey = "Hud.MenuCharacter", Size = UDim2.fromOffset(170, 38), LayoutOrder = 1, Parent = menu }, function()
+		ctx.CharacterController:Toggle("Stats")
 	end)
-	UIKit.button({ Text = "🧺 Giỏ cá [B]", Size = UDim2.fromOffset(170, 38), LayoutOrder = 2, Parent = menu }, function()
-		ctx.CharacterController:Toggle("Giỏ cá")
+	UIKit.button({ TextKey = "Hud.MenuBasket", Size = UDim2.fromOffset(170, 38), LayoutOrder = 2, Parent = menu }, function()
+		ctx.CharacterController:Toggle("Bag")
 	end)
-	UIKit.button({ Text = "🎒 Túi đồ [I]", Size = UDim2.fromOffset(170, 38), LayoutOrder = 3, Parent = menu }, function()
-		ctx.CharacterController:Toggle("Túi đồ")
+	UIKit.button({ TextKey = "Hud.MenuInventory", Size = UDim2.fromOffset(170, 38), LayoutOrder = 3, Parent = menu }, function()
+		ctx.CharacterController:Toggle("Items")
 	end)
 
 	-- Nhiệm vụ đang làm (góc phải trên)
 	local quest = UIKit.panel({ Name = "QuestTracker", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 12), Size = UDim2.fromOffset(300, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = root })
 	UIKit.padding(quest, 12, 8)
 	UIKit.list(quest, Enum.FillDirection.Vertical, 4)
-	el.QuestTitle = UIKit.label({ Text = "Nhiệm vụ", Font = Theme.FontBold, TextColor3 = Theme.Accent, TextSize = 17, LayoutOrder = 1, Parent = quest })
+	el.QuestTitle = UIKit.label({ Text = Locale.T("Hud.QuestHeader"), Font = Theme.FontBold, TextColor3 = Theme.Accent, TextSize = 17, LayoutOrder = 1, Parent = quest })
 	el.QuestText = UIKit.label({ Text = "", TextSize = 14, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.fromScale(1, 0), LayoutOrder = 2, Parent = quest })
 
 	-- Thanh thao tác câu cá (giữa dưới)
 	el.FishingBar = UIKit.create("Frame", { Name = "FishingBar", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(600, 80), Parent = root })
 	UIKit.list(el.FishingBar, Enum.FillDirection.Horizontal, 12, Enum.HorizontalAlignment.Center)
-	el.GroundBaitButton = actionButton(1, "G", "Rải mồi nền", function()
+	el.GroundBaitButton = actionButton(1, "G", "Hud.GroundBaitTitle", function()
 		ctx.FishingController:ThrowGroundBait()
 	end, function()
 		ctx.FishingController:CycleGroundBait()
 	end)
-	el.AttachButton = actionButton(2, "R", "Gắn mồi", function()
+	el.AttachButton = actionButton(2, "R", "Hud.AttachTitle", function()
 		ctx.FishingController:AttachBait()
 	end, function()
 		ctx.FishingController:CycleBait()
 	end)
-	el.CastButton = actionButton(3, "E", "Thả câu", function()
+	el.CastButton = actionButton(3, "E", nil, function()
 		ctx.FishingController:CastOrCancel()
 	end)
 
@@ -334,13 +338,13 @@ function HudController:Init(context)
 		Parent = root,
 	})
 	UIKit.create("UIScale", { Parent = el.Flash })
-	el.Toasts = UIKit.create("Frame", { Name = "Toasts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(600, 200), Parent = root })
+	el.Toasts = UIKit.create("Frame", { Name = "Toasts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(600, 200), ZIndex = 10, Parent = root })
 	UIKit.list(el.Toasts, Enum.FillDirection.Vertical, 6, Enum.HorizontalAlignment.Center)
 
 	Net.onClientEvent("Notify", function(text, kind)
 		self:Toast(text, kind)
 		if kind == "LevelUp" then
-			self:Flash("LÊN CẤP!", Theme.Accent)
+			self:Flash(Locale.T("Hud.LevelUp"), Theme.Accent)
 		end
 	end)
 end
@@ -350,6 +354,18 @@ function HudController:Start()
 		refreshPlayerPanel(state)
 		refreshQuestTracker(state)
 		self:RefreshFishingBar()
+	end)
+	-- Đổi ngôn ngữ: vẽ lại các chữ động
+	Locale.Changed:Connect(function()
+		local state = ctx.StateController.State
+		if state and state.Data then
+			refreshPlayerPanel(state)
+			refreshQuestTracker(state)
+			self:RefreshFishingBar()
+		end
+		if updateHealth then
+			updateHealth()
+		end
 	end)
 
 	local player = Players.LocalPlayer
@@ -363,18 +379,18 @@ function HudController:Start()
 			return
 		end
 		if input.KeyCode == Enum.KeyCode.C then
-			ctx.CharacterController:Toggle("Chỉ số")
+			ctx.CharacterController:Toggle("Stats")
 		elseif input.KeyCode == Enum.KeyCode.B then
-			ctx.CharacterController:Toggle("Giỏ cá")
+			ctx.CharacterController:Toggle("Bag")
 		elseif input.KeyCode == Enum.KeyCode.I then
-			ctx.CharacterController:Toggle("Túi đồ")
+			ctx.CharacterController:Toggle("Items")
 		end
 	end)
 
 	task.spawn(function()
 		while true do
 			local remaining = (groundBaitExpiresAt or 0) - os.clock()
-			el.GroundBaitTimer.Text = if remaining > 0 then string.format("🫧 Bọt nước còn: %ds — thả câu vào bọt", math.ceil(remaining)) else ""
+			el.GroundBaitTimer.Text = if remaining > 0 then Locale.T("Hud.GroundBaitTimer", math.ceil(remaining)) else ""
 			task.wait(0.25)
 		end
 	end)

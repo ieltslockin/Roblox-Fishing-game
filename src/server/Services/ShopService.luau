@@ -20,13 +20,12 @@ local ShopService = {}
 
 local services
 
-local CURRENCY_NAMES = { Coins = "xu", Pearls = "ngọc trai" }
 
 local function nearShop(player)
 	if services.WorldService:IsNear(player, services.WorldService.Tags.Shop) then
 		return true
 	end
-	services.PlayerService:Notify(player, "Hãy đến gặp Ông Tư ở tiệm tạp hóa", "Error")
+	services.PlayerService:NotifyT(player, "Error", "Server.GoToShop")
 	return false
 end
 
@@ -41,18 +40,19 @@ local function onBuy(player, itemId, quantity)
 	if not data or not item or not nearShop(player) then
 		return
 	end
+	local L = playerService:Lang(player)
 	if not ItemData.isSoldInShop(item) then
 		if item.Type == "GroundBait" then
-			notify(player, item.Name .. " không bán ở tiệm — hãy tự chế tạo ở Bàn Chế Tạo", "Info")
+			notify(player, L.t("Server.NotSoldCraft", L.name(item)), "Info")
 		else
-			notify(player, "Ông Tư không bán " .. item.Name, "Info")
+			notify(player, L.t("Server.NotSold", L.name(item)), "Info")
 		end
 		return
 	end
 	if ItemData.isGear(item) then
 		quantity = 1
 		if (data.Inventory[itemId] or 0) > 0 then
-			notify(player, "Bạn đã sở hữu " .. item.Name, "Info")
+			notify(player, L.t("Server.AlreadyOwned", L.name(item)), "Info")
 			return
 		end
 	else
@@ -61,14 +61,14 @@ local function onBuy(player, itemId, quantity)
 
 	local cost = item.Price * quantity
 	if not playerService:Spend(player, item.Currency, cost) then
-		notify(player, string.format("Không đủ %s (cần %s)", CURRENCY_NAMES[item.Currency], Util.formatNumber(cost)), "Error")
+		notify(player, L.t("Server.NotEnoughCurrency", L.t("Server.Currency" .. item.Currency), Util.formatNumber(cost)), "Error")
 		return
 	end
 	playerService:AddItem(player, itemId, quantity)
 	if ItemData.isGear(item) then
-		notify(player, "Đã mua " .. item.Name .. "! Mở bảng Nhân Vật (C) để trang bị.", "Success")
+		notify(player, L.t("Server.BoughtGear", L.name(item)), "Success")
 	else
-		notify(player, string.format("Đã mua %d %s", quantity, item.Name), "Success")
+		notify(player, L.t("Server.Bought", quantity, L.name(item)), "Success")
 	end
 end
 
@@ -78,6 +78,7 @@ local function onSellFish(player, target)
 	if not data or not nearShop(player) then
 		return
 	end
+	local L = playerService:Lang(player)
 	local derived = playerService:GetDerived(player)
 	local sellMultiplier = derived and derived.SellMultiplier or 1
 	local total, count = 0, 0
@@ -93,13 +94,13 @@ local function onSellFish(player, target)
 		end
 	end
 	if count == 0 then
-		notify(player, "Không có cá để bán", "Info")
+		notify(player, L.t("Server.NoFishToSell"), "Info")
 		return
 	end
 	data.FishBag = keep
 	data.Records.CoinsEarned += total
 	playerService:Give(player, "Coins", total)
-	notify(player, string.format("Bán %d con cá được %s xu", count, Util.formatNumber(total)), "Coins")
+	notify(player, L.t("Server.SoldFish", count, Util.formatNumber(total)), "Coins")
 	playerService.Events.CoinsEarnedFromSales:Fire(player, total)
 end
 
@@ -123,11 +124,12 @@ local function onSellItem(player, itemId, quantity)
 	if not playerService:RemoveItem(player, itemId, quantity) then
 		return
 	end
+	local L = playerService:Lang(player)
 	local derived = playerService:GetDerived(player)
 	local total = math.floor(item.SellPrice * quantity * (derived and derived.SellMultiplier or 1))
 	data.Records.CoinsEarned += total
 	playerService:Give(player, item.Currency or "Coins", total)
-	notify(player, string.format("Bán %d %s được %s xu", quantity, item.Name, Util.formatNumber(total)), "Coins")
+	notify(player, L.t("Server.SoldItem", quantity, L.name(item), Util.formatNumber(total)), "Coins")
 	playerService.Events.CoinsEarnedFromSales:Fire(player, total)
 end
 
@@ -137,20 +139,22 @@ local function onBuyEssence(player, stat)
 	if not data or typeof(stat) ~= "string" or not Config.StatInfo[stat] or not nearShop(player) then
 		return
 	end
+	local L = playerService:Lang(player)
+	local statName = L.name(Config.StatInfo[stat])
 	local essenceCap = Config.EssenceMaxPerStat * Config.EssenceAmount
 	if data.Essence[stat] >= essenceCap then
-		notify(player, string.format("%s đã đạt giới hạn tinh hoa (+%d)", Config.StatInfo[stat].Name, essenceCap), "Info")
+		notify(player, L.t("Server.EssenceCap", statName, essenceCap), "Info")
 		return
 	end
 	local cost = Formulas.essenceCost(data.EssenceCount)
 	if not playerService:Spend(player, "Pearls", cost) then
-		notify(player, string.format("Cần %d ngọc trai để mua tinh hoa", cost), "Error")
+		notify(player, L.t("Server.EssenceNeedPearls", cost), "Error")
 		return
 	end
 	data.Essence[stat] += Config.EssenceAmount
 	data.EssenceCount += 1
 	playerService:Changed(player, true)
-	notify(player, string.format("Tinh hoa đại dương: %s +%d!", Config.StatInfo[stat].Name, Config.EssenceAmount), "Rare")
+	notify(player, L.t("Server.EssenceBought", statName, Config.EssenceAmount), "Rare")
 end
 
 local function onUpgradeSkill(player, skillId)
@@ -160,23 +164,24 @@ local function onUpgradeSkill(player, skillId)
 	if not data or not skill or not nearShop(player) then
 		return
 	end
+	local L = playerService:Lang(player)
 	if data.Level < skill.UnlockLevel then
-		notify(player, string.format("%s mở khóa ở cấp %d", skill.Name, skill.UnlockLevel), "Error")
+		notify(player, L.t("Server.SkillUnlockAt", L.name(skill), skill.UnlockLevel), "Error")
 		return
 	end
 	local current = data.SkillLevels[skillId] or 1
 	if current >= Config.SkillMaxLevel then
-		notify(player, skill.Name .. " đã đạt cấp tối đa", "Info")
+		notify(player, L.t("Server.SkillMaxed", L.name(skill)), "Info")
 		return
 	end
 	local cost = Formulas.skillUpgradeCost(skillId, current)
 	if not playerService:Spend(player, "Coins", cost) then
-		notify(player, string.format("Cần %s xu để nâng cấp", Util.formatNumber(cost)), "Error")
+		notify(player, L.t("Server.SkillNeedCoins", Util.formatNumber(cost)), "Error")
 		return
 	end
 	data.SkillLevels[skillId] = current + 1
 	playerService:Changed(player)
-	notify(player, string.format("%s lên cấp %d", skill.Name, current + 1), "Success")
+	notify(player, L.t("Server.SkillLevelUp", L.name(skill), current + 1), "Success")
 end
 
 local function onRepairRod(player)
@@ -185,19 +190,20 @@ local function onRepairRod(player)
 	if not data or not nearShop(player) then
 		return
 	end
+	local L = playerService:Lang(player)
 	local rodId = data.Equipped.Rod
 	local rod = rodId and ItemData.ById[rodId]
 	if not rod or not data.BrokenRods[rodId] then
-		notify(player, "Cần câu của bạn vẫn còn tốt", "Info")
+		notify(player, L.t("Server.RodNotBroken"), "Info")
 		return
 	end
 	if not playerService:Spend(player, "Coins", rod.RepairCost) then
-		notify(player, string.format("Cần %s xu để sửa %s", Util.formatNumber(rod.RepairCost), rod.Name), "Error")
+		notify(player, L.t("Server.RepairNeedCoins", Util.formatNumber(rod.RepairCost), L.name(rod)), "Error")
 		return
 	end
 	data.BrokenRods[rodId] = nil
 	playerService:Changed(player)
-	notify(player, rod.Name .. " đã được sửa xong!", "Success")
+	notify(player, L.t("Server.RodRepaired", L.name(rod)), "Success")
 end
 
 function ShopService:Init(allServices)

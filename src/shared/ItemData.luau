@@ -39,6 +39,7 @@ end
 
 -- ===== Cần câu 1-10 =====
 local ROD_NAMES = { "Cần Tre", "Cần Trúc Già", "Cần Sợi Thủy Tinh", "Cần Carbon", "Cần Hợp Kim", "Cần Titan", "Cần San Hô Đỏ", "Cần Ngọc Trai", "Cần Thủy Thần", "Cần Long Vương" }
+local ROD_NAMES_EN = { "Bamboo Rod", "Old Cane Rod", "Fiberglass Rod", "Carbon Rod", "Alloy Rod", "Titanium Rod", "Red Coral Rod", "Pearl Rod", "Sea God's Rod", "Dragon King's Rod" }
 local ROD_PRICES = { 0, 400, 2500, 12000, 50000, 200000, 750000, 400, 1600, 5000 }
 local ROD_ATK = { 5, 14, 28, 50, 80, 120, 175, 250, 340, 460 }
 local ROD_LUCK = { 0, 3, 7, 12, 18, 26, 36, 50, 70, 100 }
@@ -46,6 +47,7 @@ for tier = 1, 10 do
 	add({
 		Id = "Rod_" .. tier,
 		Name = ROD_NAMES[tier],
+		NameEn = ROD_NAMES_EN[tier],
 		Type = "Rod",
 		Tier = tier,
 		Currency = if tier >= 8 then "Pearls" else "Coins",
@@ -56,16 +58,19 @@ for tier = 1, 10 do
 		RepairCost = math.floor(if tier >= 8 then 20000 * (tier - 7) else ROD_PRICES[tier] * 0.1),
 		Stats = { LUK = ROD_LUCK[tier] },
 		Desc = if tier == 1 then "Cần câu khởi đầu. Sửa miễn phí." else string.format("Cần câu cấp %d.", tier),
+		DescEn = if tier == 1 then "Your starter rod. Free repairs." else string.format("Tier %d rod.", tier),
 	})
 end
 
 -- ===== Móc câu 1-10 =====
 local HOOK_NAMES = { "Móc Sắt Gỉ", "Móc Sắt", "Móc Đồng", "Móc Thép", "Móc Thép Không Gỉ", "Móc Bạc", "Móc Vàng", "Móc Ngọc Bích", "Móc Kim Cương", "Móc Thần Hải" }
+local HOOK_NAMES_EN = { "Rusty Iron Hook", "Iron Hook", "Copper Hook", "Steel Hook", "Stainless Steel Hook", "Silver Hook", "Gold Hook", "Jade Hook", "Diamond Hook", "Sea God's Hook" }
 local HOOK_PRICES = { 0, 250, 1500, 8000, 35000, 140000, 500000, 300, 1200, 4000 }
 for tier = 1, 10 do
 	add({
 		Id = "Hook_" .. tier,
 		Name = HOOK_NAMES[tier],
+		NameEn = HOOK_NAMES_EN[tier],
 		Type = "Hook",
 		Tier = tier,
 		Currency = if tier >= 8 then "Pearls" else "Coins",
@@ -73,6 +78,7 @@ for tier = 1, 10 do
 		TensionResist = (tier - 1) * 0.03,
 		Stats = { END = (tier - 1) * 3 },
 		Desc = string.format("Giữ chắc cá tới độ hiếm %d. Cá hiếm hơn sẽ giãy rất mạnh.", tier),
+		DescEn = string.format("Holds fish up to rarity %d. Rarer fish thrash wildly.", tier),
 	})
 end
 
@@ -80,9 +86,9 @@ end
 -- Mồi câu và mồi nền chế tạo ra có thể đạt chất lượng cao hơn (May Mắn càng cao tỉ lệ càng lớn).
 -- Id: "Bait_3" (Thường), "Bait_3_Q2" (Tốt), "Bait_3_Q3" (Hoàn Hảo).
 ItemData.Qualities = {
-	{ Name = "Thường", Suffix = "", Mult = 1, Color = Color3.fromRGB(220, 220, 220) },
-	{ Name = "Tốt", Suffix = " ★", Mult = 1.3, Color = Color3.fromRGB(110, 220, 255) },
-	{ Name = "Hoàn Hảo", Suffix = " ★★", Mult = 1.7, Color = Color3.fromRGB(255, 200, 60) },
+	{ Name = "Thường", NameEn = "Normal", Suffix = "", Mult = 1, Color = Color3.fromRGB(220, 220, 220) },
+	{ Name = "Tốt", NameEn = "Fine", Suffix = " ★", Mult = 1.3, Color = Color3.fromRGB(110, 220, 255) },
+	{ Name = "Hoàn Hảo", NameEn = "Perfect", Suffix = " ★★", Mult = 1.7, Color = Color3.fromRGB(255, 200, 60) },
 }
 
 local function qualityId(baseId, quality)
@@ -91,6 +97,7 @@ end
 
 -- ===== Mồi câu 1-10 (mua bằng xu hoặc chế tạo) =====
 local BAIT_NAMES = { "Giun Đất", "Dế Mèn", "Tôm Tươi", "Mực Ống", "Cá Mồi Bạc", "Cua Biển", "Sò Huyết", "Bạch Tuộc Con", "Mồi Ngọc Trai", "Mồi Hoàng Kim" }
+local BAIT_NAMES_EN = { "Earthworm", "Cricket", "Fresh Shrimp", "Squid", "Silver Baitfish", "Sea Crab", "Blood Clam", "Baby Octopus", "Pearl Bait", "Golden Bait" }
 local BAIT_PRICES = { 2, 6, 15, 35, 80, 180, 400, 900, 2000, 4500 }
 local BAIT_LUCK = { 2, 5, 9, 14, 20, 28, 38, 50, 65, 85 }
 for tier = 1, 10 do
@@ -101,6 +108,7 @@ for tier = 1, 10 do
 			Id = qualityId("Bait_" .. tier, quality),
 			BaseId = "Bait_" .. tier,
 			Name = BAIT_NAMES[tier] .. info.Suffix,
+			NameEn = BAIT_NAMES_EN[tier] .. info.Suffix,
 			Type = "Bait",
 			Tier = tier,
 			Quality = quality,
@@ -109,12 +117,14 @@ for tier = 1, 10 do
 			Luck = luck,
 			BiteSpeed = biteSpeed,
 			Desc = string.format("%s: +%d may mắn, cá cắn nhanh hơn %d%%.", info.Name, luck, math.floor(biteSpeed * 100 + 0.5)),
+			DescEn = string.format("%s: +%d luck, fish bite %d%% faster.", info.NameEn, luck, math.floor(biteSpeed * 100 + 0.5)),
 		})
 	end
 end
 
 -- ===== Mồi nền 1-10 (chỉ chế tạo) =====
 local GROUND_NAMES = { "Mồi Nền Phân Lúa", "Mồi Nền Cá Vụn", "Mồi Nền Tôm Khô", "Mồi Nền Cá Xay", "Mồi Nền Rong Biển", "Mồi Nền Vảy Bạc", "Mồi Nền San Hô", "Mồi Nền Huyết Cổ", "Mồi Nền Thánh Thủy", "Mồi Nền Vĩnh Hằng" }
+local GROUND_NAMES_EN = { "Waste & Wheat Ground Bait", "Fish Scrap Ground Bait", "Dried Shrimp Ground Bait", "Minced Fish Ground Bait", "Seaweed Ground Bait", "Silver Scale Ground Bait", "Coral Ground Bait", "Ancient Blood Ground Bait", "Holy Water Ground Bait", "Eternal Ground Bait" }
 local GROUND_LUCK = { 0, 3, 6, 10, 15, 21, 28, 36, 45, 55 }
 for tier = 1, 10 do
 	for quality, info in ItemData.Qualities do
@@ -124,6 +134,7 @@ for tier = 1, 10 do
 			Id = qualityId("GroundBait_" .. tier, quality),
 			BaseId = "GroundBait_" .. tier,
 			Name = GROUND_NAMES[tier] .. info.Suffix,
+			NameEn = GROUND_NAMES_EN[tier] .. info.Suffix,
 			Type = "GroundBait",
 			Tier = tier,
 			Quality = quality,
@@ -131,41 +142,59 @@ for tier = 1, 10 do
 			Luck = luck,
 			BiteSpeed = 0.25 + tier * 0.03 + (quality - 1) * 0.03,
 			Duration = duration,
-			Desc = string.format("%s: bọt nước %ds, kéo cá tới độ hiếm %d. +%d may mắn.", info.Name, duration, tier, luck),
+			Desc = string.format(
+				"%s: bọt nước %ds, kéo cá độ hiếm %d-%d. +%d may mắn.",
+				info.Name,
+				duration,
+				math.max(1, tier - Config.Fishing.GroundBaitTierWindow),
+				tier,
+				luck
+			),
+			DescEn = string.format(
+				"%s: bubbles for %ds, lures fish of rarity %d-%d. +%d luck.",
+				info.NameEn,
+				duration,
+				math.max(1, tier - Config.Fishing.GroundBaitTierWindow),
+				tier,
+				luck
+			),
 		})
 	end
 end
 
 -- ===== Nguyên liệu 1-10 (mổ cá) =====
 local MATERIAL_NAMES = { "Vảy Cá Thường", "Vây Cá Lục", "Xương Cá Lam", "Mang Cá Ngọc", "Bong Bóng Cá Tím", "Gan Cá Cam", "Răng Cá Đỏ", "Vảy Vàng Cổ", "Ngọc Tâm Cá Thần", "Linh Hồn Biển Cả" }
+local MATERIAL_NAMES_EN = { "Common Fish Scale", "Green Fish Fin", "Blue Fish Bone", "Jade Fish Gill", "Purple Swim Bladder", "Orange Fish Liver", "Red Fish Tooth", "Ancient Golden Scale", "Heart Pearl of the Sea God", "Soul of the Sea" }
 for tier = 1, 10 do
 	add({
 		Id = "Material_" .. tier,
 		Name = MATERIAL_NAMES[tier],
+		NameEn = MATERIAL_NAMES_EN[tier],
 		Type = "Material",
 		Tier = tier,
 		Desc = string.format("Mổ cá độ hiếm %d để có. Dùng chế tạo mồi nền cấp %d và mồi câu.", tier, math.min(10, tier + 1)),
+		DescEn = string.format("Gut a rarity %d fish to get it. Used to craft tier %d ground bait and bait.", tier, math.min(10, tier + 1)),
 	})
 end
 
 -- ===== Nguyên liệu thô & rác =====
-add({ Id = "Waste", Name = "Phân Thải", Type = "Gathered", Desc = "Thu ở nhà xí. Trộn với lúa mì thành mồi nền cấp 1." })
-add({ Id = "Wheat", Name = "Lúa Mì", Type = "Gathered", Desc = "Gặt ở cánh đồng. Dùng cho mọi công thức mồi nền." })
-add({ Id = "Junk_Shoe", Name = "Giày Rách", Type = "Junk", Currency = "Coins", SellPrice = 1, Desc = "Câu không có bọt nước thì chỉ được thứ này." })
+add({ Id = "Waste", Name = "Phân Thải", NameEn = "Waste", Type = "Gathered", Desc = "Thu ở nhà xí. Trộn với lúa mì thành mồi nền cấp 1.", DescEn = "Collected at the outhouse. Mix with wheat for tier 1 ground bait." })
+add({ Id = "Wheat", Name = "Lúa Mì", NameEn = "Wheat", Type = "Gathered", Desc = "Gặt ở cánh đồng. Dùng cho mọi công thức mồi nền.", DescEn = "Harvested in the field. Used in every ground bait recipe." })
+add({ Id = "Junk_Shoe", Name = "Giày Rách", NameEn = "Torn Shoe", Type = "Junk", Currency = "Coins", SellPrice = 1, Desc = "Câu không có bọt nước thì chỉ được thứ này.", DescEn = "Fishing outside the bubbles gets you only this." })
 
 -- ===== Áo giáp & bùa =====
-add({ Id = "Armor_1", Name = "Áo Ngư Dân", Type = "Armor", Currency = "Coins", Price = 0, HP = 0, Defense = 2, Stats = {}, Desc = "Áo vải đơn giản." })
-add({ Id = "Armor_2", Name = "Áo Da Cá Mập", Type = "Armor", Currency = "Coins", Price = 8000, HP = 80, Defense = 12, Stats = { VIT = 5 }, Desc = "Chống được vài cú táp." })
-add({ Id = "Armor_3", Name = "Giáp San Hô", Type = "Armor", Currency = "Coins", Price = 150000, HP = 300, Defense = 35, Stats = { VIT = 15 }, Desc = "Giáp cứng như rạn san hô." })
-add({ Id = "Armor_4", Name = "Giáp Vảy Rồng", Type = "Armor", Currency = "Pearls", Price = 1500, HP = 1200, Defense = 100, Stats = { VIT = 50 }, Desc = "Gần như bất khả xâm phạm." })
-add({ Id = "Charm_1", Name = "Bùa Vỏ Ốc", Type = "Charm", Currency = "Coins", Price = 5000, Stats = { LUK = 6, CHA = 4 }, Desc = "Mang lại chút may mắn." })
-add({ Id = "Charm_2", Name = "Bùa Mỏ Neo", Type = "Charm", Currency = "Coins", Price = 90000, Stats = { STR = 15, END = 10 }, Desc = "Vững như mỏ neo." })
-add({ Id = "Charm_3", Name = "Bùa Ngọc Bích", Type = "Charm", Currency = "Pearls", Price = 800, Stats = { STR = 20, VIT = 20, END = 20, INT = 20, LUK = 20, CHA = 20 }, Desc = "+20 mọi chỉ số." })
-add({ Id = "Charm_4", Name = "Bùa Sao Biển Thần", Type = "Charm", Currency = "Pearls", Price = 2500, Stats = { LUK = 80, INT = 50, CHA = 30 }, Desc = "Biển cả ưu ái người mang bùa." })
+add({ Id = "Armor_1", Name = "Áo Ngư Dân", NameEn = "Fisher's Shirt", Type = "Armor", Currency = "Coins", Price = 0, HP = 0, Defense = 2, Stats = {}, Desc = "Áo vải đơn giản.", DescEn = "A plain cloth shirt." })
+add({ Id = "Armor_2", Name = "Áo Da Cá Mập", NameEn = "Sharkskin Vest", Type = "Armor", Currency = "Coins", Price = 8000, HP = 80, Defense = 12, Stats = { VIT = 5 }, Desc = "Chống được vài cú táp.", DescEn = "Withstands a few bites." })
+add({ Id = "Armor_3", Name = "Giáp San Hô", NameEn = "Coral Armor", Type = "Armor", Currency = "Coins", Price = 150000, HP = 300, Defense = 35, Stats = { VIT = 15 }, Desc = "Giáp cứng như rạn san hô.", DescEn = "Hard as a coral reef." })
+add({ Id = "Armor_4", Name = "Giáp Vảy Rồng", NameEn = "Dragon Scale Armor", Type = "Armor", Currency = "Pearls", Price = 1500, HP = 1200, Defense = 100, Stats = { VIT = 50 }, Desc = "Gần như bất khả xâm phạm.", DescEn = "Nearly impenetrable." })
+add({ Id = "Charm_1", Name = "Bùa Vỏ Ốc", NameEn = "Seashell Charm", Type = "Charm", Currency = "Coins", Price = 5000, Stats = { LUK = 6, CHA = 4 }, Desc = "Mang lại chút may mắn.", DescEn = "Brings a little luck." })
+add({ Id = "Charm_2", Name = "Bùa Mỏ Neo", NameEn = "Anchor Charm", Type = "Charm", Currency = "Coins", Price = 90000, Stats = { STR = 15, END = 10 }, Desc = "Vững như mỏ neo.", DescEn = "Steady as an anchor." })
+add({ Id = "Charm_3", Name = "Bùa Ngọc Bích", NameEn = "Jade Charm", Type = "Charm", Currency = "Pearls", Price = 800, Stats = { STR = 20, VIT = 20, END = 20, INT = 20, LUK = 20, CHA = 20 }, Desc = "+20 mọi chỉ số.", DescEn = "+20 to all stats." })
+add({ Id = "Charm_4", Name = "Bùa Sao Biển Thần", NameEn = "Divine Starfish Charm", Type = "Charm", Currency = "Pearls", Price = 2500, Stats = { LUK = 80, INT = 50, CHA = 30 }, Desc = "Biển cả ưu ái người mang bùa.", DescEn = "The sea favors whoever wears it." })
 
 -- ===== Bình máu =====
-add({ Id = "Potion_Small", Name = "Bình Máu Nhỏ", Type = "Potion", Currency = "Coins", Price = 25, HealPercent = 0.25, Desc = "Hồi 25% máu tối đa." })
-add({ Id = "Potion_Large", Name = "Bình Máu Lớn", Type = "Potion", Currency = "Coins", Price = 300, HealPercent = 0.6, Desc = "Hồi 60% máu tối đa." })
+add({ Id = "Potion_Small", Name = "Bình Máu Nhỏ", NameEn = "Small Potion", Type = "Potion", Currency = "Coins", Price = 25, HealPercent = 0.25, Desc = "Hồi 25% máu tối đa.", DescEn = "Restores 25% of max HP." })
+add({ Id = "Potion_Large", Name = "Bình Máu Lớn", NameEn = "Large Potion", Type = "Potion", Currency = "Coins", Price = 300, HealPercent = 0.6, Desc = "Hồi 60% máu tối đa.", DescEn = "Restores 60% of max HP." })
 
 ItemData.List = list
 ItemData.ById = {}

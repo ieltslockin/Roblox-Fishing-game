@@ -19,21 +19,44 @@ local function sumInto(target, source, multiplier)
 	end
 end
 
--- Tổng 6 chỉ số = điểm cộng + tập luyện (xu) + tinh hoa (ngọc trai) + trang bị
-function Formulas.statTotals(data)
-	local totals = {}
+-- Chi tiết từng chỉ số: Base (gốc + điểm lên cấp), Essence (tinh hoa), Gear (trang bị),
+-- Percent (% từ rèn luyện) và Total = floor((Base + Essence + Gear) * (1 + Percent / 100)).
+-- Lên cấp cộng theo ĐƠN VỊ, rèn luyện cộng theo PHẦN TRĂM.
+function Formulas.statBreakdown(data)
+	local gear = {}
 	for _, stat in Config.StatOrder do
-		totals[stat] = 0
+		gear[stat] = 0
 	end
-	sumInto(totals, data.Stats)
-	sumInto(totals, data.Trained)
-	sumInto(totals, data.Essence)
 	for _, slot in ItemData.Slots do
 		local itemId = data.Equipped and data.Equipped[slot]
 		local item = itemId and ItemData.ById[itemId]
 		if item then
-			sumInto(totals, item.Stats)
+			sumInto(gear, item.Stats)
 		end
+	end
+	local breakdown = {}
+	for _, stat in Config.StatOrder do
+		local base = data.Stats and data.Stats[stat] or 0
+		local essence = data.Essence and data.Essence[stat] or 0
+		local percent = data.Trained and data.Trained[stat] or 0
+		local flat = base + essence + gear[stat]
+		breakdown[stat] = {
+			Base = base,
+			Essence = essence,
+			Gear = gear[stat],
+			Percent = percent,
+			Flat = flat,
+			Total = math.floor(flat * (1 + percent / 100)),
+		}
+	end
+	return breakdown
+end
+
+-- Tổng 6 chỉ số
+function Formulas.statTotals(data)
+	local totals = {}
+	for stat, entry in Formulas.statBreakdown(data) do
+		totals[stat] = entry.Total
 	end
 	return totals
 end
@@ -117,6 +140,13 @@ function Formulas.tierWeights(luck, minTier, maxTier)
 		table.insert(weights, { Tier = tier, Weight = rarity.Weight * factor ^ ((tier - 1) * 0.6) })
 	end
 	return weights
+end
+
+-- Khoảng độ hiếm cá cắn câu: mồi nền cấp N kéo cá độ hiếm N-3..N, bị chặn trên bởi vùng biển
+function Formulas.catchTierRange(zoneMaxTier, groundBaitTier)
+	local maxTier = math.min(zoneMaxTier, groundBaitTier)
+	local minTier = math.max(1, math.min(maxTier, groundBaitTier - Config.Fishing.GroundBaitTierWindow))
+	return minTier, maxTier
 end
 
 -- rng: hàm trả về số ngẫu nhiên trong [0, 1)

@@ -4,6 +4,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local ItemData = require(Shared.ItemData)
+local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
 local QuestData = require(Shared.QuestData)
 local Util = require(Shared.Util)
@@ -21,16 +22,16 @@ local el = {}
 local function rewardText(reward)
 	local parts = {}
 	if reward.Coins then
-		table.insert(parts, "🪙 " .. Util.formatNumber(reward.Coins) .. " xu")
+		table.insert(parts, Locale.T("Quest.RewardCoins", Util.formatNumber(reward.Coins)))
 	end
 	if reward.Pearls then
-		table.insert(parts, "💎 " .. reward.Pearls .. " ngọc trai")
+		table.insert(parts, Locale.T("Quest.RewardPearls", reward.Pearls))
 	end
 	for itemId, count in reward.Items or {} do
 		local item = ItemData.ById[itemId]
-		table.insert(parts, string.format("%s x%d", item and item.Name or itemId, count))
+		table.insert(parts, Locale.T("Quest.RewardItem", item and Locale.N(item) or itemId, count))
 	end
-	return "Phần thưởng: " .. table.concat(parts, ", ")
+	return Locale.T("Quest.Reward", table.concat(parts, ", "))
 end
 
 local function render()
@@ -44,7 +45,7 @@ local function render()
 	local quests = data.Quests
 	local chainTotal = #QuestData.Chain
 	local chainDone = math.min(quests.ChainIndex - 1, chainTotal)
-	el.Chain.Text = string.format("Chuỗi nhiệm vụ chính: %d / %d  •  Truy nã đã xong: %d", chainDone, chainTotal, quests.BountiesDone)
+	el.Chain.Text = Locale.T("Quest.Chain", chainDone, chainTotal, quests.BountiesDone)
 
 	local definition = QuestData.getActiveDefinition(quests)
 	local offer = QuestData.getOffer(quests, data.Level)
@@ -52,28 +53,28 @@ local function render()
 	if not shown then
 		return
 	end
-	el.Title.Text = shown.Title
-	el.Desc.Text = shown.Desc
+	el.Title.Text = Locale.F(shown, "Title")
+	el.Desc.Text = Locale.D(shown)
 	el.Reward.Text = rewardText(shown.Reward)
 
 	local button = el.Action
 	if definition then
 		local target = QuestData.targetOf(definition.Objective)
 		local progress = quests.Active.Progress
-		el.Progress.Text = string.format("Tiến độ: %s / %s", Util.formatNumber(progress), Util.formatNumber(target))
+		el.Progress.Text = Locale.T("Quest.Progress", Util.formatNumber(progress), Util.formatNumber(target))
 		if QuestData.isComplete(quests) then
-			el.Greeting.Text = "\"Giỏi lắm con! Đây là phần thưởng của con.\""
-			button.Text = "Trả nhiệm vụ"
+			el.Greeting.Text = Locale.T("Quest.GreetingDone")
+			button.Text = Locale.T("Quest.TurnIn")
 			UIKit.setEnabled(button, true, Theme.Good)
 		else
-			el.Greeting.Text = "\"Con cứ từ từ, xong việc thì quay lại gặp bà nhé.\""
-			button.Text = "Đang thực hiện..."
+			el.Greeting.Text = Locale.T("Quest.GreetingBusy")
+			button.Text = Locale.T("Quest.InProgress")
 			UIKit.setEnabled(button, false)
 		end
 	else
 		el.Progress.Text = ""
-		el.Greeting.Text = if offer.Id == "Bounty" then "\"Ngoài khơi dạo này có cá dữ lắm, con giúp làng nhé?\"" else "\"Chào con! Bà có việc này nhờ con đây.\""
-		button.Text = "Nhận nhiệm vụ"
+		el.Greeting.Text = if offer.Id == "Bounty" then Locale.T("Quest.GreetingBounty") else Locale.T("Quest.GreetingOffer")
+		button.Text = Locale.T("Quest.Accept")
 		UIKit.setEnabled(button, true, Theme.Button)
 	end
 end
@@ -85,7 +86,7 @@ end
 
 function QuestController:Init(context)
 	ctx = context
-	window = UIKit.window(ctx.Gui, "📜 Bà Năm — Giao Nhiệm Vụ", 540, 400)
+	window = UIKit.window(ctx.Gui, "Quest.Title", 540, 400)
 	local content = window.Content
 	UIKit.list(content, Enum.FillDirection.Vertical, 8)
 	el.Greeting = UIKit.label({ Text = "", TextSize = 15, TextColor3 = Theme.SubText, Font = Theme.Font, TextWrapped = true, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 1, Parent = content })
@@ -109,6 +110,7 @@ end
 
 function QuestController:Start()
 	ctx.StateController.Changed:Connect(render)
+	Locale.Changed:Connect(render)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)
 		if prompt:GetAttribute("Interaction") == "Quest" then
 			self:Open()

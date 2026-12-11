@@ -7,6 +7,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
 local ItemData = require(Shared.ItemData)
 local Formulas = require(Shared.Formulas)
+local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 
@@ -25,8 +26,9 @@ PlayerService.Events = {
 	TrainingCompleted = Signal.new(), -- (player, facilityId)
 }
 
-local LEADERSTAT_LEVEL = "Cấp"
-local LEADERSTAT_COINS = "Xu"
+-- Bảng xếp hạng dùng chung cho mọi người chơi nên đặt tên trung lập, hiểu được ở cả 2 ngôn ngữ
+local LEADERSTAT_LEVEL = "Lv"
+local LEADERSTAT_COINS = "🪙"
 
 local services
 local pendingPush = {}
@@ -55,6 +57,17 @@ function PlayerService:GetDerived(player)
 	local derived = Formulas.derived(data, totals)
 	derivedCache[player] = { Derived = derived, Totals = totals }
 	return derived, totals
+end
+
+-- Bộ dịch theo ngôn ngữ người chơi đã chọn: local L = PlayerService:Lang(player); L.t("Server.Key", ...), L.name(item)
+function PlayerService:Lang(player)
+	local data = self:GetData(player)
+	return Locale.translator(data and data.Settings and data.Settings.Language or Config.DefaultLanguage)
+end
+
+-- Thông báo theo khóa chuỗi (đã dịch sang ngôn ngữ của người chơi)
+function PlayerService:NotifyT(player, kind, key, ...)
+	self:Notify(player, self:Lang(player).t(key, ...), kind)
 end
 
 function PlayerService:Notify(player, text, kind)
@@ -229,10 +242,11 @@ function PlayerService:AddXP(player, amount)
 		data.Level += 1
 		data.StatPoints += Config.StatPointsPerLevel
 		leveled = true
-		local text = string.format("LÊN CẤP %d! +%d điểm chỉ số", data.Level, Config.StatPointsPerLevel)
+		local L = self:Lang(player)
+		local text = L.t("Server.LevelUp", data.Level, Config.StatPointsPerLevel)
 		if data.Level % Config.PearlMilestoneEvery == 0 then
 			data.Pearls += Config.PearlMilestoneAmount
-			text ..= string.format(" và +%d ngọc trai", Config.PearlMilestoneAmount)
+			text ..= L.t("Server.LevelUpPearls", Config.PearlMilestoneAmount)
 		end
 		self:Notify(player, text, "LevelUp")
 	end
@@ -271,15 +285,15 @@ local function onEquipItem(player, itemId)
 		return
 	end
 	if (data.Inventory[itemId] or 0) <= 0 then
-		PlayerService:Notify(player, "Bạn chưa sở hữu " .. item.Name, "Error")
+		PlayerService:NotifyT(player, "Error", "Server.NotOwned", PlayerService:Lang(player).name(item))
 		return
 	end
 	if item.Type == "Rod" and services.FishingService:IsBusy(player) then
-		PlayerService:Notify(player, "Không thể đổi cần khi đang câu hoặc giao tranh", "Error")
+		PlayerService:NotifyT(player, "Error", "Server.CantSwapRod")
 		return
 	end
 	data.Equipped[item.Type] = itemId
-	PlayerService:Notify(player, "Đã trang bị " .. item.Name, "Success")
+	PlayerService:NotifyT(player, "Success", "Server.Equipped", PlayerService:Lang(player).name(item))
 	PlayerService:Changed(player, true)
 end
 
@@ -294,7 +308,7 @@ local function onUsePotion(player)
 		return
 	end
 	if humanoid.Health >= humanoid.MaxHealth then
-		PlayerService:Notify(player, "Máu đang đầy", "Info")
+		PlayerService:NotifyT(player, "Info", "Server.HealthFull")
 		return
 	end
 	-- Ưu tiên bình lớn nếu máu thấp, bình nhỏ nếu chỉ mất ít máu
@@ -309,7 +323,7 @@ local function onUsePotion(player)
 			return
 		end
 	end
-	PlayerService:Notify(player, "Hết bình máu! Mua thêm ở cửa hàng.", "Error")
+	PlayerService:NotifyT(player, "Error", "Server.NoPotions")
 end
 
 -- ===== Vòng đời người chơi =====
@@ -340,6 +354,11 @@ local function onPlayerAdded(player)
 	if not player.Parent or not PlayerService:GetData(player) then
 		return
 	end
+	-- Lần đầu vào game: đoán ngôn ngữ theo máy người chơi (client sẽ hỏi lại để người chơi chọn)
+	local settings = PlayerService:GetData(player).Settings
+	if not Locale.normalize(settings.Language) then
+		settings.Language = Locale.guess(player.LocaleId)
+	end
 
 	player.CharacterAdded:Connect(function(character)
 		setupCharacter(player, character)
@@ -369,6 +388,15 @@ function PlayerService:Init(allServices)
 		end
 	end)
 	Net.onServerEvent("AllocateStat", onAllocateStat)
+	Net.onServerEvent("SetLanguage", function(player, language)
+		local data = self:GetData(player)
+		local lang = Locale.normalize(language)
+		if data and lang then
+			data.Settings.Language = lang
+			data.Settings.LanguageChosen = true
+			self:Changed(player)
+		end
+	end)
 	Net.onServerEvent("EquipItem", onEquipItem)
 	Net.onServerEvent("UsePotion", onUsePotion)
 end
