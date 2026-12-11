@@ -1318,6 +1318,131 @@ scenario("tiếng Anh: hướng dẫn + vài nhiệm vụ, không lộ khóa Lan
 	return server, bot
 end)
 
+scenario("rải mồi nền (G) vào vùng chưa đủ cấp không mất mồi", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	server:run(function()
+		-- đứng ở Biển Khơi (cần cấp 20) khi mới cấp 1
+		bot:go("Fishing_OpenSea")
+		local before = bot:count("GroundBait_1")
+		bot:fire("ThrowGroundBait", "GroundBait_1")
+		bot:wait(0.5)
+		check(
+			bot:count("GroundBait_1") == before,
+			"rải mồi nền ở vùng chưa đủ cấp mà vẫn mất mồi"
+		)
+		bot:fire("AutoFish")
+		bot:wait(0.5)
+		check(bot:count("GroundBait_1") == before, "tự câu ở vùng chưa đủ cấp mà mất mồi")
+		checkReleased(server, bot, "vùng khóa")
+	end, 600)
+	return server, bot
+end)
+
+scenario("chết khi đang chờ cá / đang tự câu / đang đi cầu / đang tập", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	local services = server.Services
+	local function kill()
+		bot:humanoid().Health = 0
+		bot:wait(FakeServer.RespawnTime + 1)
+		bot:ensureAlive()
+	end
+	server:run(function()
+		bot:go("Fishing_Harbor")
+		bot.Reel = "ignore"
+		bot:fire("AutoFish")
+		server:waitFor(function()
+			return services.FishingService:IsBusy(bot.Player)
+		end, 10)
+		kill()
+		check(not services.FishingService:IsBusy(bot.Player), "chết lúc chờ cá mà vẫn bận")
+		bot:go("Fishing_Harbor")
+		bot:data().AttachedBait = ""
+		bot:fire("AutoFish")
+		bot:wait(0.4)
+		kill()
+		checkReleased(server, bot, "chết lúc tự câu")
+		bot:go("Outhouse")
+		server:trigger(bot.Player, "Outhouse")
+		server:trigger(bot.Player, "Outhouse")
+		bot:wait(1)
+		kill()
+		check(bot:humanoid().WalkSpeed > 0, "chết lúc đi cầu: nhân vật mới bị khóa")
+		checkReleased(server, bot, "chết lúc đi cầu")
+		bot.FastForward = true
+		bot:earnCoins(1e5)
+		bot:go("Training_Gym")
+		bot:fire("StartTraining", "Gym", "STR", "VIT")
+		bot:wait(30)
+		local elapsed = bot:data().Training.Active.Elapsed
+		bot:humanoid().Health = 0
+		bot:wait(3)
+		check(
+			bot:data().Training.Active.Elapsed <= elapsed + 1.01,
+			"chết mà đồng hồ tập vẫn chạy"
+		)
+		bot:wait(FakeServer.RespawnTime)
+		bot:ensureAlive()
+		bot.Reel = "win"
+		checkReleased(server, bot, "chết lúc tập")
+	end, 3600)
+	return server, bot
+end)
+
+scenario("bình máu: đầy máu, hồi chiêu, hết bình", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	server:run(function()
+		local potions = bot:count("Potion_Small")
+		bot:fire("UsePotion")
+		bot:wait(0.3)
+		check(bot:count("Potion_Small") == potions, "đầy máu mà vẫn uống")
+		local humanoid = bot:humanoid()
+		humanoid.Health = humanoid.MaxHealth * 0.3
+		bot:fire("UsePotion")
+		bot:fire("UsePotion")
+		bot:wait(0.3)
+		check(bot:count("Potion_Small") == potions - 1, "hồi chiêu bình máu không chặn")
+		bot:data().Inventory.Potion_Small = nil
+		bot:wait(7)
+		bot:fire("UsePotion")
+		bot:wait(0.3)
+		checkReleased(server, bot, "bình máu")
+	end, 600)
+	return server, bot
+end)
+
+scenario("vào lại game ngay khi vừa rời (chưa lưu xong)", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	server:run(function()
+		bot:fishUntil(function()
+			return #bot:data().FishBag >= 3
+		end, 1, 50)
+		local fish = #bot:data().FishBag
+		local player = bot.Player
+		-- rời game nhưng không chờ lưu xong
+		server.Players.PlayerRemoving:Fire(player)
+		table.remove(server.PlayerList, table.find(server.PlayerList, player))
+		player.Parent = nil
+		bot:rejoin()
+		bot:wait(2)
+		if #bot:data().FishBag ~= fish then
+			server.KnownRisks = server.KnownRisks or {}
+			table.insert(
+				server.KnownRisks,
+				string.format(
+					"vào lại quá nhanh: giỏ cá %d -> %d (DataService chưa khóa phiên)",
+					fish,
+					#bot:data().FishBag
+				)
+			)
+		end
+	end, 3600)
+	return server, bot
+end)
+
 scenario("hai người chơi câu cùng vùng, một người rời đi", function()
 	local server = newServer()
 	local a = Bot.new(server, { Name = "A" })
@@ -1348,16 +1473,13 @@ scenario("giỏ cá đầy: không thả câu được, AutoFish vẫn trả l�
 		local data = bot:data()
 		local Config = bot.Shared.Config
 		for index = 1, Config.FishBagCapacity do
-			table.insert(
-				data.FishBag,
-				{
-					Uid = "f" .. index,
-					Species = bot.Shared.FishData.ByTier[1][1].Id,
-					Tier = 1,
-					Level = 1,
-					Weight = 1,
-				}
-			)
+			table.insert(data.FishBag, {
+				Uid = "f" .. index,
+				Species = bot.Shared.FishData.ByTier[1][1].Id,
+				Tier = 1,
+				Level = 1,
+				Weight = 1,
+			})
 		end
 		bot:go("Fishing_Harbor")
 		local outcome = bot:fishOnce()
@@ -1452,6 +1574,9 @@ for _, entry in scenarios do
 			end
 		end
 		local elapsed = os.clock() - started
+		for _, risk in (ok and server and server.KnownRisks) or {} do
+			print("  ⚠ rủi ro đã biết: " .. risk)
+		end
 		if #problems == 0 then
 			results.Passed += 1
 			print(

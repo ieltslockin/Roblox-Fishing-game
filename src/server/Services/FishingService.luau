@@ -97,6 +97,12 @@ local function throwGroundBaitAt(player, item, target)
 		notify(player, L.t("Server.FaceSeaGroundBait"), "Error")
 		return false
 	end
+	-- Vùng chưa đủ cấp: không câu được ở đây nên không trừ mồi nền
+	local data = playerService:GetData(player)
+	if data and data.Level < zone.RequiredLevel then
+		notify(player, L.t("Server.ZoneNeedLevel", zone.RequiredLevel, L.name(zone)), "Error")
+		return false
+	end
 	if not playerService:RemoveItem(player, item.Id, 1) then
 		return false
 	end

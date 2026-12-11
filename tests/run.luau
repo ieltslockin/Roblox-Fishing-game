@@ -561,7 +561,10 @@ test("nhiệm vụ mua / đeo đồ không kẹt khi đã có món đó từ tr�
 		Objectives.initialProgress({ Type = "Equip", ItemId = "Rod_2" }, wearing) == 1,
 		"đang đeo đúng món thì nhiệm vụ đeo xong ngay"
 	)
-	check(Objectives.initialProgress({ Type = "ReachLevel", Level = 5 }, fresh) == 3, "ReachLevel tính theo cấp")
+	check(
+		Objectives.initialProgress({ Type = "ReachLevel", Level = 5 }, fresh) == 3,
+		"ReachLevel tính theo cấp"
+	)
 	check(
 		Objectives.initialProgress({ Type = "Buy", ItemId = "Bait_1", Count = 10 }, owned) == 0,
 		"đồ tiêu hao vẫn phải mua mới tính"
