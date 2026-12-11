@@ -19,6 +19,7 @@ local ORDER = {
 	"TutorialService",
 	"QuestService",
 	"MonetizationService",
+	"MarketService",
 	"DailyRewardService",
 	"SettingsService",
 	"BadgeService",

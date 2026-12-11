@@ -52,6 +52,12 @@ Net.ClientToServer = {
 	ClaimDaily = 2, -- nhận quà điểm danh hôm nay
 	SetSetting = 10, -- (khóa, giá trị) đổi một cài đặt (kéo thanh âm lượng gửi khá dày)
 	DevCommand = 5, -- bảng thử của chủ game (server kiểm quyền ở mọi lệnh)
+	-- Chợ người chơi (MarketService)
+	MarketBrowse = 3, -- (loại, bậc, giá từ, giá đến, trang, cách xếp)
+	MarketPost = 1, -- (itemId, số lượng, giá ngọc)
+	MarketBuy = 2, -- (listingId, giá ngọc đã thấy)
+	MarketCancel = 2, -- (listingId)
+	MarketClaim = 1, -- (listingId | "ALL"): nhận lại đồ hết hạn / làm mới tin của tôi
 }
 
 -- Giới hạn chung: tổng số lần gọi mọi remote của một người chơi mỗi giây
@@ -64,7 +70,9 @@ Net.AllowTables = {
 
 -- Số tham số tối đa của mỗi remote (mặc định Net.DefaultMaxArgs)
 Net.DefaultMaxArgs = 3
-Net.MaxArgs = {}
+Net.MaxArgs = {
+	MarketBrowse = 6,
+}
 
 -- Server -> Client
 Net.ServerToClient = {
@@ -73,6 +81,7 @@ Net.ServerToClient = {
 	"Fishing", -- sự kiện câu cá (eventName, payload)
 	"Combat", -- sự kiện giao tranh (eventName, payload)
 	"World", -- sự kiện thế giới: thu hoạch phân thải / lúa mì (eventName, payload)
+	"Market", -- chợ người chơi (eventName, payload): "Browse" | "Done"
 }
 
 local folder
