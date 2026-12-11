@@ -313,6 +313,18 @@ test("đường kinh nghiệm: mốc hợp lệ, xpToNext không bao giờ giả
 	)
 end)
 
+test("hướng dẫn: bước 2 là lên cấp 2, cá đầu tiên không giao tranh", function()
+	local step = TutorialData.Steps[2]
+	check(step.Id == "Level", "bước 2 phải là Level")
+	check(step.Objective.Type == "ReachLevel" and step.Objective.Level == 2, "bước 2: ReachLevel 2")
+	check(not Formulas.fishFights(1), "cá bậc 1 (cá đầu tiên) không được phản kháng")
+	-- Vài con cá bậc 1 đủ để lên cấp 2
+	local minLevel = Formulas.fishLevelRange(1)
+	local xp = Formulas.catchXpReward(minLevel, 1)
+	check(xp > 0, "cá bậc 1 phải cho kinh nghiệm câu")
+	check(math.ceil(Formulas.xpToNext(1) / xp) <= 5, "lên cấp 2 không được cần quá 5 con cá")
+end)
+
 test("ReelSim: hết độ bền thì buông cần", function()
 	local params = ReelSim.makeParams(3, 1, 0, 1)
 	local state = ReelSim.new(params, 99)
@@ -631,7 +643,11 @@ test("hướng dẫn khởi đầu hợp lệ", function()
 	for index, step in TutorialData.Steps do
 		check(TutorialData.ById[step.Id] == step and step.Index == index, step.Id .. ": Id/Index sai")
 		check(Objectives.Types[step.Objective.Type], step.Id .. ": loại mục tiêu lạ")
-		check(step.Objective.Type ~= "ReachLevel", step.Id .. ": hướng dẫn không chờ lên cấp")
+		check(
+			step.Objective.Type ~= "ReachLevel" or step.Objective.Level <= 2,
+			step.Id
+				.. ": hướng dẫn không được chờ lên cấp cao (tối đa cấp 2, đạt nhanh bằng câu cá)"
+		)
 		check(step.Title and step.TitleEn and step.Hint and step.HintEn, step.Id .. ": thiếu chữ vi/en")
 		check(
 			utf8.len(step.Hint) <= 80 and #step.HintEn <= 90,

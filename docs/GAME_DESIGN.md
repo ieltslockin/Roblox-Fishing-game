@@ -83,7 +83,7 @@ Sau khi chọn ngôn ngữ, bảng chào mừng hỏi **▶ Bắt đầu** hay *
 | # | Việc | Thưởng |
 | --- | --- | --- |
 | 1 | Chạm mặt nước, câu con cá đầu tiên | 50 xu, 10 mồi |
-| 2 | Hạ một con cá phản kháng | 100 xu, 2 bình máu |
+| 2 | Lên cấp 2 (cá đầu tiên không giao tranh; đạt sẵn thì tự qua) | 100 xu, 2 bình máu |
 | 3 | Bán cá cho Ông Tư | 100 xu |
 | 4 | Thu 2 phân ở nhà xí | 50 xu |
 | 5 | Gặt 2 lúa | 50 xu |

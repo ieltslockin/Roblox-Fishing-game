@@ -30,13 +30,15 @@ TutorialData.Steps = {
 		Reward = { Coins = 50, Items = { Bait_1 = 10 } },
 	},
 	{
-		Id = "Fight",
-		Icon = "Sword",
-		Title = "Hạ cá phản kháng",
-		TitleEn = "Beat a fighting fish",
-		Hint = "Câu tiếp. Cá lớn sẽ đánh trả: bấm ◀ ▶ để né, bấm kỹ năng để đánh.",
-		HintEn = "Keep fishing. Big fish fight back: tap ◀ ▶ to dodge, tap skills to hit.",
-		Objective = { Type = "DefeatFish", Count = 1 },
+		-- Cá đầu tiên (bậc 1–2) không giao tranh, nên bước 2 là lên cấp bằng kinh nghiệm câu.
+		-- Đạt sẵn cấp 2 thì TutorialService tự cho qua.
+		Id = "Level",
+		Icon = "Star",
+		Title = "Lên cấp 2",
+		TitleEn = "Reach level 2",
+		Hint = "Câu thêm cá. Mỗi con cá cho kinh nghiệm; cá Hiếm trở lên sẽ đánh trả.",
+		HintEn = "Keep fishing. Every fish gives XP; Rare and higher fish fight back.",
+		Objective = { Type = "ReachLevel", Level = 2 },
 		Waypoint = "Fishing",
 		Reward = { Coins = 100, Items = { Potion_Small = 2 } },
 	},
