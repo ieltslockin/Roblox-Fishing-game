@@ -28,7 +28,9 @@ local MODULES = {
 	"SkillData",
 	"FishAttackData",
 	"ZoneData",
+	"Objectives",
 	"QuestData",
+	"TutorialData",
 	"Formulas",
 	"ReelSim",
 	"Locale",
@@ -45,6 +47,8 @@ local FishData = Loader.shared("FishData")
 local ItemData = Loader.shared("ItemData")
 local CraftData = Loader.shared("CraftData")
 local QuestData = Loader.shared("QuestData")
+local Objectives = Loader.shared("Objectives")
+local TutorialData = Loader.shared("TutorialData")
 local ReelSim = Loader.shared("ReelSim")
 
 test("10 độ hiếm, mỗi độ hiếm có cá", function()
@@ -429,6 +433,210 @@ test("mồi nền cấp N kéo cá N-3..N, bị giới hạn bởi vùng biển"
 	end
 	local minTier, maxTier = Formulas.catchTierRange(4, 9)
 	check(maxTier == 4 and minTier <= maxTier, "vùng biển cấp 4 phải chặn trên ở 4")
+end)
+
+test("ngọc trai chỉ có khi nạp Robux", function()
+	check(Config.StartingPearls == 0, "người mới không có sẵn ngọc trai")
+	check(Config.PearlMilestoneEvery == nil, "lên cấp không được thưởng ngọc trai")
+	for tier = 1, 10 do
+		check(
+			Rarities[tier].PearlBonus == nil,
+			"cá độ hiếm " .. tier .. " không được thưởng ngọc trai"
+		)
+	end
+	for _, quest in QuestData.Chain do
+		check(quest.Reward.Pearls == nil, quest.Id .. ": nhiệm vụ không thưởng ngọc trai")
+		check(quest.Reward.Coins or quest.Reward.Items, quest.Id .. ": thiếu phần thưởng")
+	end
+	for _, level in { 1, 10, 50, 100 } do
+		local bounty = QuestData.makeBounty(level)
+		check(bounty.Reward.Pearls == nil and bounty.Reward.Coins > 0, "truy nã cấp " .. level)
+	end
+	for _, step in TutorialData.Steps do
+		check(
+			step.Reward == nil or step.Reward.Pearls == nil,
+			step.Id .. ": hướng dẫn không thưởng ngọc"
+		)
+	end
+	-- Nguồn ngọc duy nhất trên server là MonetizationService
+	local fs = require("@lune/fs")
+	for _, file in fs.readDir("src/server/Services") do
+		local source = fs.readFile("src/server/Services/" .. file)
+		if file ~= "MonetizationService.luau" and file ~= "PlayerService.luau" then
+			check(
+				not string.find(source, "Pearls%s*%+=") and not string.find(source, 'Give%(player, "Pearls"'),
+				file .. " không được cộng ngọc trai"
+			)
+		end
+	end
+end)
+
+test("chuỗi nhiệm vụ: chương Tân Thủ rồi Hành Trình, mục tiêu hợp lệ", function()
+	local seenJourney = false
+	local ids = {}
+	for index, quest in QuestData.Chain do
+		check(not ids[quest.Id], "trùng Id " .. quest.Id)
+		ids[quest.Id] = true
+		check(quest.Index == index, quest.Id .. ": Index sai")
+		check(quest.Chapter == "Newbie" or quest.Chapter == "Journey", quest.Id .. ": Chapter sai")
+		if quest.Chapter == "Journey" then
+			seenJourney = true
+		else
+			check(
+				not seenJourney,
+				quest.Id .. ": nhiệm vụ Tân Thủ phải đứng trước Hành Trình"
+			)
+		end
+		check(
+			Objectives.Types[quest.Objective.Type],
+			quest.Id .. ": loại mục tiêu lạ " .. quest.Objective.Type
+		)
+		check(
+			Objectives.targetOf(quest.Objective) >= 1,
+			quest.Id .. ": số lượng cần đạt phải >= 1"
+		)
+	end
+	check(QuestData.makeBounty(30).Chapter == "Bounty", "truy nã thuộc chương Bounty")
+end)
+
+test("hướng dẫn khởi đầu hợp lệ", function()
+	local fs = require("@lune/fs")
+	local icons = fs.readFile("src/client/UI/Icons.luau")
+	local destinations = {
+		Fishing = true,
+		Shop = true,
+		Outhouse = true,
+		Wheat = true,
+		Craft = true,
+		Quest = true,
+		Training = true,
+	}
+	check(#TutorialData.Steps >= 5, "hướng dẫn quá ngắn")
+	for index, step in TutorialData.Steps do
+		check(TutorialData.ById[step.Id] == step and step.Index == index, step.Id .. ": Id/Index sai")
+		check(Objectives.Types[step.Objective.Type], step.Id .. ": loại mục tiêu lạ")
+		check(step.Objective.Type ~= "ReachLevel", step.Id .. ": hướng dẫn không chờ lên cấp")
+		check(step.Title and step.TitleEn and step.Hint and step.HintEn, step.Id .. ": thiếu chữ vi/en")
+		check(
+			utf8.len(step.Hint) <= 80 and #step.HintEn <= 90,
+			step.Id .. ": gợi ý quá dài (giao diện ít chữ)"
+		)
+		check(step.Waypoint == nil or destinations[step.Waypoint], step.Id .. ": Waypoint lạ")
+		check(
+			string.find(icons, '"' .. step.Icon .. '",', 1, true),
+			step.Id .. ": không có biểu tượng " .. step.Icon
+		)
+		for itemId in (step.Reward and step.Reward.Items or {}) do
+			check(ItemData.ById[itemId], step.Id .. ": phần thưởng " .. itemId)
+		end
+		if step.Objective.ItemId then
+			check(ItemData.ById[step.Objective.ItemId], step.Id .. ": mục tiêu " .. step.Objective.ItemId)
+		end
+	end
+	check(TutorialData.current({ Step = 1, Done = false }) == TutorialData.Steps[1], "current sai")
+	check(TutorialData.current({ Step = 1, Done = true }) == nil, "xong rồi thì không còn bước")
+	-- Bước cuối là gặp Bà Năm để mở nhiệm vụ
+	local last = TutorialData.Steps[#TutorialData.Steps]
+	check(
+		last.Objective.Type == "Interact" and last.Objective.Interaction == "Quest",
+		"bước cuối phải gặp Bà Năm"
+	)
+end)
+
+test("Objectives: sự kiện -> tiến độ", function()
+	local fish = { Tier = 3, Level = 12 }
+	local function apply(objective, current, event, a, b)
+		return Objectives.apply(objective, current, event, a, b)
+	end
+	check(apply({ Type = "CatchFish", Count = 2 }, 0, "FishCaught", fish, false) == 1, "bắt cá")
+	check(
+		apply({ Type = "CatchFish", Count = 2, MinTier = 4 }, 0, "FishCaught", fish, false) == nil,
+		"MinTier"
+	)
+	check(apply({ Type = "DefeatFish", Count = 1 }, 0, "FishCaught", fish, false) == nil, "chưa hạ gục")
+	check(
+		apply({ Type = "DefeatFish", Count = 1, MinLevel = 10 }, 0, "FishCaught", fish, true) == 1,
+		"hạ gục"
+	)
+	check(
+		apply({ Type = "DefeatFish", Count = 1, MinLevel = 15 }, 0, "FishCaught", fish, true) == nil,
+		"MinLevel"
+	)
+	check(
+		apply({ Type = "Gather", ItemId = "Waste", Count = 2 }, 1, "ItemGathered", "Waste", 3) == 2,
+		"chặn ở mức cần đạt"
+	)
+	check(
+		apply({ Type = "Gather", ItemId = "Waste", Count = 2 }, 0, "ItemGathered", "Wheat", 3) == nil,
+		"sai vật phẩm"
+	)
+	check(
+		apply({ Type = "Craft", ItemId = "GroundBait_1" }, 0, "ItemCrafted", "GroundBait_1", 2) == 1,
+		"Count mặc định 1"
+	)
+	check(
+		apply({ Type = "Buy", ItemType = "Rod", Count = 1 }, 0, "ItemBought", "Rod_2", 1) == 1,
+		"mua theo loại"
+	)
+	check(
+		apply({ Type = "Buy", ItemType = "Rod", Count = 1 }, 0, "ItemBought", "Bait_1", 10) == nil,
+		"sai loại"
+	)
+	check(
+		apply({ Type = "ReachLevel", Level = 5 }, 2, "LevelChanged", 4) == 4,
+		"cấp: đặt tuyệt đối"
+	)
+	check(
+		apply({ Type = "ReachLevel", Level = 5 }, 2, "LevelChanged", 9) == 5,
+		"cấp: chặn ở mức cần"
+	)
+	check(apply({ Type = "EarnCoins", Count = 3000 }, 100, "CoinsEarnedFromSales", 250) == 350, "kiếm xu")
+	check(apply({ Type = "SellFish", Count = 1 }, 0, "FishSold", 4) == 1, "bán cá")
+	check(apply({ Type = "AllocateStat", Count = 3 }, 0, "StatAllocated", "STR", 2) == 2, "cộng điểm")
+	check(
+		apply({ Type = "Teleport", Destination = "Shop" }, 0, "Teleported", "Quest") == nil,
+		"sai điểm đến"
+	)
+	check(
+		apply({ Type = "Interact", Interaction = "Quest" }, 0, "Interacted", "Quest") == 1,
+		"gặp Bà Năm"
+	)
+	check(
+		apply({ Type = "Interact", Interaction = "Quest" }, 0, "Interacted", "Shop") == nil,
+		"gặp nhầm người"
+	)
+	for objectiveType in Objectives.Types do
+		check(type(objectiveType) == "string", "Types phải là tập tên")
+	end
+end)
+
+test("mọi sự kiện mục tiêu đều có trong PlayerService.Events", function()
+	local fs = require("@lune/fs")
+	local source = fs.readFile("src/server/Services/PlayerService.luau")
+	for _, event in Objectives.Events do
+		check(
+			string.find(source, "\t" .. event .. " = Signal.new()", 1, true),
+			"thiếu PlayerService.Events." .. event
+		)
+	end
+	-- Mỗi sự kiện phải được phát ở đâu đó trên server
+	local all = ""
+	for _, file in fs.readDir("src/server/Services") do
+		all ..= fs.readFile("src/server/Services/" .. file)
+	end
+	for _, event in Objectives.Events do
+		check(string.find(all, "Events." .. event .. ":Fire", 1, true), "không nơi nào phát " .. event)
+	end
+end)
+
+test("đồ khởi đầu đủ để câu thoải mái", function()
+	check((Config.StartingItems.Rod_1 or 0) >= 2, "cần ít nhất 1 cần dự phòng")
+	check((Config.StartingItems.Bait_1 or 0) >= 40, "mồi câu khởi đầu quá ít")
+	check((Config.StartingItems.GroundBait_1 or 0) >= 10, "mồi nền khởi đầu quá ít")
+	check(
+		Config.Fishing.MinCastDistance < Config.Fishing.MaxCastDistance,
+		"khoảng thả câu khi chạm nước sai"
+	)
 end)
 
 print(string.format("Kết quả: %d đạt, %d lỗi", passed, failed))

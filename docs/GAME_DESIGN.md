@@ -6,14 +6,16 @@ Tài liệu này mô tả luật chơi đang chạy trong code. Mọi con số n
 
 1. Gom nguyên liệu: phân thải ở nhà xí, lúa mì ở ruộng.
 2. Chế mồi nền ở Bàn Chế Tạo.
-3. Ra bãi câu, theo thứ tự:
-   - **G** rải mồi nền để tạo bọt nước.
-   - **R** gắn mồi câu.
-   - **E** thả câu vào bọt nước.
-4. Cá cắn câu thì nhấp/nhả để kéo cá (mini-game).
+3. Ra bãi câu, **bấm chuột (máy tính) hoặc chạm (điện thoại) vào mặt nước**. Nhân vật tự làm từng bước ngay tại chỗ chạm:
+   - rải mồi nền tạo bọt nước (nếu chỗ đó chưa có bọt),
+   - gắn mồi câu (nếu chưa gắn),
+   - thả câu vào bọt nước.
+
+   Hết mồi nền thì hiện bảng **cách kiếm mồi nền**: thu phân ở nhà xí, gặt lúa, rồi chế ở Bàn Chế Tạo, mỗi chỗ có nút 📍 dịch chuyển tới. Hết mồi câu thì hiện bảng mua / chế mồi câu. Phím **G / R / E** vẫn dùng được như phím tắt.
+4. Cá cắn câu thì **giữ chuột / giữ ngón tay** để kéo, thả ra khi dây đỏ hoặc cá giãy (mini-game).
 5. Cá yếu lên bờ luôn. Cá đủ mạnh (cấp ≥ 6) sẽ phản kháng và mở **giao tranh**. Chỉ hạ được cá trong giao tranh mới có kinh nghiệm.
 6. Bán cá lấy **xu** (Ông Tư), hoặc mổ cá lấy **nguyên liệu** để chế mồi nền và mồi câu cấp cao hơn.
-7. Dùng xu và ngọc trai để mạnh lên: trang bị, kỹ năng, tinh hoa, rèn luyện. Từ đó câu được cá hiếm hơn ở vùng biển sâu hơn.
+7. Dùng xu để mạnh lên: trang bị, kỹ năng, rèn luyện (ngọc trai nạp từ Robux mua thêm tinh hoa và đồ cấp 8–10). Từ đó câu được cá hiếm hơn ở vùng biển sâu hơn.
 
 Thả câu khi **không có bọt nước** thì chỉ câu được giày rách, kèm thông báo nhắc rải mồi nền.
 
@@ -41,7 +43,7 @@ Có 4 cách tăng chỉ số:
   - Mỗi ngày 1 buổi; có Roblox Premium, Thẻ VIP hoặc Gói Tháng thì 2 buổi.
   - Ngày mới bắt đầu lúc 0h giờ Việt Nam.
   - Ở nơi nào cũng tập được 2 chỉ số bất kỳ. Nút ＋ đưa tới nơi gợi ý: Gym cho STR/VIT, Võ Đường cho END/CHA, Ngồi Thiền cho INT/LUK.
-- **Tinh hoa** (ngọc trai, tiền cứng): +5 điểm mỗi lần, tối đa 40 lần mỗi chỉ số. Giá = 20 + 10 × số tinh hoa đã mua.
+- **Tinh hoa** (ngọc trai, tiền cứng): +5 điểm mỗi lần, tối đa 40 lần mỗi chỉ số. Giá = 20 + 3 × số tinh hoa đã mua.
 - **Trang bị**: cần, móc, giáp, bùa cộng chỉ số và sức mạnh.
 
 ### Bảng nhân vật (phím C)
@@ -55,18 +57,43 @@ Cuối mỗi dòng chỉ số có nút **＋**. Bấm vào sẽ hiện 2 lựa c
 
 ## 3. Tiền tệ
 
-- **Xu** (tiền mềm, tăng sức mạnh nhẹ). Có được từ bán cá và nhiệm vụ truy nã. Dùng để:
+- **Xu** (tiền mềm, do game làm ra, tăng sức mạnh nhẹ). Có được từ bán cá, **hướng dẫn khởi đầu, nhiệm vụ của Bà Năm** và nhiệm vụ truy nã. Dùng để:
   - mua trang bị cấp 1–7,
   - nâng kỹ năng,
   - trả tiền buổi rèn luyện,
   - mua bình máu và mồi.
-- **Ngọc trai** (tiền cứng, tăng sức mạnh mạnh). Nguồn có được:
-  - bắt cá độ hiếm 6–10 (+1/1/2/3/5),
-  - mốc cấp (mỗi 5 cấp +5),
-  - nhiệm vụ,
-  - gói Robux.
+- **Ngọc trai** (tiền cứng, của nhà phát hành, tăng sức mạnh mạnh). **Chỉ có khi nạp Robux** (gói ngọc). Trong game không có nguồn ngọc nào khác: cá, lên cấp, nhiệm vụ, hướng dẫn đều không cho ngọc, người mới có 0 ngọc. `tests/run` kiểm tra điều này.
 
-  Dùng để mua tinh hoa và trang bị cấp 8–10.
+  Dùng để mua tinh hoa và trang bị cấp 8–10 (cần, móc), giáp 4, bùa 3–4. Mua hết cần khoảng 17.300 ngọc cho đồ và 90.800 ngọc cho tinh hoa (chỉnh bằng `EssenceBaseCost` / `EssenceCostStep`).
+
+## 3b. Đồ khởi đầu
+
+3 cần câu cấp 1 (dây đứt làm gãy cần thì tự thay cần dự phòng, cái cuối cùng mới phải mang đi sửa), 60 mồi câu, 15 mồi nền, 5 bình máu nhỏ, 100 xu.
+
+## 3c. Hướng dẫn khởi đầu (lần đầu vào game)
+
+Sau khi chọn ngôn ngữ, bảng chào mừng hỏi **▶ Bắt đầu** hay **Bỏ qua**. Hướng dẫn có 8 bước, mỗi bước một việc, chữ rất ít, có nút 📍 dịch chuyển và mũi tên chỉ đường. Mỗi bước thưởng nhỏ bằng xu / vật phẩm (`src/shared/TutorialData.luau`):
+
+| # | Việc | Thưởng |
+| --- | --- | --- |
+| 1 | Chạm mặt nước, câu con cá đầu tiên | 50 xu, 10 mồi |
+| 2 | Hạ một con cá phản kháng | 100 xu, 2 bình máu |
+| 3 | Bán cá cho Ông Tư | 100 xu |
+| 4 | Thu 2 phân ở nhà xí | 50 xu |
+| 5 | Gặt 2 lúa | 50 xu |
+| 6 | Chế mồi nền | 3 mồi nền |
+| 7 | Cộng 1 điểm chỉ số | 100 xu |
+| 8 | Gặp Bà Năm | 300 xu, 3 bình máu |
+
+Xong (hoặc bỏ qua) thì mở nhiệm vụ của Bà Năm. Người chơi cũ (cấp ≥ 3 hoặc đã câu ≥ 10 con) được tính là đã xong.
+
+## 3d. Nhiệm vụ của Bà Năm (`src/shared/QuestData.luau`)
+
+Chỉ thưởng xu và vật phẩm. Mục tiêu dùng chung định dạng với hướng dẫn (`src/shared/Objectives.luau`).
+
+- **Chương Tân Thủ** (10 nhiệm vụ): chế mồi nền cấp 2 → mua cần cấp 2 → mua móc cấp 2 → nâng 1 kỹ năng → tập 1 buổi → cấp 5 → kiếm 3.000 xu → bắt 2 cá Hiếm → cấp 10 → hạ 5 cá cấp 15+. Tổng ~11.550 xu cùng mồi và bình máu.
+- **Chương Hành Trình** (6 nhiệm vụ): cấp mở Biển Khơi → cá Sử Thi → hạ cá Truyền Thuyết → cấp mở Vực Thẳm → hạ cá Cổ Đại → hạ cá Vĩnh Hằng.
+- Sau đó: **Truy Nã** lặp lại, hạ 3 cá gần cấp người chơi, thưởng `50 × cấp^1.8` xu.
 
 ## 4. Cá
 
@@ -130,35 +157,38 @@ Cuối mỗi dòng chỉ số có nút **＋**. Bấm vào sẽ hiện 2 lựa c
 
 ## 9. Giao diện
 
-- Giao diện 2D đơn giản; công sức dồn vào animation và cảm giác chơi.
+- Giao diện 2D **to, ít chữ**, dùng biểu tượng thay chữ. Công sức dồn vào animation và cảm giác chơi.
+- Điều khiển chủ yếu bằng chuột / chạm: chạm mặt nước để câu, giữ để kéo, nút ◀ ▶ và nút kỹ năng to khi giao tranh. Phím tắt vẫn dùng được.
+- Biểu tượng nằm trong một ảnh atlas `ui-assets/icons_atlas.png` (xem `docs/UI_ICONS.md`). Chưa tải ảnh lên Roblox thì game dùng emoji thay thế.
 - Mọi cửa sổ có nút **✕**. Bấm ra ngoài cửa sổ (vào nền mờ) cũng đóng, nên người chơi không bao giờ bị kẹt.
 
-## 10. Tiến trình (~2000 giờ để max mọi thứ)
+## 10. Tiến trình (~2000 giờ để max mọi thứ, không nạp)
 
-Kết quả `lune run tests/balance` cho một người chơi điển hình, không nạp tiền, chơi 3 giờ/ngày:
+Kết quả `lune run tests/balance` cho một người chơi điển hình, **không nạp tiền** (0 ngọc trai), chơi 3 giờ/ngày:
 
 | Mốc | Giờ chơi |
 | --- | --- |
-| Cấp 10 | ~4 |
-| Cấp 20 (mở Biển Khơi) | ~47 |
-| Cấp 50 (mở Vực Thẳm) | ~356 |
-| Đủ trang bị | ~376 |
+| Cấp 10 | ~3 |
+| Cấp 20 (mở Biển Khơi) | ~33 |
+| Cấp 50 (mở Vực Thẳm) | ~240 |
+| Đủ trang bị bán bằng xu (cấp 1–7) | ~83 |
 | Đầy rèn luyện (giới hạn theo ngày: 150 buổi) | ~456 |
 | 6 kỹ năng cấp 20 | ~800 |
-| Đầy tinh hoa | ~1890 |
-| Cấp 100 | ~2010 |
+| Cấp 100 | ~2060 |
+
+Người chơi miễn phí chỉ có móc tối đa cấp 7, nên cá cấp 8–10 kéo khó hơn (`HookOvertierPenalty` = 0.5 bậc mỗi bậc chênh) nhưng vẫn lên được cấp 100. Ngọc trai nạp mua đồ cấp 8–10 và tinh hoa giúp nhanh hơn hẳn. Thử người chơi có nạp: `--set StartingPearls=20000`.
 
 **Đây là ước lượng.** Tay người chơi được giả định trong bảng `ASSUME` ở đầu `tests/balance.luau`, chẳng hạn né được 80% đòn hay mất 9 giây kéo một con cá. Sau khi chơi thử thật, chỉnh lại các giả định đó cho khớp rồi chạy lại.
 
 Muốn thử nhanh một thông số mà không sửa code:
 
 ```bash
-lune run tests/balance -- --summary --set Balance.XpExponent=2.5 --set Rarities.10.PearlBonus=8
+lune run tests/balance -- --summary --set Balance.XpExponent=2.5 --set Fishing.HookOvertierPenalty=0.75
 ```
 
 ## 11. Kiếm tiền (Robux)
 
-- Gói ngọc trai: 50 / 300 / 1000. Ở cuối game, người chơi kiếm khoảng 200–250 ngọc mỗi giờ.
+- Gói ngọc trai: 50 / 300 / 1000. Đây là **nguồn ngọc duy nhất**.
 - Thẻ VIP (Game Pass) và Gói Tháng (Developer Product, 30 ngày): rèn luyện 2 buổi/ngày.
 - Roblox Premium cũng tính là Premium.
 - ID sản phẩm điền vào `Config.Premium` và `Config.DeveloperProducts` sau khi tạo trên Creator Hub (xem `docs/PUBLISHING.md` ở nhánh `deploy`).

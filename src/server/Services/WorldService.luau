@@ -13,6 +13,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -157,12 +158,24 @@ function WorldService:FindNearest(player, tag, predicate)
 	return best, bestDistance
 end
 
-function WorldService:Init() end
+local services
+
+function WorldService:Init(allServices)
+	services = allServices
+end
 
 function WorldService:Start()
 	if Config.World.BuildPlaceholderMap and not workspace:FindFirstChild(Config.World.MapName) then
 		MapBuilder.build(self.Tags)
 	end
+
+	-- Báo cho nhiệm vụ / hướng dẫn: người chơi vừa nói chuyện hoặc dùng một chỗ (Quest, Shop, Craft, ...)
+	ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
+		local interaction = prompt:GetAttribute("Interaction")
+		if typeof(interaction) == "string" and services.PlayerService:GetData(player) then
+			services.PlayerService.Events.Interacted:Fire(player, interaction)
+		end
+	end)
 
 	for tag in INTERACTIONS do
 		for _, instance in CollectionService:GetTagged(tag) do

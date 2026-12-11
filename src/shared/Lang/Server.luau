@@ -15,8 +15,8 @@ return {
 	AlreadyOwned = { vi = "Bạn đã sở hữu %s", en = "You already own %s" },
 	NotEnoughCurrency = { vi = "Không đủ %s (cần %s)", en = "Not enough %s (need %s)" },
 	BoughtGear = {
-		vi = "Đã mua %s! Mở bảng Nhân Vật (C) để trang bị.",
-		en = "Bought %s! Open the Character panel (C) to equip it.",
+		vi = "Đã mua %s! Mở Nhân Vật để trang bị.",
+		en = "Bought %s! Open Character to equip it.",
 	},
 	Bought = { vi = "Đã mua %d %s", en = "Bought %d %s" },
 	NoFishToSell = { vi = "Không có cá để bán", en = "No fish to sell" },
@@ -38,9 +38,11 @@ return {
 	RodNotBroken = { vi = "Cần câu của bạn vẫn còn tốt", en = "Your rod is still in good shape" },
 	RepairNeedCoins = { vi = "Cần %s xu để sửa %s", en = "You need %s coins to repair %s" },
 	RodRepaired = { vi = "%s đã được sửa xong!", en = "%s has been repaired!" },
-	OutOfGroundBait = {
-		vi = "Hết %s. Chế tạo thêm ở Bàn Chế Tạo.",
-		en = "Out of %s. Craft more at the Crafting Bench.",
+	NeedGroundBait = { vi = "Hết mồi nền!", en = "Out of ground bait!" },
+	NeedBait = { vi = "Hết mồi câu!", en = "Out of bait!" },
+	RodSpareUsed = {
+		vi = "Cần gãy! Đã thay %s dự phòng (còn %d)",
+		en = "Rod snapped! Swapped in a spare %s (%d left)",
 	},
 	FaceSeaGroundBait = {
 		vi = "Hãy quay mặt ra biển để rải mồi nền",
@@ -64,7 +66,6 @@ return {
 		en = "Out of %s. Buy it from Old Tu's shop or craft it.",
 	},
 	BaitAttached = { vi = "Đã gắn %s vào cần", en = "Attached %s to your rod" },
-	RarityPearlBonus = { vi = "Cá %s! Thưởng +%d ngọc trai", en = "%s fish! Bonus +%d pearls" },
 	NoRodEquipped = { vi = "Bạn chưa trang bị cần câu", en = "You haven't equipped a fishing rod" },
 	RodBroken = {
 		vi = "Cần câu đã GÃY! Về tiệm Ông Tư để sửa.",
@@ -105,6 +106,15 @@ return {
 	},
 	QuestAccepted = { vi = "Nhận nhiệm vụ: %s", en = "Quest accepted: %s" },
 	QuestNotDone = { vi = "Nhiệm vụ chưa hoàn thành", en = "Quest not yet completed" },
+	QuestNeedTutorial = {
+		vi = "Xong hướng dẫn trước đã nhé!",
+		en = "Finish the tutorial first!",
+	},
+	TutorialStepDone = { vi = "✔ %s", en = "✔ %s" },
+	TutorialDone = {
+		vi = "Xong hướng dẫn! Bà Năm có nhiệm vụ cho bạn.",
+		en = "Tutorial complete! Granny Nam has quests for you.",
+	},
 	QuestTurnedIn = { vi = "Đã trả nhiệm vụ: %s", en = "Quest turned in: %s" },
 	FishEscaped = { vi = "Con cá đã thoát mất...", en = "The fish got away..." },
 	ThanksPearls = { vi = "Cảm ơn bạn! +%d ngọc trai", en = "Thank you! +%d pearls" },
@@ -117,7 +127,6 @@ return {
 		en = "%s unlocked! Train %d times per day.",
 	},
 	LevelUp = { vi = "LÊN CẤP %d! +%d điểm chỉ số", en = "LEVEL UP %d! +%d stat points" },
-	LevelUpPearls = { vi = " và +%d ngọc trai", en = " and +%d pearls" },
 	NotOwned = { vi = "Bạn chưa sở hữu %s", en = "You don't own %s yet" },
 	CantSwapRod = {
 		vi = "Không thể đổi cần khi đang câu hoặc giao tranh",

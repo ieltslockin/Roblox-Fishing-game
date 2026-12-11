@@ -36,6 +36,9 @@ Net.ClientToServer = {
 	TurnInQuest = 3,
 	SetLanguage = 3,
 	Teleport = 2,
+	AutoFish = 4, -- chạm / bấm vào mặt nước: tự rải mồi nền, gắn mồi, thả câu
+	TutorialStart = 2,
+	TutorialSkip = 2,
 }
 
 -- Server -> Client

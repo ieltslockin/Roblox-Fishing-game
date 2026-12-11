@@ -9,8 +9,6 @@ Config.AutoSaveInterval = 120
 Config.MaxLevel = 100
 Config.StatPointsPerLevel = 3
 Config.BaseStatValue = 5
-Config.PearlMilestoneEvery = 5 -- mỗi 5 cấp được thưởng ngọc trai
-Config.PearlMilestoneAmount = 5
 
 -- 6 chỉ số cơ bản (thứ tự hiển thị). Mỗi chỉ số quyết định đúng một mặt của nhân vật.
 Config.StatOrder = { "STR", "VIT", "END", "INT", "LUK", "CHA" }
@@ -62,21 +60,27 @@ Config.StatInfo = {
 
 -- Khởi đầu
 Config.StartingCoins = 100
-Config.StartingPearls = 5
+Config.StartingPearls = 0 -- ngọc trai (tiền cứng) chỉ có khi nạp Robux
+-- Đồ khởi đầu rộng rãi để người mới câu thoải mái trước khi phải tự thu phân / gặt lúa chế mồi nền.
+-- Cần câu có 3 cái: dây đứt làm gãy cần thì tự thay cần dự phòng (cái cuối cùng mới phải sửa).
 Config.StartingItems = {
-	Rod_1 = 1,
+	Rod_1 = 3,
 	Hook_1 = 1,
 	Armor_1 = 1,
-	Bait_1 = 15,
-	GroundBait_1 = 4,
-	Potion_Small = 3,
+	Bait_1 = 60,
+	GroundBait_1 = 15,
+	Potion_Small = 5,
 }
 Config.StartingEquipment = { Rod = "Rod_1", Hook = "Hook_1", Armor = "Armor_1" }
 Config.FishBagCapacity = 60 -- sức chứa giỏ cá
 
 -- Câu cá
 Config.Fishing = {
-	CastDistance = 22, -- khoảng cách quăng phao phía trước mặt
+	CastDistance = 22, -- khoảng cách quăng phao phía trước mặt (phím E)
+	-- Chạm / bấm vào mặt nước (AutoFish): phao rơi đúng chỗ chạm, khoảng cách ngang được kẹp trong [Min, Max]
+	MinCastDistance = 6,
+	MaxCastDistance = 45,
+	AutoStepDelay = 0.6, -- giây giữa các bước tự động (rải mồi nền -> gắn mồi -> thả câu) cho kịp hoạt ảnh
 	MaxWaterHeightDiff = 30, -- nhân vật phải đứng gần mặt nước (theo chiều cao)
 	MaxDistanceFromCast = 40, -- đi xa quá thì tự thu câu
 	BiteTimeMin = 4,
@@ -91,7 +95,9 @@ Config.Fishing = {
 	GroundBaitThrowDistance = 18,
 	GroundBaitTierWindow = 3, -- mồi nền cấp N kéo cá độ hiếm từ N-3 tới N (cá quá thường không tới bọt nước xịn)
 	FightLevelThreshold = 6, -- cá từ cấp này trở lên sẽ phản kháng
-	HookOvertierPenalty = 1.5, -- cá hiếm hơn cấp móc: mỗi bậc chênh lệch làm cá khỏe thêm 1.5 bậc khi kéo
+	-- cá hiếm hơn cấp móc: mỗi bậc chênh lệch làm cá khỏe thêm 0.5 bậc khi kéo. Nhẹ vừa đủ để người chơi
+	-- miễn phí (móc xu tối đa cấp 7) vẫn kéo được cá cấp 8–10 và lên cấp 100; móc ngọc cấp 8–10 thì dễ hơn hẳn.
+	HookOvertierPenalty = 0.5,
 }
 
 -- Thu thập nguyên liệu thô & chế tạo
@@ -121,12 +127,14 @@ Config.Combat = {
 	IntroDuration = 3.2, -- độ dài cutscene xuất hiện của cá hiếm
 	CutsceneBuffer = 0.4, -- thời gian đệm sau cutscene kỹ năng trước khi cá tấn công lại
 	LowLevelXpPenaltyStart = 5, -- cá thấp hơn cấp người chơi quá 5 cấp thì XP giảm dần
+	LowLevelXpPenaltyPerLevel = 0.06, -- mỗi cấp chênh thêm thì XP giảm chừng này
+	LowLevelXpPenaltyFloor = 0.3, -- XP không giảm dưới mức này
 }
 
 -- Cân bằng tiến trình (mục tiêu: ~2000 giờ để max mọi thứ — xem tests/balance.luau)
 Config.Balance = {
 	XpBase = 46, -- kinh nghiệm cần để lên cấp L = XpBase * L ^ XpExponent (tests/balance: ~2000 giờ lên cấp 100)
-	XpExponent = 2.6,
+	XpExponent = 2.48,
 	FishXpBase = 8, -- kinh nghiệm khi giết cá cấp F = FishXpBase * F ^ FishXpExponent
 	FishXpExponent = 1.3,
 	FishHpBase = 40, -- máu cá = FishHpBase * cấp ^ FishHpExponent
@@ -248,12 +256,12 @@ Config.Crafting = {
 -- Cửa hàng & NPC
 Config.InteractDistance = 22
 Config.EssenceBaseCost = 20 -- ngọc trai cho 1 tinh hoa (+5 chỉ số), giá tăng dần
-Config.EssenceCostStep = 10
+Config.EssenceCostStep = 3
 Config.EssenceAmount = 5
 Config.EssenceMaxPerStat = 40 -- tối đa 40 tinh hoa mỗi chỉ số (+200)
 Config.SkillMaxLevel = 20
 Config.SkillBonusPerLevel = 0.08
-Config.SkillUpgradeCostExponent = 3.6 -- giá nâng kỹ năng (xu) = UpgradeBaseCost * cấp hiện tại ^ số mũ
+Config.SkillUpgradeCostExponent = 3.3 -- giá nâng kỹ năng (xu) = UpgradeBaseCost * cấp hiện tại ^ số mũ
 
 -- Gói ngọc trai mua bằng Robux (Developer Products).
 -- Tạo sản phẩm trong Creator Dashboard rồi dán ProductId vào đây. Id = 0 thì gói bị ẩn.

@@ -24,6 +24,14 @@ PlayerService.Events = {
 	ItemCrafted = Signal.new(), -- (player, itemId, count)
 	ItemGathered = Signal.new(), -- (player, itemId, count)
 	TrainingCompleted = Signal.new(), -- (player, facilityId)
+	BaitAttached = Signal.new(), -- (player, baitId)
+	FishSold = Signal.new(), -- (player, count)
+	ItemBought = Signal.new(), -- (player, itemId, count)
+	SkillUpgraded = Signal.new(), -- (player, skillId, newLevel)
+	StatAllocated = Signal.new(), -- (player, stat, amount)
+	ItemEquipped = Signal.new(), -- (player, itemId)
+	Teleported = Signal.new(), -- (player, destination)
+	Interacted = Signal.new(), -- (player, interaction)
 }
 
 -- Bảng xếp hạng dùng chung cho mọi người chơi nên đặt tên trung lập, hiểu được ở cả 2 ngôn ngữ
@@ -242,13 +250,7 @@ function PlayerService:AddXP(player, amount)
 		data.Level += 1
 		data.StatPoints += Config.StatPointsPerLevel
 		leveled = true
-		local L = self:Lang(player)
-		local text = L.t("Server.LevelUp", data.Level, Config.StatPointsPerLevel)
-		if data.Level % Config.PearlMilestoneEvery == 0 then
-			data.Pearls += Config.PearlMilestoneAmount
-			text ..= L.t("Server.LevelUpPearls", Config.PearlMilestoneAmount)
-		end
-		self:Notify(player, text, "LevelUp")
+		self:NotifyT(player, "LevelUp", "Server.LevelUp", data.Level, Config.StatPointsPerLevel)
 	end
 	if data.Level >= Config.MaxLevel then
 		data.XP = 0
@@ -276,6 +278,7 @@ local function onAllocateStat(player, stat, amount)
 	data.StatPoints -= amount
 	data.Stats[stat] += amount
 	PlayerService:Changed(player, true)
+	PlayerService.Events.StatAllocated:Fire(player, stat, amount)
 end
 
 local function onEquipItem(player, itemId)
@@ -295,6 +298,7 @@ local function onEquipItem(player, itemId)
 	data.Equipped[item.Type] = itemId
 	PlayerService:NotifyT(player, "Success", "Server.Equipped", PlayerService:Lang(player).name(item))
 	PlayerService:Changed(player, true)
+	PlayerService.Events.ItemEquipped:Fire(player, itemId)
 end
 
 local function onUsePotion(player)

@@ -110,7 +110,10 @@ function Formulas.xpReward(fishLevel, playerLevel)
 	local diff = playerLevel - fishLevel
 	local penaltyStart = Config.Combat.LowLevelXpPenaltyStart
 	if diff > penaltyStart then
-		base *= math.max(0.1, 1 - (diff - penaltyStart) * 0.15)
+		base *= math.max(
+			Config.Combat.LowLevelXpPenaltyFloor,
+			1 - (diff - penaltyStart) * Config.Combat.LowLevelXpPenaltyPerLevel
+		)
 	end
 	return math.max(1, math.floor(base))
 end

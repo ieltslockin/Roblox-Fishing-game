@@ -56,6 +56,9 @@ function DataService.makeTemplate()
 		Equipped = Util.deepCopy(Config.StartingEquipment), -- { Rod, Armor, Charm }
 		BrokenRods = {}, -- [rodId] = true khi cần bị gãy
 		AttachedBait = "", -- mồi đang gắn trên cần ("" = chưa gắn)
+		-- Hướng dẫn khởi đầu (TutorialData): Started = đã bấm Bắt đầu ở bảng chào mừng,
+		-- Step = bước đang làm, Progress = tiến độ của bước, Done = xong (hoặc bỏ qua: Skipped)
+		Tutorial = { Started = false, Step = 1, Progress = 0, Done = false, Skipped = false },
 		FishBag = {}, -- danh sách cá đã bắt
 		SkillLevels = skillLevels,
 		Quests = { ChainIndex = 1, BountiesDone = 0 }, -- Active = { Id, Progress, Def? }
@@ -68,8 +71,17 @@ function DataService.makeTemplate()
 end
 
 -- Chỉ bổ sung các trường có cấu trúc cố định; KHÔNG bổ sung túi đồ để tránh tặng lại đồ khởi đầu.
-local RECONCILE_NESTED =
-	{ "Stats", "Trained", "Essence", "SkillLevels", "Quests", "Records", "Training", "Settings" }
+local RECONCILE_NESTED = {
+	"Stats",
+	"Trained",
+	"Essence",
+	"SkillLevels",
+	"Quests",
+	"Records",
+	"Training",
+	"Settings",
+	"Tutorial",
+}
 
 local function reconcile(data)
 	local template = DataService.makeTemplate()

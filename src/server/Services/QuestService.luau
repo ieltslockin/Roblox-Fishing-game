@@ -1,9 +1,13 @@
 -- QuestService: Bà Năm — NPC giao nhiệm vụ.
--- Chuỗi nhiệm vụ chính (QuestData.Chain) rồi tới nhiệm vụ "Truy Nã" lặp lại.
+-- Mở sau khi xong (hoặc bỏ qua) Hướng Dẫn Khởi Đầu (TutorialService).
+-- Chuỗi nhiệm vụ (QuestData.Chain: chương Tân Thủ rồi Hành Trình) rồi tới nhiệm vụ "Truy Nã" lặp lại.
 -- Chỉ một nhiệm vụ hoạt động tại một thời điểm; tiến trình được đếm sau khi nhận nhiệm vụ.
+-- Tiến độ tính chung bằng Objectives (cùng định dạng mục tiêu với hướng dẫn).
+-- Phần thưởng chỉ có xu và vật phẩm (ngọc trai chỉ có khi nạp Robux).
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared.Net)
+local Objectives = require(Shared.Objectives)
 local QuestData = require(Shared.QuestData)
 
 local QuestService = {}
@@ -18,24 +22,27 @@ local function isComplete(data)
 	return QuestData.isComplete(data.Quests)
 end
 
-local function addProgress(player, amount, matches)
+local function tutorialDone(data)
+	return data.Tutorial == nil or data.Tutorial.Done == true
+end
+
+local function onEvent(player, event, a, b)
 	local playerService = services.PlayerService
 	local data = playerService:GetData(player)
 	if not data then
 		return
 	end
 	local definition = QuestData.getActiveDefinition(data.Quests)
-	if not definition or not matches(definition.Objective) then
+	if not definition then
+		return
+	end
+	local active = data.Quests.Active
+	local nextProgress = Objectives.apply(definition.Objective, active.Progress, event, a, b)
+	if nextProgress == nil or nextProgress == active.Progress then
 		return
 	end
 	local wasComplete = isComplete(data)
-	local active = data.Quests.Active
-	local target = QuestData.targetOf(definition.Objective)
-	if definition.Objective.Type == "ReachLevel" then
-		active.Progress = math.min(target, amount)
-	else
-		active.Progress = math.min(target, active.Progress + amount)
-	end
+	active.Progress = nextProgress
 	playerService:Changed(player)
 	if not wasComplete and isComplete(data) then
 		local L = playerService:Lang(player)
@@ -47,6 +54,10 @@ local function onAccept(player)
 	local playerService = services.PlayerService
 	local data = playerService:GetData(player)
 	if not data or not services.WorldService:IsNear(player, services.WorldService.Tags.Quest) then
+		return
+	end
+	if not tutorialDone(data) then
+		notify(player, playerService:Lang(player).t("Server.QuestNeedTutorial"), "Info")
 		return
 	end
 	local offer = QuestData.getOffer(data.Quests, data.Level)
@@ -88,13 +99,21 @@ local function onTurnIn(player)
 	end
 	playerService:GiveRewards(player, definition.Reward)
 	playerService:Changed(player)
-	notify(
-		player,
-		playerService
-			:Lang(player)
-			.t("Server.QuestTurnedIn", playerService:Lang(player).field(definition, "Title")),
-		"Quest"
-	)
+	local L = playerService:Lang(player)
+	notify(player, L.t("Server.QuestTurnedIn", L.field(definition, "Title")), "Quest")
+end
+
+-- Dữ liệu cũ: nhiệm vụ đang làm không còn trong chuỗi (đã đổi nội dung) thì bỏ để người chơi không bị kẹt
+local function sanitize(player)
+	local data = services.PlayerService:GetData(player)
+	if not data then
+		return
+	end
+	local quests = data.Quests
+	if quests.Active and not QuestData.getActiveDefinition(quests) then
+		quests.Active = nil
+	end
+	quests.ChainIndex = math.clamp(math.floor(tonumber(quests.ChainIndex) or 1), 1, #QuestData.Chain + 1)
 end
 
 function QuestService:Init(allServices)
@@ -103,53 +122,12 @@ function QuestService:Init(allServices)
 	Net.onServerEvent("TurnInQuest", onTurnIn)
 
 	local events = services.PlayerService.Events
-	events.FishCaught:Connect(function(player, fish, defeated)
-		addProgress(player, 1, function(objective)
-			if objective.Type == "CatchFish" then
-				return fish.Tier >= (objective.MinTier or 1)
-			elseif objective.Type == "DefeatFish" then
-				return defeated
-					and fish.Tier >= (objective.MinTier or 1)
-					and fish.Level >= (objective.MinLevel or 0)
-			end
-			return false
+	events.Loaded:Connect(sanitize)
+	for _, event in Objectives.Events do
+		events[event]:Connect(function(player, a, b)
+			onEvent(player, event, a, b)
 		end)
-	end)
-	events.ItemGathered:Connect(function(player, itemId, amount)
-		addProgress(player, amount, function(objective)
-			return objective.Type == "Gather" and objective.ItemId == itemId
-		end)
-	end)
-	events.ItemCrafted:Connect(function(player, itemId, amount)
-		addProgress(player, amount, function(objective)
-			return objective.Type == "Craft" and objective.ItemId == itemId
-		end)
-	end)
-	events.FishGutted:Connect(function(player, fish)
-		addProgress(player, 1, function(objective)
-			return objective.Type == "GutFish" and fish.Tier >= (objective.MinTier or 1)
-		end)
-	end)
-	events.TrainingCompleted:Connect(function(player)
-		addProgress(player, 1, function(objective)
-			return objective.Type == "Train"
-		end)
-	end)
-	events.GroundBaitUsed:Connect(function(player)
-		addProgress(player, 1, function(objective)
-			return objective.Type == "UseGroundBait"
-		end)
-	end)
-	events.CoinsEarnedFromSales:Connect(function(player, amount)
-		addProgress(player, amount, function(objective)
-			return objective.Type == "EarnCoins"
-		end)
-	end)
-	events.LevelChanged:Connect(function(player, level)
-		addProgress(player, level, function(objective)
-			return objective.Type == "ReachLevel"
-		end)
-	end)
+	end
 end
 
 return QuestService

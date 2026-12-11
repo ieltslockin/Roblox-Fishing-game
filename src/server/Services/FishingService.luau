@@ -6,6 +6,9 @@
 --        - Phao rơi trong bọt nước  -> chờ cá cắn -> mini-game nhấp nhả.
 --        - Không có bọt nước        -> chỉ câu được giày rách + nhắc rải mồi nền.
 -- Kéo lên thành công: cá yếu vào giỏ ngay; cá từ cấp FightLevelThreshold trở lên -> chuyển sang giao tranh.
+-- Chạm / bấm vào mặt nước (Net "AutoFish"): server tự làm lần lượt 1 -> 2 -> 3 tại đúng chỗ chạm,
+--   thiếu mồi nền / mồi câu thì báo client mở bảng hướng dẫn cách kiếm ("NeedGroundBait" / "NeedBait").
+-- Dây đứt làm gãy cần: còn cần dự phòng cùng loại thì tự thay (mất 1 cần), cái cuối cùng mới phải sửa.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -29,6 +32,7 @@ local FishingService = {}
 local services
 local sessions = {} -- [player] = phiên câu hiện tại
 local chums = {} -- [player] = vùng bọt nước (mồi nền) đang có hiệu lực
+local autoTokens = {} -- [player] = chuỗi tự động (AutoFish) đang chạy
 local rng = Random.new()
 local nextSessionId = 0
 
@@ -82,33 +86,17 @@ local function clearChum(player)
 	end
 end
 
-local function onThrowGroundBait(player, itemId)
+-- Rải mồi nền, bọt nước nổi lên quanh target. Trả về true nếu thành công.
+local function throwGroundBaitAt(player, item, target)
 	local playerService = services.PlayerService
-	local data = playerService:GetData(player)
-	local item = typeof(itemId) == "string" and ItemData.ById[itemId]
-	if not data or not item or item.Type ~= "GroundBait" then
-		return
-	end
-	if services.CombatService:IsFighting(player) then
-		return
-	end
-	local root = getRoot(player)
-	if not root then
-		return
-	end
 	local L = playerService:Lang(player)
-	if playerService:GetItemCount(player, itemId) <= 0 then
-		notify(player, L.t("Server.OutOfGroundBait", L.name(item)), "Error")
-		return
-	end
-	local target = root.Position + flatLook(root) * Config.Fishing.GroundBaitThrowDistance
 	local _, zone, waterY = services.WorldService:FindZoneAt(target)
 	if not zone then
 		notify(player, L.t("Server.FaceSeaGroundBait"), "Error")
-		return
+		return false
 	end
-	if not playerService:RemoveItem(player, itemId, 1) then
-		return
+	if not playerService:RemoveItem(player, item.Id, 1) then
+		return false
 	end
 
 	clearChum(player)
@@ -129,15 +117,83 @@ local function onThrowGroundBait(player, itemId)
 		notify(player, L.t("Server.ZoneTierCap", L.name(zone), L.name(Rarities[zone.MaxTier])), "Info")
 	end
 	Net.fireClient("Fishing", player, "GroundBait", {
-		ItemId = itemId,
+		ItemId = item.Id,
 		Duration = item.Duration or Config.Fishing.GroundBaitDuration,
 		Radius = Config.Fishing.GroundBaitRadius,
 		Position = position,
 	})
 	playerService.Events.GroundBaitUsed:Fire(player)
+	return true
+end
+
+local function needGroundBait(player)
+	notify(player, services.PlayerService:Lang(player).t("Server.NeedGroundBait"), "Error")
+	Net.fireClient("Fishing", player, "NeedGroundBait", {})
+end
+
+local function onThrowGroundBait(player, itemId)
+	local playerService = services.PlayerService
+	local data = playerService:GetData(player)
+	local item = typeof(itemId) == "string" and ItemData.ById[itemId]
+	if not data or not item or item.Type ~= "GroundBait" then
+		return
+	end
+	if services.CombatService:IsFighting(player) then
+		return
+	end
+	local root = getRoot(player)
+	if not root then
+		return
+	end
+	if playerService:GetItemCount(player, itemId) <= 0 then
+		needGroundBait(player)
+		return
+	end
+	throwGroundBaitAt(player, item, root.Position + flatLook(root) * Config.Fishing.GroundBaitThrowDistance)
+end
+
+-- Món đang có trong túi để dùng tự động: ưu tiên món người chơi đã chọn, không thì món tốt nhất.
+-- Mồi nền: món tốt nhất mà vùng câu còn tận dụng được (cấp cá tối đa <= cấp vùng), tránh phí mồi xịn.
+local function pickOwned(player, itemType, preferredId, zone)
+	local playerService = services.PlayerService
+	if typeof(preferredId) == "string" then
+		local item = ItemData.ById[preferredId]
+		if item and item.Type == itemType and playerService:GetItemCount(player, preferredId) > 0 then
+			return item
+		end
+	end
+	local best, fallback
+	for _, item in ItemData.ByType[itemType] or {} do
+		if playerService:GetItemCount(player, item.Id) > 0 then
+			fallback = fallback or item
+			if not zone or (item.MaxFishTier or 0) <= zone.MaxTier then
+				best = item
+			end
+		end
+	end
+	return best or fallback
 end
 
 -- ===== Gắn mồi =====
+local function attachBait(player, item)
+	local playerService = services.PlayerService
+	local data = playerService:GetData(player)
+	-- Trả mồi cũ về túi
+	if ItemData.ById[data.AttachedBait] then
+		playerService:AddItem(player, data.AttachedBait, 1)
+	end
+	playerService:RemoveItem(player, item.Id, 1)
+	data.AttachedBait = item.Id
+	playerService:Changed(player)
+	notify(
+		player,
+		playerService:Lang(player).t("Server.BaitAttached", playerService:Lang(player).name(item)),
+		"Success"
+	)
+	Net.fireClient("Fishing", player, "BaitAttached", { BaitId = item.Id })
+	playerService.Events.BaitAttached:Fire(player, item.Id)
+end
+
 local function onAttachBait(player, baitId)
 	local playerService = services.PlayerService
 	local data = playerService:GetData(player)
@@ -146,7 +202,7 @@ local function onAttachBait(player, baitId)
 		return
 	end
 	local L = playerService:Lang(player)
-	if sessions[player] or services.CombatService:IsFighting(player) then
+	if sessions[player] or autoTokens[player] or services.CombatService:IsFighting(player) then
 		notify(player, L.t("Server.CantSwapBait"), "Error")
 		return
 	end
@@ -158,14 +214,7 @@ local function onAttachBait(player, baitId)
 		notify(player, L.t("Server.OutOfBait", L.name(item)), "Error")
 		return
 	end
-	-- Trả mồi cũ về túi
-	if ItemData.ById[data.AttachedBait] then
-		playerService:AddItem(player, data.AttachedBait, 1)
-	end
-	playerService:RemoveItem(player, baitId, 1)
-	data.AttachedBait = baitId
-	playerService:Changed(player)
-	notify(player, L.t("Server.BaitAttached", L.name(item)), "Success")
+	attachBait(player, item)
 end
 
 -- ===== Thả câu =====
@@ -200,7 +249,7 @@ function FishingService:EndSession(player, reason, fishEntry)
 	end
 end
 
--- Thêm cá vào giỏ, cập nhật thành tích và thưởng ngọc trai cho cá rất hiếm
+-- Thêm cá vào giỏ, cập nhật thành tích (cá không cho ngọc trai: ngọc chỉ có khi nạp Robux)
 function FishingService:GiveFish(player, fish, defeated)
 	local playerService = services.PlayerService
 	local data = playerService:GetData(player)
@@ -220,72 +269,61 @@ function FishingService:GiveFish(player, fish, defeated)
 	data.Records.BestTier = math.max(data.Records.BestTier, fish.Tier)
 	data.Codex[species.Id] = math.max(data.Codex[species.Id] or 0, fish.Weight)
 
-	local rarity = Rarities[fish.Tier]
-	if rarity.PearlBonus > 0 then
-		data.Pearls += rarity.PearlBonus
-		local L = playerService:Lang(player)
-		notify(player, L.t("Server.RarityPearlBonus", L.name(rarity), rarity.PearlBonus), "Rare")
-	end
 	playerService:Changed(player)
 	playerService.Events.FishCaught:Fire(player, entry, defeated)
 	return entry
 end
 
-local function onCast(player)
-	local playerService = services.PlayerService
-	local data = playerService:GetData(player)
-	if not data then
-		return
-	end
-	local L = playerService:Lang(player)
-	-- Nhấn E khi đang chờ cá = thu câu lại (mồi vẫn còn trên cần)
-	local current = sessions[player]
-	if current then
-		if current.State == "Waiting" then
-			FishingService:EndSession(player, "Cancelled")
-		end
-		return
-	end
-	if services.CombatService:IsFighting(player) then
-		return
-	end
-	local root, _, character = getRoot(player)
-	if not root then
-		return
-	end
-
+-- Lý do không thả câu được ở chỗ này (khóa chuỗi Server.* kèm tham số), nil nếu được
+local function castProblem(player, data, root, zone, waterY)
 	local rodId = data.Equipped.Rod
 	if not rodId or not ItemData.ById[rodId] then
-		notify(player, L.t("Server.NoRodEquipped"), "Error")
-		return
+		return "Server.NoRodEquipped"
 	end
 	if data.BrokenRods[rodId] then
-		notify(player, L.t("Server.RodBroken"), "Error")
-		return
-	end
-	if data.AttachedBait == "" or not ItemData.ById[data.AttachedBait] then
-		notify(player, L.t("Server.NoBaitAttached"), "Error")
-		return
+		return "Server.RodBroken"
 	end
 	if #data.FishBag >= Config.FishBagCapacity then
-		notify(player, L.t("Server.FishBagFull"), "Error")
-		return
+		return "Server.FishBagFull"
 	end
-
-	local castTarget = root.Position + flatLook(root) * Config.Fishing.CastDistance
-	local _, zone, waterY = services.WorldService:FindZoneAt(castTarget)
 	if not zone then
-		notify(player, L.t("Server.FaceSeaToCast"), "Error")
-		return
+		return "Server.FaceSeaToCast"
 	end
 	if math.abs(root.Position.Y - waterY) > Config.Fishing.MaxWaterHeightDiff then
-		notify(player, L.t("Server.BadWaterHeight"), "Error")
-		return
+		return "Server.BadWaterHeight"
 	end
 	if data.Level < zone.RequiredLevel then
-		notify(player, L.t("Server.ZoneNeedLevel", zone.RequiredLevel, L.name(zone)), "Error")
-		return
+		local L = services.PlayerService:Lang(player)
+		return "Server.ZoneNeedLevel", zone.RequiredLevel, L.name(zone)
 	end
+	return nil
+end
+
+-- Thả phao xuống castTarget (đã kiểm tra mồi câu). Trả về true nếu bắt đầu phiên câu.
+local function startCast(player, castTarget)
+	local playerService = services.PlayerService
+	local data = playerService:GetData(player)
+	local root, _, character = getRoot(player)
+	if not data or not root or sessions[player] or services.CombatService:IsFighting(player) then
+		return false
+	end
+	local L = playerService:Lang(player)
+	if data.AttachedBait == "" or not ItemData.ById[data.AttachedBait] then
+		notify(player, L.t("Server.NoBaitAttached"), "Error")
+		return false
+	end
+	local flat = Vector3.new(castTarget.X - root.Position.X, 0, castTarget.Z - root.Position.Z)
+	if flat.Magnitude > Config.Fishing.MaxCastDistance + 4 then
+		notify(player, L.t("Server.FaceSeaToCast"), "Error")
+		return false
+	end
+	local _, zone, waterY = services.WorldService:FindZoneAt(castTarget)
+	local problem, a, b = castProblem(player, data, root, zone, waterY)
+	if problem then
+		notify(player, L.t(problem, a, b), "Error")
+		return false
+	end
+	local rodId = data.Equipped.Rod
 
 	nextSessionId += 1
 	local bobberPosition = Vector3.new(castTarget.X, waterY + 0.2, castTarget.Z)
@@ -322,7 +360,7 @@ local function onCast(player)
 				FishingService:EndSession(player, "Junk")
 			end
 		end)
-		return
+		return true
 	end
 
 	local bait = ItemData.ById[session.Bait]
@@ -331,6 +369,164 @@ local function onCast(player)
 	task.delay(waitTime, function()
 		if sessions[player] == session and session.State == "Waiting" then
 			FishingService:Bite(player, session)
+		end
+	end)
+	return true
+end
+
+local function onCast(player)
+	local data = services.PlayerService:GetData(player)
+	if not data then
+		return
+	end
+	-- Nhấn E khi đang chờ cá = thu câu lại (mồi vẫn còn trên cần)
+	local current = sessions[player]
+	if current then
+		if current.State == "Waiting" then
+			FishingService:EndSession(player, "Cancelled")
+		end
+		return
+	end
+	if autoTokens[player] or services.CombatService:IsFighting(player) then
+		return
+	end
+	local root = getRoot(player)
+	if not root then
+		return
+	end
+	startCast(player, root.Position + flatLook(root) * Config.Fishing.CastDistance)
+end
+
+-- ===== Chạm vào mặt nước: tự rải mồi nền -> gắn mồi -> thả câu =====
+local function isFiniteVector(value)
+	return typeof(value) == "Vector3"
+		and value.X == value.X
+		and value.Y == value.Y
+		and value.Z == value.Z
+		and math.abs(value.X) < 1e6
+		and math.abs(value.Y) < 1e6
+		and math.abs(value.Z) < 1e6
+end
+
+-- Điểm thả câu: điểm người chơi chạm (kẹp khoảng cách ngang), không có thì phía trước mặt
+local function resolveTarget(root, target)
+	local forward = root.Position + flatLook(root) * Config.Fishing.CastDistance
+	if not isFiniteVector(target) then
+		return forward
+	end
+	local offset = Vector3.new(target.X - root.Position.X, 0, target.Z - root.Position.Z)
+	if offset.Magnitude < 0.01 then
+		return forward
+	end
+	local distance =
+		math.clamp(offset.Magnitude, Config.Fishing.MinCastDistance, Config.Fishing.MaxCastDistance)
+	return root.Position + offset.Unit * distance
+end
+
+local function runAutoFish(player, token, castTarget, groundBaitId, baitId, zone)
+	local playerService = services.PlayerService
+	local function stillValid()
+		return autoTokens[player] == token
+			and player.Parent ~= nil
+			and sessions[player] == nil
+			and not services.CombatService:IsFighting(player)
+			and getRoot(player) ~= nil
+	end
+	local delay = Config.Fishing.AutoStepDelay
+
+	-- 1. Bọt nước: chưa có quanh chỗ chạm thì rải mồi nền
+	if not activeChum(player, castTarget) then
+		local item = pickOwned(player, "GroundBait", groundBaitId, zone)
+		local chum = chums[player]
+		local root = getRoot(player)
+		if item then
+			if not throwGroundBaitAt(player, item, castTarget) then
+				return
+			end
+			task.wait(delay)
+			if not stillValid() then
+				return
+			end
+		elseif
+			chum
+			and root
+			and os.clock() <= chum.ExpiresAt
+			and Vector3.new(chum.Position.X - root.Position.X, 0, chum.Position.Z - root.Position.Z).Magnitude
+				<= Config.Fishing.MaxCastDistance
+		then
+			-- Hết mồi nền nhưng bọt nước cũ còn trong tầm: thả câu vào bọt nước đó
+			castTarget = Vector3.new(chum.Position.X, castTarget.Y, chum.Position.Z)
+		else
+			needGroundBait(player)
+			return
+		end
+	end
+
+	-- 2. Mồi câu: chưa gắn thì gắn
+	local data = playerService:GetData(player)
+	if not data then
+		return
+	end
+	if data.AttachedBait == "" or not ItemData.ById[data.AttachedBait] then
+		local bait = pickOwned(player, "Bait", baitId)
+		if not bait then
+			notify(player, playerService:Lang(player).t("Server.NeedBait"), "Error")
+			Net.fireClient("Fishing", player, "NeedBait", {})
+			return
+		end
+		attachBait(player, bait)
+		task.wait(delay)
+		if not stillValid() then
+			return
+		end
+	end
+
+	-- 3. Thả câu đúng chỗ chạm
+	startCast(player, castTarget)
+end
+
+local function onAutoFish(player, target, groundBaitId, baitId)
+	local playerService = services.PlayerService
+	local data = playerService:GetData(player)
+	if not data then
+		return
+	end
+	-- Đang chờ cá cắn: chạm lần nữa = thu câu
+	local current = sessions[player]
+	if current then
+		if current.State == "Waiting" then
+			FishingService:EndSession(player, "Cancelled")
+		end
+		return
+	end
+	if
+		autoTokens[player]
+		or services.CombatService:IsFighting(player)
+		or services.CraftingService:IsBusy(player)
+	then
+		return
+	end
+	local root = getRoot(player)
+	if not root then
+		return
+	end
+	local castTarget = resolveTarget(root, target)
+	-- Kiểm tra trước để không phí mồi nền khi đằng nào cũng không thả câu được
+	local _, zone, waterY = services.WorldService:FindZoneAt(castTarget)
+	local problem, a, b = castProblem(player, data, root, zone, waterY)
+	if problem then
+		notify(player, playerService:Lang(player).t(problem, a, b), "Error")
+		return
+	end
+	local token = {}
+	autoTokens[player] = token
+	task.spawn(function()
+		local ok, err = pcall(runAutoFish, player, token, castTarget, groundBaitId, baitId, zone)
+		if autoTokens[player] == token then
+			autoTokens[player] = nil
+		end
+		if not ok then
+			warn("[FishingService] AutoFish lỗi:", err)
 		end
 	end)
 end
@@ -449,7 +645,20 @@ local function onReelResult(player, sessionId, toggles)
 		notify(player, playerService:Lang(player).t("Server.Exhausted"), "Error")
 		FishingService:EndSession(player, "Exhausted")
 	elseif result == "Snapped" then
-		data.BrokenRods[data.Equipped.Rod] = true
+		-- Còn cần dự phòng cùng loại: bỏ cần gãy, câu tiếp ngay. Cái cuối cùng thì gãy, phải sửa ở tiệm.
+		local rodId = data.Equipped.Rod
+		local rod = ItemData.ById[rodId]
+		if rod and playerService:GetItemCount(player, rodId) > 1 then
+			playerService:RemoveItem(player, rodId, 1)
+			local L = playerService:Lang(player)
+			notify(
+				player,
+				L.t("Server.RodSpareUsed", L.name(rod), playerService:GetItemCount(player, rodId)),
+				"Info"
+			)
+		else
+			data.BrokenRods[rodId] = true
+		end
 		playerService:Changed(player)
 		FishingService:EndSession(player, "Snapped")
 	else
@@ -474,12 +683,14 @@ function FishingService:Init(allServices)
 	Net.onServerEvent("AttachBait", onAttachBait)
 	Net.onServerEvent("ThrowGroundBait", onThrowGroundBait)
 	Net.onServerEvent("Cast", onCast)
+	Net.onServerEvent("AutoFish", onAutoFish)
 	Net.onServerEvent("CancelFishing", onCancel)
 	Net.onServerEvent("ReelResult", onReelResult)
 end
 
 function FishingService:Start()
 	Players.PlayerRemoving:Connect(function(player)
+		autoTokens[player] = nil
 		local session = sessions[player]
 		if session then
 			sessions[player] = nil

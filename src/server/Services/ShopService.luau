@@ -75,6 +75,7 @@ local function onBuy(player, itemId, quantity)
 	else
 		notify(player, L.t("Server.Bought", quantity, L.name(item)), "Success")
 	end
+	playerService.Events.ItemBought:Fire(player, itemId, quantity)
 end
 
 local function onSellFish(player, target)
@@ -106,6 +107,7 @@ local function onSellFish(player, target)
 	data.Records.CoinsEarned += total
 	playerService:Give(player, "Coins", total)
 	notify(player, L.t("Server.SoldFish", count, Util.formatNumber(total)), "Coins")
+	playerService.Events.FishSold:Fire(player, count)
 	playerService.Events.CoinsEarnedFromSales:Fire(player, total)
 end
 
@@ -189,6 +191,7 @@ local function onUpgradeSkill(player, skillId)
 	data.SkillLevels[skillId] = current + 1
 	playerService:Changed(player)
 	notify(player, L.t("Server.SkillLevelUp", L.name(skill), current + 1), "Success")
+	playerService.Events.SkillUpgraded:Fire(player, skillId, current + 1)
 end
 
 local function onRepairRod(player)

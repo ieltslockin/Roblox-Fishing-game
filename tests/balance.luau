@@ -2,8 +2,11 @@
 --
 -- Mô phỏng một người chơi "điển hình" bằng giá trị kỳ vọng (không ngẫu nhiên), dùng ĐÚNG công thức
 -- và dữ liệu của game (Formulas, ItemData, SkillData, FishAttackData, ...). In ra số giờ chơi cần để:
---   * lên cấp 100            * mua đủ mọi trang bị        * nâng 6 kỹ năng lên cấp 20
---   * đầy tinh hoa (ngọc trai) * đầy rèn luyện (Gym / Võ đường / Thiền — bị giới hạn theo NGÀY)
+--   * lên cấp 100            * mua đủ trang bị bán bằng xu  * nâng 6 kỹ năng lên cấp 20
+--   * đầy rèn luyện (Gym / Võ đường / Thiền — bị giới hạn theo NGÀY)
+-- Ngọc trai (tiền cứng) chỉ có khi nạp Robux: người chơi miễn phí không có ngọc, nên tinh hoa và đồ ngọc
+-- (cấp 8–10, bùa 3–4, giáp 4) KHÔNG nằm trong mốc "max mọi thứ"; báo cáo in tổng số ngọc cần nạp để mua hết.
+-- Thử người chơi có nạp: --set StartingPearls=5000
 --
 -- Đây là ước lượng: tay người chơi (né đòn, kéo cá) được mô hình bằng các hệ số trong ASSUME bên dưới.
 -- Mục tiêu thiết kế: khoảng 2000 giờ để max mọi thứ (không nạp tiền).
@@ -30,7 +33,7 @@ for index, arg in process.args do
 	if arg == "--set" then
 		local path, value = string.match(process.args[index + 1] or "", "^([%w_%.]+)=(.+)$")
 		assert(path, "--set cần dạng Khóa=GiáTrị")
-		-- Gốc mặc định là Config; "Rarities.10.PearlBonus=5" để sửa bảng Rarities
+		-- Gốc mặc định là Config; "Rarities.10.PriceMult=50" để sửa bảng Rarities
 		local keys = string.split(path, ".")
 		local roots = { Rarities = Rarities, ZoneData = ZoneData }
 		local container = Config
@@ -57,7 +60,8 @@ local ASSUME = {
 	ReelBaseSeconds = 9, -- thời gian kéo cá ~ ReelBaseSeconds + độ khó * ReelSecondsPerTier
 	ReelSecondsPerTier = 1.1,
 	ReelSuccess = 0.9, -- tỉ lệ kéo thành công khi móc đủ cấp
-	HookOvertierSuccess = 0.5, -- mỗi bậc cá vượt cấp móc: nhân tỉ lệ thành công với số này
+	-- mỗi bậc cá vượt cấp móc: nhân tỉ lệ thành công với số này (0.5 khi phạt 1.5 bậc, theo Config)
+	HookOvertierSuccess = 0.5 ^ (Config.Fishing.HookOvertierPenalty / 1.5),
 	CastOverhead = 3, -- quăng câu, gắn mồi
 	FightOverhead = 4, -- cá nhảy lên, kết thúc trận
 	SellOverheadPerFish = 0.7, -- đi bán cá / mổ cá, chia đều cho mỗi con
@@ -332,7 +336,6 @@ local function evaluate(d, points, zone, g)
 					result.Wins += q
 					result.XP += q * Formulas.xpReward(level, state.Level)
 					result.Coins += q * price
-					result.Pearls += q * Rarities[tier].PearlBonus
 					result.Time += q * ASSUME.SellOverheadPerFish
 					if level >= bountyLevel then
 						result.BountyKills += q
@@ -342,7 +345,6 @@ local function evaluate(d, points, zone, g)
 				end
 			else
 				result.Coins += q * price
-				result.Pearls += q * Rarities[tier].PearlBonus
 				result.Time += q * ASSUME.SellOverheadPerFish
 			end
 		end
@@ -359,13 +361,13 @@ local function evaluate(d, points, zone, g)
 	local bounty = QuestData.makeBounty(state.Level)
 	local bountyRate = result.BountyKills / bounty.Objective.Count
 	result.BountyCoins = bountyRate * bounty.Reward.Coins
-	result.BountyPearls = bountyRate * bounty.Reward.Pearls
+	result.BountyPearls = bountyRate * (bounty.Reward.Pearls or 0)
 	result.Time += bountyRate * ASSUME.BountyOverhead
 	result.WinRate = if result.Fights > 0 then result.Wins / result.Fights else 1
 	return result
 end
 
--- Chọn cấp mồi nền tốt nhất: chưa max cấp -> tối đa kinh nghiệm/giờ; max cấp -> tối đa ngọc trai/giờ
+-- Chọn cấp mồi nền tốt nhất: chưa max cấp -> tối đa kinh nghiệm/giờ; max cấp -> tối đa xu/giờ
 local function chooseSetup()
 	local d = derived()
 	local points = damageTimeline(d)
@@ -373,7 +375,9 @@ local function chooseSetup()
 	local best, bestScore
 	for g = 1, zone.MaxTier do
 		local r = evaluate(d, points, zone, g)
-		if r.WinRate >= ASSUME.MinWinRate or g == 1 then
+		-- Người chơi thật không câu lỗ xu kéo dài (không có ngọc trai để bù): bỏ cách câu lỗ xu
+		local coinPositive = r.Coins + r.BountyCoins >= 0
+		if (r.WinRate >= ASSUME.MinWinRate and coinPositive) or g == 1 then
 			local perHour = 3600 / r.Time
 			local score
 			if state.Level < Config.MaxLevel then
@@ -415,10 +419,11 @@ local function equipBest()
 	end
 end
 
-local function allGearOwned()
+-- currency: chỉ xét đồ bán bằng loại tiền này (nil = mọi trang bị)
+local function allGearOwned(currency)
 	for _, slot in ItemData.Slots do
 		for _, item in ItemData.ByType[slot] do
-			if not state.Owned[item.Id] then
+			if not state.Owned[item.Id] and (currency == nil or item.Currency == currency) then
 				return false
 			end
 		end
@@ -554,9 +559,6 @@ local function addXP(amount)
 		state.Level += 1
 		leveled = true
 		allocatePoints(Config.StatPointsPerLevel)
-		if state.Level % Config.PearlMilestoneEvery == 0 then
-			state.Pearls += Config.PearlMilestoneAmount
-		end
 		if state.Level % 5 == 0 then
 			table.insert(timeline, { Level = state.Level, Hours = hours(), Pending = true })
 		end
@@ -578,7 +580,6 @@ local function advanceQuestChain()
 			return
 		end
 		state.Coins += quest.Reward.Coins or 0
-		state.Pearls += quest.Reward.Pearls or 0
 		state.ChainIndex += 1
 		quest = QuestData.Chain[state.ChainIndex]
 	end
@@ -654,8 +655,8 @@ while hours() < MAX_HOURS do
 	if state.Level >= Config.MaxLevel then
 		mark("Cấp 100")
 	end
-	if allGearOwned() then
-		mark("Đủ trang bị")
+	if allGearOwned("Coins") then
+		mark("Đủ trang bị xu")
 	end
 	if allSkillsMaxed() then
 		mark("6 kỹ năng cấp 20")
@@ -668,9 +669,8 @@ while hours() < MAX_HOURS do
 	end
 	if
 		milestones["Cấp 100"]
-		and milestones["Đủ trang bị"]
+		and milestones["Đủ trang bị xu"]
 		and milestones["6 kỹ năng cấp 20"]
-		and milestones["Đầy tinh hoa"]
 		and milestones["Đầy rèn luyện"]
 	then
 		mark("MAX MỌI THỨ")
@@ -683,12 +683,11 @@ while hours() < MAX_HOURS do
 			last.Pending = nil
 			local perHour = 3600 / setup.Time
 			last.Info = string.format(
-				"mồi nền %2d @%-7s XP/h %8s  xu/h %8s  ngọc/h %6.1f  thắng %3.0f%%  1 lần câu %4.1fs  ATK %s HP %s",
+				"mồi nền %2d @%-7s XP/h %8s  xu/h %8s  thắng %3.0f%%  1 lần câu %4.1fs  ATK %s HP %s",
 				setup.GroundBait,
 				setup.Zone,
 				fmtShort(setup.XP * perHour),
 				fmtShort((setup.Coins + setup.BountyCoins) * perHour),
-				(setup.Pearls + setup.BountyPearls) * perHour,
 				setup.WinRate * 100,
 				setup.Time,
 				fmtShort(derived().ATK),
@@ -702,6 +701,20 @@ while hours() < MAX_HOURS do
 			setup = chooseSetup()
 		end
 	end
+end
+
+-- ===== Ngọc trai cần nạp để mua hết đồ ngọc + tinh hoa =====
+local pearlGear = 0
+for _, slot in ItemData.Slots do
+	for _, item in ItemData.ByType[slot] do
+		if item.Currency == "Pearls" and item.Price then
+			pearlGear += item.Price
+		end
+	end
+end
+local pearlEssence = 0
+for count = 0, Config.EssenceMaxPerStat * #Config.StatOrder - 1 do
+	pearlEssence += Formulas.essenceCost(count)
 end
 
 -- ===== Báo cáo =====
@@ -728,7 +741,7 @@ if summary then
 	for _, name in
 		{
 			"Cấp 100",
-			"Đủ trang bị",
+			"Đủ trang bị xu",
 			"6 kỹ năng cấp 20",
 			"Đầy tinh hoa",
 			"Đầy rèn luyện",
@@ -747,11 +760,11 @@ if summary then
 	print(table.concat(marks, " | "))
 	print(
 		string.format(
-			"Xu %s (cá) + %s (truy nã); Ngọc %s + %s",
+			"Xu %s (cá) + %s (truy nã); Ngọc cần nạp: đồ %s + tinh hoa %s",
 			fmt(totals.CoinsFromFish),
 			fmt(totals.CoinsFromBounty),
-			fmt(totals.PearlsFromFish),
-			fmt(totals.PearlsFromBounty)
+			fmt(pearlGear),
+			fmt(pearlEssence)
 		)
 	)
 elseif not quiet then
@@ -763,7 +776,7 @@ elseif not quiet then
 	for _, name in
 		{
 			"Cấp 100",
-			"Đủ trang bị",
+			"Đủ trang bị xu",
 			"6 kỹ năng cấp 20",
 			"Đầy tinh hoa",
 			"Đầy rèn luyện",
@@ -796,9 +809,9 @@ elseif not quiet then
 	print(string.format("  Xu: cá %s + truy nã %s", fmt(totals.CoinsFromFish), fmt(totals.CoinsFromBounty)))
 	print(
 		string.format(
-			"  Ngọc trai: cá %s + truy nã %s",
-			fmt(totals.PearlsFromFish),
-			fmt(totals.PearlsFromBounty)
+			"  Ngọc trai cần nạp để mua hết: đồ ngọc %s + tinh hoa %s",
+			fmt(pearlGear),
+			fmt(pearlEssence)
 		)
 	)
 	print(string.format("  Lượt rèn luyện: %d", state.TrainingSessions))

@@ -366,6 +366,7 @@ local function onTeleport(player, destination, arg)
 	for _, message in messages do
 		services.PlayerService:Notify(player, message[2], message[1])
 	end
+	services.PlayerService.Events.Teleported:Fire(player, destination)
 end
 
 function TeleportService:Init(allServices)
