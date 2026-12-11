@@ -2,7 +2,7 @@
 
 Phiên UI không sửa `src/server/*` hay các file shared khác ngoài `Lang/*`. Giao diện đã có cách dự phòng cho mọi mục dưới đây, nên **không mục nào bắt buộc**.
 
-## 1. Báo client khi AutoFish dừng giữa chừng
+## 1. Báo client khi AutoFish dừng giữa chừng — ĐÃ LÀM (main d704090, Fishing "AutoStopped")
 
 Chạm nước thì client hiện huy hiệu đồng hồ "Đang chuẩn bị...". Huy hiệu tắt khi có một trong các sự kiện sau:
 
