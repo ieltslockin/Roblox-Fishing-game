@@ -1950,6 +1950,42 @@ scenario(
 	end
 )
 
+scenario("né hai lần sát nhau (trễ mạng) thì làn ở server vẫn khớp client", function()
+	local server = newServer()
+	local bot = Bot.new(server)
+	server:run(function()
+		prepareFighter(bot, 14)
+		bot.Dodge = false
+		fishUntilFight(server, bot)
+		local combat = server.Services.CombatService
+		bot:wait(0.5)
+		-- client đổi làn cách nhau đúng hồi chiêu, mạng dồn 2 gói tới cùng lúc
+		bot:fire("Dodge", -1)
+		bot:fire("Dodge", 0)
+		bot:wait(0.3)
+		check(
+			combat:GetLane(bot.Player) == 0,
+			"làn server lệch client: " .. tostring(combat:GetLane(bot.Player))
+		)
+		bot:fire("Dodge", 1)
+		bot:wait(0.05)
+		bot:fire("Dodge", 0)
+		bot:wait(0.05)
+		bot:fire("Dodge", -1)
+		bot:wait(0.5)
+		check(
+			combat:GetLane(bot.Player) == -1,
+			"làn cuối phải là -1, được " .. tostring(combat:GetLane(bot.Player))
+		)
+		bot.Dodge = true
+		server:waitFor(function()
+			return not bot.InFight
+		end, 200)
+		checkReleased(server, bot, "né dồn")
+	end, 3600)
+	return server, bot
+end)
+
 scenario("hai người chơi câu cùng vùng, một người rời đi", function()
 	local server = newServer()
 	local a = Bot.new(server, { Name = "A" })
