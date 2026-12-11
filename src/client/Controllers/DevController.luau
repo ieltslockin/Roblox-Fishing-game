@@ -24,6 +24,8 @@ local COMMANDS = {
 	{ Name = "Items", Key = "Retention.DevItems", Color = Theme.MenuColors.Bag },
 	{ Name = "FinishTraining", Key = "Retention.DevTraining", Color = Theme.MenuColors.Character },
 	{ Name = "SkipTutorial", Key = "Retention.DevTutorial", Color = Theme.MenuColors.Map },
+	{ Name = "BossNow", Key = "WorldBoss.DevNow", Color = Theme.Warn },
+	{ Name = "BossSkip", Key = "WorldBoss.DevSkip", Color = Theme.ButtonDisabled },
 	{ Name = "Reset", Key = "Retention.DevReset", Color = Theme.Bad, Confirm = true },
 }
 
@@ -36,7 +38,7 @@ end
 
 function DevController:Init(context)
 	ctx = context
-	window = UIKit.window(ctx.Gui, "Retention.DevTitle", 520, 400, { Popup = true })
+	window = UIKit.window(ctx.Gui, "Retention.DevTitle", 520, 480, { Popup = true })
 	local grid = UIKit.create("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),

@@ -42,8 +42,8 @@ local function sourceOf(itemId)
 		return "Outhouse"
 	elseif itemId == "Wheat" then
 		return "Wheat"
-	elseif item and item.Type == "Material" and item.Tier then
-		return "Fishing", item.Tier
+	elseif item and item.Type == "Material" and item.Tier and item.Tier <= ItemData.MaxTier then
+		return "Fishing", item.Tier -- nguyên liệu boss (bậc 11) chỉ có từ Boss Thế Giới
 	end
 	return nil
 end
