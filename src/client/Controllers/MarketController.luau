@@ -154,7 +154,7 @@ local function buyBar()
 		filter.Page = 1
 		requestBrowse()
 		render()
-	end, 150)
+	end, 130)
 	barButton(
 		2,
 		"Star",
@@ -166,14 +166,14 @@ local function buyBar()
 			requestBrowse()
 			render()
 		end,
-		120
+		110
 	)
 	barButton(3, "Up", Locale.T(SORT_KEYS[filter.Sort]), nil, function()
 		filter.Sort = cycle(SORTS, filter.Sort) or SORTS[1]
 		filter.Page = 1
 		requestBrowse()
 		render()
-	end, 130)
+	end, 120)
 	numberBox(4, Locale.T("Market.PriceMin"), filter.Min, 76, function(value)
 		filter.Min, filter.Page = value, 1
 		requestBrowse()
@@ -513,7 +513,7 @@ local function mineCards(data)
 		return (a.Created or 0) > (b.Created or 0)
 	end)
 	local order = 0
-	local now = os.time()
+	local now = workspace:GetServerTimeNow()
 	for _, entry in entries do
 		local item = ItemData.ById[entry.ItemId]
 		if item then
@@ -615,6 +615,11 @@ render = function()
 		mineCards(data)
 	end
 	grid.CanvasPosition = scroll
+end
+
+-- Mở thẳng bảng đăng bán một món (vd. từ túi đồ)
+function MarketController:OpenSell(itemId)
+	openSell(itemId)
 end
 
 function MarketController:Open(tabName)

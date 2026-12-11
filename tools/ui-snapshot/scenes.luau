@@ -42,8 +42,24 @@ local function richScenes()
 			cell.LayoutOrder = index
 			cell.ZIndex = 51
 			cell.Parent = sheet
-			Icons.badge(name, { Size = roblox.UDim2.fromOffset(46, 46), Position = roblox.UDim2.fromOffset(0, 4), ZIndex = 52, Parent = cell })
-			Icons.make(name, { Size = roblox.UDim2.fromOffset(40, 40), Position = roblox.UDim2.fromOffset(50, 7), ZIndex = 52, Parent = cell })
+			Icons.badge(
+				name,
+				{
+					Size = roblox.UDim2.fromOffset(46, 46),
+					Position = roblox.UDim2.fromOffset(0, 4),
+					ZIndex = 52,
+					Parent = cell,
+				}
+			)
+			Icons.make(
+				name,
+				{
+					Size = roblox.UDim2.fromOffset(40, 40),
+					Position = roblox.UDim2.fromOffset(50, 7),
+					ZIndex = 52,
+					Parent = cell,
+				}
+			)
 			local label = Instance.new("TextLabel")
 			label.BackgroundTransparency = 1
 			label.Text = name .. (if IconShapes.has(name) then "" else " ?")
@@ -55,13 +71,37 @@ local function richScenes()
 			label.ZIndex = 52
 			label.Parent = cell
 		end
-		for index, id in { "Rod_1", "Rod_7", "Hook_4", "Bait_3_Q2", "GroundBait_5_Q3", "Material_9", "Armor_3", "Charm_4", "Potion_Large", "Waste", "Wheat", "Junk_Shoe" } do
+		for index, id in
+			{
+				"Rod_1",
+				"Rod_7",
+				"Hook_4",
+				"Bait_3_Q2",
+				"GroundBait_5_Q3",
+				"Material_9",
+				"Armor_3",
+				"Charm_4",
+				"Potion_Large",
+				"Waste",
+				"Wheat",
+				"Junk_Shoe",
+			}
+		do
 			local cell = Instance.new("Frame")
 			cell.BackgroundTransparency = 1
 			cell.LayoutOrder = 1000 + index
 			cell.ZIndex = 51
 			cell.Parent = sheet
-			ItemIcons.tile(id, { Size = roblox.UDim2.fromOffset(84, 84), Count = index * 3, Equipped = index == 2, ZIndex = 52, Parent = cell })
+			ItemIcons.tile(
+				id,
+				{
+					Size = roblox.UDim2.fromOffset(84, 84),
+					Count = index * 3,
+					Equipped = index == 2,
+					ZIndex = 52,
+					Parent = cell,
+				}
+			)
 		end
 	end, {
 		Cleanup = function(ctx)
@@ -92,6 +132,68 @@ local function richScenes()
 			ctx.Controllers.ShopController:Open(tab)
 		end)
 	end
+	-- Chợ Ngọc: tin giả (server gửi qua remote "Market")
+	local function marketItems()
+		local items = {}
+		for i, id in
+			{ "Rod_5", "Hook_4", "Bait_3", "Material_6", "Potion_Large", "Charm_2", "Armor_3", "GroundBait_4" }
+		do
+			table.insert(items, {
+				Id = "m" .. i,
+				ItemId = id,
+				Count = if i % 3 == 0 then 12 else 1,
+				Price = 40 * i,
+				SellerName = "NgưDân" .. i,
+				Expires = os.time() + 7200,
+			})
+		end
+		return { Items = items, Page = 1, Pages = 3, Total = 30 }
+	end
+	add("market-buy", "Chợ Ngọc — Mua", function(ctx)
+		ctx.Controllers.MarketController:Open("Buy")
+		ctx.Runtime.fireClient("Market", "Browse", marketItems())
+	end)
+	add("market-sell", "Chợ Ngọc — Bán", function(ctx)
+		ctx.Controllers.MarketController:Open("Sell")
+	end)
+	add("market-mine", "Chợ Ngọc — Tin của tôi", function(ctx)
+		local data = ctx.Controllers.StateController:Data()
+		local now = ctx.Runtime.EpochStart
+		data.Market = {
+			Listings = {
+				a = {
+					Id = "a",
+					ItemId = "Bait_3",
+					Count = 10,
+					Price = 120,
+					Created = now,
+					Expires = now + 9000,
+					State = "Active",
+				},
+				b = {
+					Id = "b",
+					ItemId = "Rod_3",
+					Count = 1,
+					Price = 300,
+					Created = now - 9,
+					Expires = now - 5,
+					State = "Active",
+				},
+			},
+			Buying = {},
+			History = {
+				{ Kind = "Sold", ItemId = "Hook_3", Count = 1, Price = 200, Pearls = 190 },
+				{ Kind = "Bought", ItemId = "Material_5", Count = 5, Price = 50, Pearls = 50 },
+				{ Kind = "Expired", ItemId = "Potion_Small", Count = 3, Price = 20 },
+			},
+		}
+		ctx.Controllers.MarketController:Open("Mine")
+	end)
+	add("market-sellpopup", "Chợ Ngọc — bảng đăng bán", function(ctx)
+		ctx.Controllers.MarketController:Open("Sell")
+		ctx.Runtime.step(0.3)
+		ctx.Controllers.MarketController:OpenSell("Bait_1")
+	end)
 	for _, tab in { "GroundBait", "Bait", "Gut", "Materials" } do
 		add("craft-" .. string.lower(tab), "Chế tạo — " .. tab, function(ctx)
 			ctx.Controllers.CraftingController:Open(tab)
@@ -184,7 +286,11 @@ local function richScenes()
 	end, {
 		Wait = 1.5,
 		Cleanup = function(ctx)
-			ctx.Runtime.fireClient("Combat", "End", { Result = "Fled", SpeciesId = "Anchovy", FishName = "Cá Cơm" })
+			ctx.Runtime.fireClient(
+				"Combat",
+				"End",
+				{ Result = "Fled", SpeciesId = "Anchovy", FishName = "Cá Cơm" }
+			)
 		end,
 	})
 	return list
@@ -193,7 +299,12 @@ end
 local function newScenes()
 	return {
 		-- Vào game lần đầu: bảng chọn ngôn ngữ (KeepOpen: không đóng cửa sổ đã tự mở)
-		{ Name = "new-language", Title = "Người chơi mới — chọn ngôn ngữ", Open = function() end, KeepOpen = true },
+		{
+			Name = "new-language",
+			Title = "Người chơi mới — chọn ngôn ngữ",
+			Open = function() end,
+			KeepOpen = true,
+		},
 		{
 			Name = "new-welcome",
 			Title = "Người chơi mới — chào mừng",
@@ -224,7 +335,8 @@ local function newScenes()
 			Title = "Người chơi mới — hướng dẫn bước 2",
 			Wait = 2,
 			Open = function(ctx)
-				ctx.Payload.Data.Tutorial = { Started = true, Step = 2, Progress = 0, Done = false, Skipped = false }
+				ctx.Payload.Data.Tutorial =
+					{ Started = true, Step = 2, Progress = 0, Done = false, Skipped = false }
 				ctx.Runtime.fireClient("State", ctx.Payload)
 			end,
 		},
