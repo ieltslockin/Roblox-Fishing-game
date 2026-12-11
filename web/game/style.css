@@ -91,7 +91,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 
 /* ===== Kéo cá ===== */
 #reel { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
-.reel-bars { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); width: min(56vw, 520px); display: grid; gap: 8px; background: rgba(0,0,0,.55); padding: 10px 12px; border-radius: 14px; }
+.reel-bars { position: absolute; top: calc(max(6px, env(safe-area-inset-top)) + 54px); left: calc(var(--u) + 18px); width: min(40vw, 380px); display: grid; gap: 8px; background: rgba(0,0,0,.55); padding: 10px 12px; border-radius: 14px; }
 .reel-bars .lbl { font-size: .8em; color: var(--muted); display: flex; justify-content: space-between; }
 .bar.prog > i { background: linear-gradient(90deg, #3ddc84, #b6ff6b); }
 .bar.tens > i { background: linear-gradient(90deg, #ffd34d, #ff4d4d); }
@@ -104,10 +104,10 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 /* ===== Giao tranh ===== */
 #combat { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
 #combat > * { pointer-events: auto; }
-.foe { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(60vw, 560px); background: rgba(0,0,0,.6); border-radius: 14px; padding: 8px 12px; text-align: center; }
+.foe { position: absolute; top: calc(max(6px, env(safe-area-inset-top)) + 54px); left: 50%; transform: translateX(-50%); width: min(50vw, 480px); background: rgba(0,0,0,.6); border-radius: 14px; padding: 6px 10px; text-align: center; }
 .foe .nm { font-weight: 900; font-size: 1.1em; }
-.me-bars { position: absolute; left: calc(var(--u) + 18px); bottom: calc(var(--u) + 28px); width: min(30vw, 260px); display: grid; gap: 6px; background: rgba(0,0,0,.5); padding: 8px; border-radius: 12px; }
-.dodge { position: absolute; bottom: 30%; width: calc(var(--u) * 1.6); height: calc(var(--u) * 1.6); border-radius: 50%; background: rgba(255,255,255,.2); font-size: 2em; font-weight: 900; touch-action: none; }
+.me-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 5px; }
+.dodge { position: absolute; bottom: calc(var(--u) + 24px); width: calc(var(--u) * 1.6); height: calc(var(--u) * 1.6); border-radius: 50%; background: rgba(255,255,255,.2); font-size: 2em; font-weight: 900; touch-action: none; }
 .dodge:active { background: rgba(255,255,255,.4); }
 .dodge.l { left: calc(var(--u) + 24px); }
 .dodge.r { right: 24px; }
@@ -120,9 +120,9 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 .sk.locked { opacity: .35; }
 .sk.nomana { border-color: #2f8cff; }
 .sk.ready { border-color: var(--gold); }
-.cbtns { position: absolute; left: calc(var(--u) + 18px); top: calc(max(8px, env(safe-area-inset-top)) + 58px); display: grid; gap: 8px; }
-.windup { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); font-weight: 900; font-size: 1.15em; padding: 6px 14px; border-radius: 12px; background: rgba(200,0,0,.75); white-space: nowrap; }
-.windup.un { background: rgba(110,30,200,.85); }
+.cbtns { position: absolute; right: max(8px, env(safe-area-inset-right)); top: calc(max(6px, env(safe-area-inset-top)) + 54px); display: grid; gap: 8px; }
+.windup { margin-top: 5px; font-weight: 900; padding: 3px 8px; border-radius: 10px; background: rgba(200,0,0,.8); font-size: .9em; }
+.windup.un { background: rgba(110,30,200,.9); }
 
 /* ===== Bảng (tiệm, chế tạo, ...) ===== */
 #panel { position: absolute; top: max(6px, env(safe-area-inset-top)); bottom: max(6px, env(safe-area-inset-bottom)); left: calc(var(--u) + 18px + env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); background: var(--panel); border-radius: 18px; z-index: 8; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
@@ -164,6 +164,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 .mbox .row { margin-top: 10px; }
 #toasts { position: absolute; top: calc(max(6px, env(safe-area-inset-top)) + 56px); right: 10px; z-index: 30; display: grid; gap: 6px; justify-items: end; pointer-events: none; max-width: min(42vw, 380px); }
 body.panel-open #toasts { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); }
+body.fighting #toasts { top: 42%; }
 .toast { background: rgba(10,20,36,.92); border-left: 5px solid var(--blue); padding: 6px 10px; border-radius: 10px; font-size: .84em; animation: tin .2s ease-out; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
 .toast.Error { border-color: var(--red); }
 .toast.Success { border-color: var(--green); }

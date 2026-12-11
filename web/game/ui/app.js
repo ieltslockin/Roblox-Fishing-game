@@ -132,7 +132,7 @@
       case "fightStart":
         var f = p.fight;
         if (f.intro > 0) S.cutscene(I.T("World.CutsceneFishAppears", I.N(G.rarity(f.fish.Tier)).toUpperCase()), I.N(f.species) + " · " + I.T("World.CutsceneLevelRarity", f.fish.Level, I.N(G.rarity(f.fish.Tier))), f.intro, G.rarity(f.fish.Tier).Color, "🐉");
-        UI.toast(I.T("Combat.FightHint"), "Info");
+        if (!G.App.fightHintShown) { G.App.fightHintShown = true; UI.toast(I.T("Combat.FightHint"), "Info"); }
         break;
       case "windup": vibrate(30); break;
       case "impact":
@@ -144,7 +144,7 @@
           vibrate(80);
         } else S.floatAtPlayer(I.T("Combat.Dodged"), "#8ef0b0", 22);
         break;
-      case "attackCancelled": S.floatAtWater(I.T("Combat.AttackCancelled"), 0, 22, "#cfe8ff", 20); break;
+      case "attackCancelled": S.floatAtWater(I.T("Combat.AttackCancelled"), 0, 13, "#cfe8ff", 20); break;
       case "skill":
         var sk = p.skill;
         var formName = p.formData ? I.N(p.formData) : I.N(sk);
@@ -153,13 +153,13 @@
         break;
       case "skillHit":
         if (p.damage) {
-          S.floatAtWater((p.crit ? "💥 " : "") + I.num(p.damage), 0, 22, p.crit ? "#ffd34d" : "#ffffff", p.crit ? 40 : 30);
-          S.splash(0, 22, "#ffffff", 12);
+          S.floatAtWater((p.crit ? "💥 " : "") + I.num(p.damage), 0, 13, p.crit ? "#ffd34d" : "#ffffff", p.crit ? 40 : 30);
+          S.splash(0, 13, "#ffffff", 12);
           if (rt.fight) rt.fight.hurtUntil = game.now + 0.25;
         }
         if (p.heal) S.floatAtPlayer("+" + p.heal + " ❤", "#3ddc84", 28);
         if (p.buff) S.floatAtPlayer(I.T("Combat.Buff", p.buff), "#ff7a3a", 22);
-        if (p.stun) S.floatAtWater(I.T("Combat.Stun", p.stun), 0, 26, "#ffe49a", 22);
+        if (p.stun) S.floatAtWater(I.T("Combat.Stun", p.stun), 0, 16, "#ffe49a", 22);
         break;
       case "noMana": UI.toast(I.T("Combat.NoManaHint", p.cost), "Error"); break;
       case "potion": S.floatAtPlayer("🧪", "#3ddc84", 34); break;

@@ -221,20 +221,18 @@
     var box = UI.clear(UI.$("combat"));
     el.foeName = h("div.nm", "");
     el.foeHp = UI.bar("hp.tall", 1, 1, "");
-    box.appendChild(h("div.foe", [el.foeName, el.foeHp]));
-    el.myHp = UI.bar("hp.tall", 1, 1, "");
-    el.myMana = UI.bar("mana.tall", 1, 1, "");
-    box.appendChild(h("div.me-bars", [el.myHp, el.myMana]));
+    el.myHp = UI.bar("hp", 1, 1, "");
+    el.myMana = UI.bar("mana", 1, 1, "");
+    el.windup = h("div.windup", "");
+    box.appendChild(h("div.foe", [el.foeName, el.foeHp, h("div.me-bars", [el.myHp, el.myMana]), el.windup]));
     box.appendChild(h("button.dodge.l", { onpointerdown: function (e) { e.preventDefault(); game.dodgeBy(-1); } }, "◀"));
     box.appendChild(h("button.dodge.r", { onpointerdown: function (e) { e.preventDefault(); game.dodgeBy(1); } }, "▶"));
-    el.windup = h("div.windup", "");
-    box.appendChild(el.windup);
     el.skills = {};
     var row = h("div.skills");
     G.D.Skills.List.forEach(function (s, i) {
       var cd = h("div.cd"), cdt = h("div.cdt", ""), mana = h("div.m", s.ManaCost ? String(s.ManaCost) : "");
       var b = h("button.sk", { onpointerdown: function (e) { e.preventDefault(); game.useSkill(s.Id); }, title: I.N(s) }, [h("div.k", String(i + 1)), SKILL_ICON[s.Id] || "✦", mana, cd, cdt]);
-      el.skills[s.Id] = { b: b, cd: cd, cdt: cdt };
+      el.skills[s.Id] = { b: b, cd: cd, cdt: cdt, m: mana };
       row.appendChild(b);
     });
     el.potion = h("button.sk", { onpointerdown: function (e) { e.preventDefault(); game.usePotion(); } }, [h("div.k", "H"), "🧪", h("div.m", ""), h("div.cd"), h("div.cdt", "")]);
@@ -245,6 +243,7 @@
   UI.combatFrame = function () {
     var f = game.rt.fight;
     UI.$("combat").hidden = !f;
+    document.body.classList.toggle("fighting", !!f);
     if (!f) return;
     var der = game.derived(), now = game.now;
     setText(el.foeName, I.N(f.species) + " · Lv." + f.fish.Level + " · " + I.N(G.rarity(f.fish.Tier)));
@@ -268,6 +267,7 @@
       e.b.classList.toggle("ready", !locked && left <= 0 && !paused && f.mana + 0.01 >= (s.ManaCost || 0));
       e.cd.style.height = (left > 0 ? (left / s.Cooldown) * 100 : 0) + "%";
       setText(e.cdt, locked ? "🔒" + s.UnlockLevel : left > 0 ? left.toFixed(left < 3 ? 1 : 0) : "");
+      e.m.hidden = locked;
     });
     var pleft = Math.max(0, game.rt.potionReadyAt - now);
     var pots = game.count("Potion_Small") + game.count("Potion_Large");

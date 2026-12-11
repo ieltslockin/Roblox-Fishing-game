@@ -31,7 +31,7 @@
   };
 
   function horizon() { return H * 0.3; }
-  function base() { return { x: W / 2, y: H * 0.86 }; }
+  function base() { return { x: W / 2, y: game && game.rt.fight ? H * 0.74 : H * 0.86 }; }
   function scaleAt(d) { return 1 - 0.6 * Math.min(1, Math.max(0, d) / FAR); }
   function kx() { return Math.min(W / 100, H / 45); }
   S.toScreen = function (x, y) {
@@ -283,8 +283,9 @@
   function drawFight(t) {
     var f = game.rt.fight;
     if (!f) return;
-    var p = S.toScreen(0, 22);
-    var len = Math.min(W * 0.42, 80 + f.species.Length * 22) * p.s * 1.4;
+    var p = S.toScreen(0, 13);
+    p.y = H * 0.47;
+    var len = Math.min(W * 0.26, H * 0.32, (70 + f.species.Length * 16) * p.s * 1.4);
     var bob = Math.sin(t * 2) * 8;
     var hurt = f.hurtUntil && game.now < f.hurtUntil;
     // vòng sáng theo độ hiếm
@@ -308,18 +309,32 @@
       ctx.arc(pp.x, pp.y - H * 0.07, H * 0.1 + Math.sin(t * 10) * 3, 0, Math.PI * 2);
       ctx.stroke();
     }
-    // báo hiệu đòn
+    f._screen = { x: p.x, y: p.y, len: len };
+  }
+  function drawFightOverlay() {
+    var f = game.rt.fight;
+    if (!f || !f._screen) return;
+    var p = f._screen, len = p.len;
+    // báo hiệu đòn (vẽ sau cầu cảng để không bị che)
     var pend = f.pending;
     if (pend) {
       var b = base();
       var k = Math.min(1, (game.now - pend.startedAt) / pend.duration);
+      var top = p.y + len * 0.2, bottom = b.y + H * 0.05;
       pend.lanes.forEach(function (l) {
-        var lx = b.x + l * W * 0.12;
-        ctx.fillStyle = pend.attack.Unavoidable ? "rgba(160,60,255," + (0.25 + 0.4 * k) + ")" : "rgba(255,40,40," + (0.25 + 0.45 * k) + ")";
-        ctx.fillRect(lx - W * 0.05, b.y - H * 0.06, W * 0.1, H * 0.1);
-        ctx.strokeStyle = "#fff";
+        var lx = b.x + l * W * 0.12, lw = W * 0.1;
+        var col = pend.attack.Unavoidable ? "160,60,255" : "255,40,40";
+        var gr = ctx.createLinearGradient(0, top, 0, bottom);
+        gr.addColorStop(0, "rgba(" + col + ",0)");
+        gr.addColorStop(1, "rgba(" + col + "," + (0.35 + 0.45 * k) + ")");
+        ctx.fillStyle = gr;
+        ctx.fillRect(lx - lw / 2, top, lw, bottom - top);
+        ctx.strokeStyle = "rgba(255,255,255,.9)";
         ctx.lineWidth = 3;
-        ctx.strokeRect(lx - W * 0.05, b.y - H * 0.06, W * 0.1 * k, H * 0.1);
+        ctx.strokeRect(lx - lw / 2, bottom - H * 0.12, lw, H * 0.12);
+        ctx.fillStyle = "rgba(255,255,255,.85)";
+        ctx.fillRect(lx - lw / 2, bottom - 6, lw * k, 6);
+        S.drawText(pend.attack.Unavoidable ? "☠" : "⚠", lx, bottom - H * 0.17, Math.min(W, H) * 0.07, "#fff");
       });
     }
     if (f.beam && game.now < f.beam.until) {
@@ -410,6 +425,7 @@
     drawChum(t);
     drawFight(t);
     drawDock();
+    drawFightOverlay();
     var hand = drawPlayer(t);
     if (!game.rt.fight) {
       var tip = rodTip(hand, t);
