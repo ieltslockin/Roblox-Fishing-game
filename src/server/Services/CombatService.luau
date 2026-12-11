@@ -115,6 +115,7 @@ function CombatService:StartFight(player, fish, spawnPosition, waterY)
 		SavedJumpHeight = humanoid.JumpHeight,
 	}
 	fights[player] = fight
+	services.PlayerService:SetRodInHand(player, true)
 	cooldowns[player] = cooldowns[player] or {}
 
 	-- Khóa di chuyển tự do: trong giao tranh chỉ né theo làn
@@ -145,6 +146,7 @@ function CombatService:EndFight(player, result)
 		return
 	end
 	fights[player] = nil
+	services.PlayerService:SetRodInHand(player, false)
 
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")

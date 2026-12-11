@@ -80,7 +80,10 @@ Config.Fishing = {
 	-- Chạm / bấm vào mặt nước (AutoFish): phao rơi đúng chỗ chạm, khoảng cách ngang được kẹp trong [Min, Max]
 	MinCastDistance = 6,
 	MaxCastDistance = 45,
-	AutoStepDelay = 0.6, -- giây giữa các bước tự động (rải mồi nền -> gắn mồi -> thả câu) cho kịp hoạt ảnh
+	AutoStepDelay = 0.6, -- giây tối thiểu giữa các bước tự động (rải mồi nền -> gắn mồi -> thả câu)
+	-- Thời lượng hoạt ảnh góc nhìn thứ nhất (CharacterFX) của 2 bước; server chờ đúng chừng này trước bước sau
+	GroundBaitActionTime = 1.5,
+	AttachBaitActionTime = 1.4,
 	MaxWaterHeightDiff = 30, -- nhân vật phải đứng gần mặt nước (theo chiều cao)
 	MaxDistanceFromCast = 40, -- đi xa quá thì tự thu câu
 	BiteTimeMin = 4,

@@ -264,6 +264,27 @@ function PlayerService:AddXP(player, amount)
 	self:Changed(player, leveled)
 end
 
+-- Cần câu trên người nhân vật (phiên đồ họa vẽ theo attribute của Model nhân vật, mọi người chơi đều thấy):
+--   EquippedRod = id cần đang trang bị -> đeo chéo sau lưng khi đi lại bình thường
+--   RodInHand   = true khi đang câu / đang giao tranh (cần ở trên tay, không vẽ ở lưng)
+local function syncRod(player, character)
+	local data = PlayerService:GetData(player)
+	character = character or player.Character
+	if data and character then
+		character:SetAttribute("EquippedRod", data.Equipped.Rod or "")
+		if character:GetAttribute("RodInHand") == nil then
+			character:SetAttribute("RodInHand", false)
+		end
+	end
+end
+
+function PlayerService:SetRodInHand(player, inHand)
+	local character = player.Character
+	if character then
+		character:SetAttribute("RodInHand", inHand == true)
+	end
+end
+
 -- ===== Xử lý yêu cầu từ client =====
 local function onAllocateStat(player, stat, amount)
 	local data = PlayerService:GetData(player)
@@ -296,6 +317,9 @@ local function onEquipItem(player, itemId)
 		return
 	end
 	data.Equipped[item.Type] = itemId
+	if item.Type == "Rod" then
+		syncRod(player)
+	end
 	PlayerService:NotifyT(player, "Success", "Server.Equipped", PlayerService:Lang(player).name(item))
 	PlayerService:Changed(player, true)
 	PlayerService.Events.ItemEquipped:Fire(player, itemId)
@@ -335,6 +359,7 @@ end
 
 -- ===== Vòng đời người chơi =====
 local function setupCharacter(player, character)
+	syncRod(player, character)
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	if not humanoid then
 		return

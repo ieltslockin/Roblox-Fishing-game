@@ -244,6 +244,7 @@ function FishingService:EndSession(player, reason, fishEntry)
 	end
 	sessions[player] = nil
 	FishingVisuals.destroyVisuals(session.Visuals)
+	services.PlayerService:SetRodInHand(player, false)
 	if player.Parent then
 		Net.fireClient("Fishing", player, "Ended", { Reason = reason, Fish = fishEntry })
 	end
@@ -340,6 +341,7 @@ local function startCast(player, castTarget)
 		Visuals = FishingVisuals.createVisuals(character, bobberPosition, rodId),
 	}
 	sessions[player] = session
+	playerService:SetRodInHand(player, true)
 
 	Net.fireClient("Fishing", player, "Casted", {
 		SessionId = session.Id,
@@ -432,7 +434,9 @@ local function runAutoFish(player, token, castTarget, groundBaitId, baitId, zone
 			and not services.CombatService:IsFighting(player)
 			and getRoot(player) ~= nil
 	end
-	local delay = Config.Fishing.AutoStepDelay
+	-- Chờ hoạt ảnh (góc nhìn thứ nhất) của từng bước diễn xong rồi mới làm bước sau
+	local groundBaitDelay = math.max(Config.Fishing.AutoStepDelay, Config.Fishing.GroundBaitActionTime)
+	local attachDelay = math.max(Config.Fishing.AutoStepDelay, Config.Fishing.AttachBaitActionTime)
 
 	-- 1. Bọt nước: chưa có quanh chỗ chạm thì rải mồi nền
 	if not activeChum(player, castTarget) then
@@ -443,7 +447,7 @@ local function runAutoFish(player, token, castTarget, groundBaitId, baitId, zone
 			if not throwGroundBaitAt(player, item, castTarget) then
 				return
 			end
-			task.wait(delay)
+			task.wait(groundBaitDelay)
 			if not stillValid() then
 				return
 			end
@@ -475,7 +479,7 @@ local function runAutoFish(player, token, castTarget, groundBaitId, baitId, zone
 			return
 		end
 		attachBait(player, bait)
-		task.wait(delay)
+		task.wait(attachDelay)
 		if not stillValid() then
 			return
 		end
