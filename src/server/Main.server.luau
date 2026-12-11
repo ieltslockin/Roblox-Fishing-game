@@ -19,6 +19,11 @@ local ORDER = {
 	"TutorialService",
 	"QuestService",
 	"MonetizationService",
+	"DailyRewardService",
+	"SettingsService",
+	"BadgeService",
+	"LeaderboardService",
+	"DevService",
 }
 
 local services = {}

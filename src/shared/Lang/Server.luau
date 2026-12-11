@@ -138,4 +138,34 @@ return {
 		vi = "Hết bình máu! Mua thêm ở cửa hàng.",
 		en = "Out of potions! Buy more at the shop.",
 	},
+
+	-- Kiếm tiền & dữ liệu (MonetizationService / DataService)
+	StarterPackThanks = {
+		vi = "Cảm ơn bạn! Đã nhận %s: xu, mồi, mồi nền và ngọc trai.",
+		en = "Thank you! %s received: coins, bait, ground bait and pearls.",
+	},
+	StarterPackDuplicate = {
+		vi = "Bạn đã có Gói Khởi Đầu rồi, được bù +%d ngọc trai.",
+		en = "You already had the Starter Pack, so you got +%d pearls instead.",
+	},
+	PassUnlocked = {
+		vi = "Đã mở %s! Cảm ơn bạn đã ủng hộ.",
+		en = "%s unlocked! Thanks for your support.",
+	},
+	DataLocked = {
+		vi = "Dữ liệu của bạn vẫn đang được lưu ở server cũ. Hãy chờ khoảng 1 phút rồi vào lại.",
+		en = "Your data is still being saved on your previous server. Please wait about a minute and rejoin.",
+	},
+	DataNewer = {
+		vi = "Server này đang chạy phiên bản cũ của game. Hãy vào lại để sang server mới.",
+		en = "This server runs an older version of the game. Please rejoin to get a newer server.",
+	},
+	DataLoadFailed = {
+		vi = "Không tải được dữ liệu (Roblox đang lỗi). Dữ liệu của bạn vẫn an toàn — hãy vào lại sau ít phút.",
+		en = "Couldn't load your data (Roblox is having issues). Your data is safe - please rejoin in a few minutes.",
+	},
+	DataSessionLost = {
+		vi = "Bạn vừa vào game ở server khác. Server này đã ngừng lưu để bảo vệ dữ liệu của bạn.",
+		en = "You joined the game on another server. This server stopped saving to protect your data.",
+	},
 }

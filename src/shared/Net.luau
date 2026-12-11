@@ -49,6 +49,9 @@ Net.ClientToServer = {
 	AutoFish = 4, -- chạm / bấm vào mặt nước: tự rải mồi nền, gắn mồi, thả câu
 	TutorialStart = 2,
 	TutorialSkip = 2,
+	ClaimDaily = 2, -- nhận quà điểm danh hôm nay
+	SetSetting = 10, -- (khóa, giá trị) đổi một cài đặt (kéo thanh âm lượng gửi khá dày)
+	DevCommand = 5, -- bảng thử của chủ game (server kiểm quyền ở mọi lệnh)
 }
 
 -- Giới hạn chung: tổng số lần gọi mọi remote của một người chơi mỗi giây
