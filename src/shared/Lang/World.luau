@@ -78,6 +78,9 @@ return {
 	CardCoachDojo = { vi = "Huấn luyện viên • Quyền pháp", en = "Coach • Fist arts" },
 	NameCoachMeditation = { vi = "Sư Thầy Tĩnh", en = "Monk Tinh" },
 	CardCoachMeditation = { vi = "Huấn luyện viên • Thiền định", en = "Coach • Meditation" },
+	-- Khóa do phiên hệ thống tạo trước (giữ để tương thích)
+	Outhouse = { vi = "🚽 NHÀ XÍ (thu phân thải)", en = "🚽 OUTHOUSE (collect waste)" },
+	ServicePond = { vi = "HỒ CÂU DỊCH VỤ ANH PHÁT", en = "ANH PHAT'S FISHING POND" },
 	-- Bọt nước mồi nền (tham số: tên người rải, cấp mồi nền)
 	ChumLabel = { vi = "🫧 %s • Bậc %d", en = "🫧 %s • Tier %d" },
 	-- Hiệu ứng giao tranh

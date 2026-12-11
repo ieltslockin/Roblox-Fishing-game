@@ -2,23 +2,13 @@
 
 Phiên đồ họa không sửa file của phiên hệ thống. Dưới đây là những thay đổi nhỏ giúp phần hình ảnh chạy đúng hoặc đẹp hơn. Mọi mục đều **không bắt buộc**: phần hình ảnh đã có cách dự phòng.
 
-## 1. Truyền cấp cần câu cho `FishingVisuals.createVisuals`
+## 1. Truyền cấp cần câu cho `FishingVisuals.createVisuals` — ĐÃ LÀM (main 8023c84)
 
-`FishingService` đang gọi `FishingVisuals.createVisuals(character, bobberPosition)`. Đề nghị truyền thêm tham số thứ 3 là id cần đang trang bị:
+`FishingService` truyền `rodId` làm tham số thứ 3. Các cách dự phòng cũ trong `FishingVisuals` vẫn còn.
 
-```lua
-Visuals = FishingVisuals.createVisuals(character, bobberPosition, data.Equipped.Rod),
-```
+## 2. Truyền `Tier` vào info của cutscene — ĐÃ LÀM (main 8023c84)
 
-Cách khác: đặt `player:SetAttribute("EquippedRod", data.Equipped.Rod)` mỗi khi đổi trang bị.
-
-Hiện tại `FishingVisuals` dò lần lượt: tham số thứ 3, attribute `EquippedRod`, rồi tự `require` PlayerService để đọc `GetData(player).Equipped.Rod` (chỉ đọc). Nếu không đọc được thì dùng cần cấp 1.
-
-## 2. Truyền `Tier` vào info của cutscene
-
-Trong `CombatController.cutsceneInfo`, đề nghị thêm `Tier = fight.Tier`. Cutscene `FishIntro` đổi hiệu ứng theo độ hiếm.
-
-Hiện tại cutscene suy ra độ hiếm từ `RarityName` (khớp `Name` hoặc `NameEn`) hoặc từ `Color`. Cách này vẫn chạy, nhưng truyền thẳng `Tier` thì chắc chắn hơn.
+`CombatController.cutsceneInfo` truyền `Tier = fight.Tier`. Cutscene `FishIntro` ưu tiên dùng giá trị này.
 
 ## 3. Song ngữ chữ trên map — ĐÃ LÀM
 
@@ -31,6 +21,8 @@ Phiên đồ họa đã làm xong phần này (`shared/Lang/World.luau` do phiê
 - Chữ trong cutscene dùng `World.Cutscene*`.
 
 Khi thêm loài cá mới, cần thêm khóa `Fish_<Id>` vào `World.luau`. Nếu thiếu khóa, nhãn sẽ giữ tên tiếng Việt.
+
+Khóa `World.Outhouse` và `World.ServicePond` do phiên hệ thống tạo trước vẫn được giữ để tương thích.
 
 ## 4. (Tùy chọn) Chuyển chuyển động cá sang client
 
