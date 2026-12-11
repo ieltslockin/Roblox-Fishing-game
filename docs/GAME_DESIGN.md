@@ -44,7 +44,13 @@ Có 4 cách tăng chỉ số:
   - Ngày mới bắt đầu lúc 0h giờ Việt Nam.
   - Ở nơi nào cũng tập được 2 chỉ số bất kỳ. Nút ＋ đưa tới nơi gợi ý: Gym cho STR/VIT, Võ Đường cho END/CHA, Ngồi Thiền cho INT/LUK.
 - **Tinh hoa** (ngọc trai, tiền cứng): +5 điểm mỗi lần, tối đa 40 lần mỗi chỉ số. Giá = 20 + 3 × số tinh hoa đã mua.
-- **Trang bị**: cần, móc, giáp, bùa cộng chỉ số và sức mạnh.
+- **Trang bị**: mọi món đang đeo đều cộng chỉ số, kể cả đồ khởi đầu cấp 1:
+  - cần câu cộng Sức Mạnh + May Mắn,
+  - móc cộng Bền Bỉ,
+  - giáp cộng Sinh Lực,
+  - bùa cộng nhiều chỉ số.
+
+  Bảng nhân vật hiện phần cộng từ trang bị trên từng chỉ số.
 
 ### Bảng nhân vật (phím C)
 
@@ -159,7 +165,8 @@ Chỉ thưởng xu và vật phẩm. Mục tiêu dùng chung định dạng vớ
 
 - Giao diện 2D **to, ít chữ**, dùng biểu tượng thay chữ. Công sức dồn vào animation và cảm giác chơi.
 - Điều khiển chủ yếu bằng chuột / chạm: chạm mặt nước để câu, giữ để kéo, nút ◀ ▶ và nút kỹ năng to khi giao tranh. Phím tắt vẫn dùng được.
-- Biểu tượng nằm trong một ảnh atlas `ui-assets/icons_atlas.png` (xem `docs/UI_ICONS.md`). Chưa tải ảnh lên Roblox thì game dùng emoji thay thế.
+- Biểu tượng nằm trong ảnh atlas `ui-assets/icons_atlas.png`. Mỗi vật phẩm có ảnh 2D riêng trong `ui-assets/items_atlas.png` (xem `docs/UI_ICONS.md`). Chưa tải ảnh lên Roblox thì game dùng emoji thay thế.
+- **Ấn và giữ** (hoặc chuột phải) vào bất kỳ vật phẩm nào sẽ hiện bảng thông tin: ảnh to, độ hiếm, chỉ số cộng khi đeo, thông số riêng, giá, số đang có (`src/client/UI/ItemInfo.luau`).
 - Mọi cửa sổ có nút **✕**. Bấm ra ngoài cửa sổ (vào nền mờ) cũng đóng, nên người chơi không bao giờ bị kẹt.
 
 ## 10. Tiến trình (~2000 giờ để max mọi thứ, không nạp)

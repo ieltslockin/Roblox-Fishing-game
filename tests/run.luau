@@ -639,6 +639,18 @@ test("đồ khởi đầu đủ để câu thoải mái", function()
 	)
 end)
 
+test("mọi trang bị đang đeo đều cộng chỉ số", function()
+	for _, slot in ItemData.Slots do
+		for _, item in ItemData.ByType[slot] do
+			local total = 0
+			for _, value in item.Stats or {} do
+				total += value
+			end
+			check(total > 0, item.Id .. ": trang bị phải cộng ít nhất 1 chỉ số")
+		end
+	end
+end)
+
 print(string.format("Kết quả: %d đạt, %d lỗi", passed, failed))
 if failed > 0 then
 	error("Có kiểm thử thất bại")

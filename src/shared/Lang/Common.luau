@@ -38,6 +38,9 @@ return {
 	TypePotion = { vi = "Bình máu", en = "Potion" },
 	TypeMaterial = { vi = "Nguyên liệu", en = "Material" },
 	TypeGathered = { vi = "Nguyên liệu thô", en = "Raw material" },
+	-- Bảng thông tin vật phẩm (ấn giữ vào vật phẩm): UI/ItemInfo.luau
+	ItemEquipped = { vi = "Đang đeo", en = "Equipped" },
+	ItemCraftOnly = { vi = "Chỉ chế tạo", en = "Craft only" },
 	TypeJunk = { vi = "Rác", en = "Junk" },
 
 	-- Chữ trên ProximityPrompt (phím F) — dịch phía client

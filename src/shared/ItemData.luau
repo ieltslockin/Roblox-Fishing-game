@@ -64,7 +64,9 @@ local ROD_NAMES_EN = {
 }
 local ROD_PRICES = { 0, 400, 2500, 12000, 50000, 200000, 750000, 400, 1600, 5000 }
 local ROD_ATK = { 5, 14, 28, 50, 80, 120, 175, 250, 340, 460 }
-local ROD_LUCK = { 0, 3, 7, 12, 18, 26, 36, 50, 70, 100 }
+local ROD_LUCK = { 1, 3, 7, 12, 18, 26, 36, 50, 70, 100 }
+-- Mọi trang bị đang đeo đều cộng chỉ số (kể cả đồ khởi đầu cấp 1): cần cộng Sức Mạnh + May Mắn
+local ROD_STR = { 2, 4, 7, 11, 16, 22, 30, 40, 52, 66 }
 for tier = 1, 10 do
 	add({
 		Id = "Rod_" .. tier,
@@ -78,7 +80,7 @@ for tier = 1, 10 do
 		ReelPower = 1 + (tier - 1) * 0.08,
 		TensionResist = (tier - 1) * 0.025,
 		RepairCost = math.floor(if tier >= 8 then 20000 * (tier - 7) else ROD_PRICES[tier] * 0.1),
-		Stats = { LUK = ROD_LUCK[tier] },
+		Stats = { STR = ROD_STR[tier], LUK = ROD_LUCK[tier] },
 		Desc = if tier == 1
 			then "Cần câu khởi đầu. Sửa miễn phí."
 			else string.format("Cần câu cấp %d.", tier),
@@ -112,6 +114,7 @@ local HOOK_NAMES_EN = {
 	"Sea God's Hook",
 }
 local HOOK_PRICES = { 0, 250, 1500, 8000, 35000, 140000, 500000, 300, 1200, 4000 }
+local HOOK_END = { 2, 4, 7, 10, 13, 16, 19, 25, 31, 38 } -- móc cộng Bền Bỉ
 for tier = 1, 10 do
 	add({
 		Id = "Hook_" .. tier,
@@ -122,7 +125,7 @@ for tier = 1, 10 do
 		Currency = if tier >= 8 then "Pearls" else "Coins",
 		Price = HOOK_PRICES[tier],
 		TensionResist = (tier - 1) * 0.03,
-		Stats = { END = (tier - 1) * 3 },
+		Stats = { END = HOOK_END[tier] },
 		Desc = string.format(
 			"Giữ chắc cá tới độ hiếm %d. Cá hiếm hơn sẽ giãy rất mạnh.",
 			tier
@@ -354,7 +357,7 @@ add({
 	Price = 0,
 	HP = 0,
 	Defense = 2,
-	Stats = {},
+	Stats = { VIT = 2 },
 	Desc = "Áo vải đơn giản.",
 	DescEn = "A plain cloth shirt.",
 })
