@@ -77,6 +77,9 @@ function DataService.makeTemplate()
 		StarterPackBought = false, -- đã mua Gói Khởi Đầu (chỉ 1 lần)
 		-- Language = "vi" | "en" ("" = chưa đặt, server đoán theo máy), LanguageChosen = người chơi đã tự chọn
 		Settings = { Language = "", LanguageChosen = false },
+		-- Chợ người chơi (MarketService): Listings[id] = tin của mình (đồ đang ký quỹ),
+		-- Buying[txId] = lần mua đã trừ ngọc nhưng chưa chốt, History = lịch sử ngắn
+		Market = { Listings = {}, Buying = {}, History = {} },
 	}
 end
 
@@ -91,6 +94,7 @@ local RECONCILE_NESTED = {
 	"Training",
 	"Settings",
 	"Tutorial",
+	"Market",
 }
 
 local function reconcile(data)

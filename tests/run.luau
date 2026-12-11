@@ -37,6 +37,7 @@ local MODULES = {
 	"Guard",
 	"RateLimit",
 	"RetentionData",
+	"MarketRules",
 }
 for _, name in MODULES do
 	test("nạp module " .. name, function()
@@ -811,7 +812,8 @@ test("ngọc trai chỉ có khi nạp Robux", function()
 	local fs = require("@lune/fs")
 	for _, file in fs.readDir("src/server/Services") do
 		local source = fs.readFile("src/server/Services/" .. file)
-		if file ~= "MonetizationService.luau" and file ~= "PlayerService.luau" then
+		-- MarketService chỉ CHUYỂN ngọc giữa người chơi (tests/market.luau kiểm tổng ngọc không tăng)
+		if file ~= "MonetizationService.luau" and file ~= "PlayerService.luau" and file ~= "MarketService.luau" then
 			check(
 				not string.find(source, "Pearls%s*%+=") and not string.find(source, 'Give%(player, "Pearls"'),
 				file .. " không được cộng ngọc trai"
@@ -2131,6 +2133,9 @@ end
 
 -- Kiếm tiền (Robux) & lưu dữ liệu: tests/monetize.luau
 require("./monetize")(test, check, Loader)
+
+-- Chợ người chơi (MemoryStore / DataStore / MessagingService giả): tests/market.luau
+require("./market")(test, check, Loader)
 
 print(string.format("Kết quả: %d đạt, %d lỗi", passed, failed))
 if failed > 0 then

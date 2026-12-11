@@ -34,6 +34,7 @@ local ORDER = {
 	"CombatController",
 	"WorldBossController",
 	"ShopController",
+	"MarketController",
 	"QuestController",
 	"CharacterController",
 	"CraftingController",

@@ -26,6 +26,7 @@ local PROMPT_KEYS = {
 	Outhouse = { Action = "Common.PromptOuthouseAction", Object = "Common.PromptOuthouseObject" },
 	Wheat = { Action = "Common.PromptWheatAction", Object = "Common.PromptWheatObject" },
 	Training = { Action = "Common.PromptTrainingAction", Object = "Common.PromptTrainingObject" },
+	Market = { Action = "Market.PromptAction", Object = "Market.PromptObject" },
 }
 
 function LanguageController:Set(lang)

@@ -31,6 +31,7 @@ WorldService.Tags = {
 	Outhouse = "Outhouse",
 	Wheat = "Wheat",
 	Training = "TrainingFacility",
+	Market = "MarketStall",
 }
 
 local INTERACTIONS = {
@@ -53,6 +54,11 @@ local INTERACTIONS = {
 		ObjectText = "Lúa Mì",
 		HoldDuration = 0.5,
 		Distance = 8,
+	},
+	MarketStall = {
+		Interaction = "Market",
+		ActionText = "Vào chợ",
+		ObjectText = "Quầy Chợ Ngọc",
 	},
 	TrainingFacility = {
 		Interaction = "Training",

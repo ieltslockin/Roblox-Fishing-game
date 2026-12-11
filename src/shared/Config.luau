@@ -435,6 +435,32 @@ Config.Badges = {
 	QuestChain = 0, -- xong cả chuỗi nhiệm vụ
 }
 
+-- Chợ người chơi (MarketService, docs/MARKET.md): người chơi đăng bán vật phẩm lấy NGỌC TRAI của nhau.
+-- Chợ chỉ CHUYỂN ngọc giữa người chơi và đốt một phần làm thuế, không bao giờ sinh thêm ngọc.
+Config.Market = {
+	Enabled = true,
+	-- DataStore: <StorePrefix>Listings (tin đăng = sổ giao dịch), <StorePrefix>Mail (hộp thư theo UserId)
+	-- MemoryStore SortedMap: <StorePrefix>Index (danh sách tin đang bán, sắp theo giá); MessagingService: MessageTopic
+	StorePrefix = "FishingGame_Market_v1_",
+	MessageTopic = "FishingGameMarket",
+	TaxRate = 0.05, -- thuế (đốt bớt) trừ vào tiền người bán, tối thiểu MinTax
+	MinTax = 1,
+	MinPrice = 2, -- giá (ngọc) cho CẢ tin đăng
+	MaxPrice = 100000,
+	MaxCount = 999, -- số lượng tối đa trong một tin
+	MaxListings = 8, -- số tin đang bán tối đa mỗi người
+	DurationHours = 48, -- tin hết hạn sau chừng này giờ, đồ được trả về
+	-- Không được bán: đồ khởi đầu miễn phí (thêm Id vào đây); đồ đang đeo luôn bị chặn; vật phẩm có NoTrade = true
+	BlockedItems = { Rod_1 = true, Hook_1 = true, Armor_1 = true },
+	BlockedTypes = { Quest = true },
+	PageSize = 12, -- số tin mỗi trang ở tab Mua
+	IndexRefresh = 15, -- giây giữa 2 lần đọc lại danh sách tin từ MemoryStore (mỗi server)
+	IndexPageSize = 200, -- số tin mỗi lần GetRangeAsync (tối đa của Roblox là 200)
+	IndexMaxPages = 3, -- đọc tối đa chừng này trang mỗi lần làm mới (600 tin rẻ nhất)
+	SweepInterval = 60, -- giây giữa 2 lần quét tin hết hạn / giao dịch dở của người chơi đang online
+	HistorySize = 30, -- số dòng lịch sử giữ trong data.Market.History
+}
+
 -- Bảng thử cho chủ game: CHỈ hiện trong Studio hoặc với UserId nằm trong Admins. Server kiểm lại ở MỌI lệnh.
 Config.Dev = {
 	Admins = {}, -- ví dụ { 123456789 }
