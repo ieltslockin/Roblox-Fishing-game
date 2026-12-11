@@ -14,14 +14,28 @@ const SHOTS = path.join(__dirname, "screenshots", path.basename(target));
 fs.mkdirSync(SHOTS, { recursive: true });
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".json": "application/json", ".txt": "text/plain; charset=utf-8" };
+// Header chung trong _headers (Cloudflare Pages) của bản build, để thử luôn Content-Security-Policy
+function globalHeaders(dir) {
+  const file = path.join(dir, "_headers");
+  if (!fs.existsSync(file)) return {};
+  const out = {};
+  let inAll = false;
+  for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+    if (!line.startsWith(" ")) { inAll = line.trim() === "/*"; continue; }
+    const m = /^\s+([^:]+):\s*(.*)$/.exec(line);
+    if (inAll && m) out[m[1]] = m[2];
+  }
+  return out;
+}
 function serve(dir) {
+  const extra = globalHeaders(dir);
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       let p = decodeURIComponent(req.url.split("?")[0]);
       if (p.endsWith("/")) p += "index.html";
       const file = path.join(dir, p);
       if (!file.startsWith(dir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end("404"); return; }
-      res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
+      res.writeHead(200, Object.assign({ "content-type": TYPES[path.extname(file)] || "application/octet-stream" }, extra));
       fs.createReadStream(file).pipe(res);
     });
     server.listen(0, "127.0.0.1", () => resolve(server));
