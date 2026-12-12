@@ -268,24 +268,25 @@ local function moveCharacter(player, stand)
 	return true
 end
 
-local function onTeleport(player, destination, arg)
+-- force = true: lệnh dev (bỏ qua thời gian chờ). Trả về true nếu đã dịch chuyển.
+local function onTeleport(player, destination, arg, force)
 	local data = services.PlayerService:GetData(player)
 	if not data or typeof(destination) ~= "string" then
-		return
+		return false
 	end
 	local now = os.clock()
 	local last = lastTeleport[player] or -math.huge
-	if now - last < Config.Teleport.Cooldown then
+	if force ~= true and now - last < Config.Teleport.Cooldown then
 		notifyT(player, "Info", "Teleport.Cooldown", math.ceil(Config.Teleport.Cooldown - (now - last)))
-		return
+		return false
 	end
 	if services.CraftingService:IsBusy(player) then
 		notifyT(player, "Info", "Gather.PoopBusy")
-		return
+		return false
 	end
 	if not services.FishingService:CancelForTeleport(player) then
 		notifyT(player, "Error", "Teleport.Busy")
-		return
+		return false
 	end
 
 	local L = services.PlayerService:Lang(player)
@@ -298,7 +299,7 @@ local function onTeleport(player, destination, arg)
 		local tier = Guard.quantity(arg, 1, #Rarities, nil)
 		local zone, reachable = chooseZone(data.Level, tier)
 		if not zone then
-			return
+			return false
 		end
 		stand = fishingStand(zone.Id)
 		payload.ZoneId = zone.Id
@@ -328,7 +329,7 @@ local function onTeleport(player, destination, arg)
 		local facilityId = if typeof(arg) == "string" then (Config.Training.StatFacility[arg] or arg) else nil
 		local facility = facilityId and Config.Training.Facilities[facilityId]
 		if not facility then
-			return
+			return false
 		end
 		stand = objectStand("Training_" .. facilityId, tags.Training, function(instance)
 			return instance:GetAttribute("FacilityId") == facilityId
@@ -350,27 +351,49 @@ local function onTeleport(player, destination, arg)
 		stand = objectStand(destination, tag)
 		table.insert(messages, { "Success", L.t("Teleport.Arrived" .. destination) })
 	else
-		return
+		return false
 	end
 
 	if not stand then
 		notifyT(player, "Error", "Teleport.NotFound")
-		return
+		return false
 	end
 	if not moveCharacter(player, stand) then
-		return
+		return false
 	end
 	lastTeleport[player] = now
 	Net.fireClient("World", player, "Teleported", payload)
-	for _, message in messages do
-		services.PlayerService:Notify(player, message[2], message[1])
+	if force ~= true then -- quay phim (dev): không hiện thông báo lên khung hình
+		for _, message in messages do
+			services.PlayerService:Notify(player, message[2], message[1])
+		end
 	end
 	services.PlayerService.Events.Teleported:Fire(player, destination)
+	return true
+end
+
+-- Bảng thử / chế độ quay phim (DevService): dịch chuyển ngay, không chờ
+function TeleportService:DevTeleport(player, destination, arg)
+	return onTeleport(player, destination, arg, true)
+end
+
+-- Bảng thử: đặt nhân vật đứng tại stand (CFrame mặt đất, nhìn theo LookVector)
+function TeleportService:DevMoveTo(player, stand)
+	if not services.FishingService:CancelForTeleport(player) then
+		return false
+	end
+	if not moveCharacter(player, stand) then
+		return false
+	end
+	Net.fireClient("World", player, "Teleported", { Destination = "Dev" })
+	return true
 end
 
 function TeleportService:Init(allServices)
 	services = allServices
-	Net.onServerEvent("Teleport", onTeleport)
+	Net.onServerEvent("Teleport", function(player, destination, arg)
+		onTeleport(player, destination, arg) -- không cho client gửi tham số force
+	end)
 end
 
 function TeleportService:Start()

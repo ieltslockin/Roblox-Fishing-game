@@ -39,6 +39,15 @@ local rng = Random.new()
 local nextSessionId = 0
 
 -- Đang trong hướng dẫn tân thủ (chưa xong và chưa bỏ qua)
+-- Chế độ quay phim (DevService): con cá của vài lượt cắn kế tiếp được dàn dựng sẵn.
+-- { Tier, Giant (nặng gần tối đa), NoFight (kéo lên là vào giỏ), Easy (kéo dễ như cá bậc 1),
+--   BiteIn (giây chờ cắn), Miss (cắn rồi thoát ngay), Uses (số lượt còn hiệu lực) }
+local devNext = {}
+
+function FishingService:SetDevNext(player, options)
+	devNext[player] = options
+end
+
 local function inTutorial(data)
 	return data ~= nil and type(data.Tutorial) == "table" and data.Tutorial.Done ~= true
 end
@@ -414,6 +423,10 @@ local function startCast(player, castTarget)
 	local bait = ItemData.ById[session.Bait]
 	local biteSpeed = (bait.BiteSpeed or 0) + chum.Item.BiteSpeed
 	local waitTime = Formulas.biteTime(biteSpeed, random01)
+	local dev = devNext[player]
+	if dev and dev.BiteIn then
+		waitTime = dev.BiteIn
+	end
 	task.delay(waitTime, function()
 		if sessions[player] == session and session.State == "Waiting" then
 			FishingService:Bite(player, session)
@@ -623,6 +636,21 @@ function FishingService:Bite(player, session)
 	local species = pool[rng:NextInteger(1, #pool)]
 	local minLevel, maxLevel = Formulas.fishLevelRange(tier)
 	local weight = Formulas.rollWeight(species, rng:NextNumber())
+	local dev = devNext[player]
+	if dev then
+		dev.Uses = (dev.Uses or 1) - 1
+		if dev.Uses <= 0 then
+			devNext[player] = nil
+		end
+		if dev.Tier and FishData.ByTier[dev.Tier] then
+			tier = dev.Tier
+			pool = FishData.ByTier[tier]
+			species = pool[rng:NextInteger(1, #pool)]
+			minLevel, maxLevel = Formulas.fishLevelRange(tier)
+			weight = Formulas.rollWeight(species, if dev.Giant then 0.98 else rng:NextNumber())
+		end
+		session.NoFight = dev.NoFight == true
+	end
 	session.Fish = {
 		Species = species.Id,
 		Tier = tier,
@@ -634,7 +662,8 @@ function FishingService:Bite(player, session)
 	data.AttachedBait = ""
 	playerService:Changed(player)
 
-	local difficulty = Formulas.reelDifficulty(tier, derived.HookTier)
+	local easy = dev ~= nil and dev.Easy == true
+	local difficulty = Formulas.reelDifficulty(if easy then 1 else tier, derived.HookTier)
 	session.State = "Reeling"
 	session.Seed = rng:NextInteger(1, 2147483646)
 	session.Params =
@@ -646,9 +675,17 @@ function FishingService:Bite(player, session)
 		Seed = session.Seed,
 		Params = session.Params,
 		Tier = tier,
-		Fights = Formulas.fishFights(session.Fish.Tier),
-		HookTooWeak = tier > derived.HookTier,
+		Fights = Formulas.fishFights(session.Fish.Tier) and not session.NoFight,
+		HookTooWeak = tier > derived.HookTier and not easy,
 	})
+	if dev and dev.Miss then
+		-- Cảnh câu trượt: cá giật phao rồi thoát
+		task.delay(Config.Fishing.ReelIntroDelay + 1.2, function()
+			if sessions[player] == session and session.State == "Reeling" then
+				FishingService:EndSession(player, "Escaped")
+			end
+		end)
+	end
 
 	local bobber = session.Visuals and session.Visuals.Bobber
 	if bobber then
@@ -705,7 +742,7 @@ local function onReelResult(player, sessionId, toggles)
 
 	if result == "Caught" then
 		local fish = session.Fish
-		if Formulas.fishFights(fish.Tier) then
+		if Formulas.fishFights(fish.Tier) and not session.NoFight then
 			sessions[player] = nil
 			FishingVisuals.destroyVisuals(session.Visuals)
 			Net.fireClient("Fishing", player, "Ended", { Reason = "Fight" })
@@ -773,6 +810,7 @@ end
 function FishingService:Start()
 	Players.PlayerRemoving:Connect(function(player)
 		autoTokens[player] = nil
+		devNext[player] = nil
 		local session = sessions[player]
 		if session then
 			sessions[player] = nil

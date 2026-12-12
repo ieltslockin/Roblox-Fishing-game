@@ -108,6 +108,33 @@ function NpcFunService:OnMiss(player)
 	end
 end
 
+-- Chế độ quay phim: đặt độ bầm cho mọi Ông Tám (về đứng chỗ cũ)
+function NpcFunService:DevSet(bruise)
+	for model, entry in npcs do
+		entry.LastHit = os.clock()
+		model:SetAttribute("Bruise", math.clamp(bruise, 0, 1))
+	end
+end
+
+-- Chế độ quay phim: người chơi đá Ông Tám gần nhất (bỏ qua tầm đánh / hồi chiêu)
+function NpcFunService:DevKick(player)
+	local best, bestDistance = nil, math.huge
+	local character = player.Character
+	local playerRoot = character and character:FindFirstChild("HumanoidRootPart")
+	for model in npcs do
+		local root = rootOf(model)
+		local distance = if root and playerRoot then (root.Position - playerRoot.Position).Magnitude else 0
+		if model:GetAttribute("State") == "Idle" and distance < bestDistance then
+			best, bestDistance = model, distance
+		end
+	end
+	if not best then
+		return false
+	end
+	lastHitBy[player] = nil
+	return self:Hit(player, best, "Kick")
+end
+
 function NpcFunService:Init(_services) end
 
 function NpcFunService:Start()

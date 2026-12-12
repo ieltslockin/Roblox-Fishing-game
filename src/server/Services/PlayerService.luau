@@ -278,6 +278,22 @@ function PlayerService:AddXP(player, amount)
 	self:Changed(player, leveled)
 end
 
+-- Bảng thử / quay phim: lên thẳng cấp `level` (cộng điểm tiềm năng như lên cấp thường, chỉ một thông báo)
+function PlayerService:DevSetLevel(player, level)
+	local data = self:GetData(player)
+	level = math.clamp(math.floor(level), 1, Config.MaxLevel)
+	if not data or data.Level >= level then
+		return
+	end
+	local points = (level - data.Level) * Config.StatPointsPerLevel
+	data.StatPoints += points
+	data.Level = level
+	data.XP = 0
+	self:NotifyT(player, "LevelUp", "Server.LevelUp", data.Level, points)
+	self:Changed(player, true)
+	self.Events.LevelChanged:Fire(player, data.Level)
+end
+
 -- Cần câu trên người nhân vật (phiên đồ họa vẽ theo attribute của Model nhân vật, mọi người chơi đều thấy):
 --   EquippedRod = id cần đang trang bị -> đeo chéo sau lưng khi đi lại bình thường
 --   RodInHand   = true khi đang câu / đang giao tranh (cần ở trên tay, không vẽ ở lưng)

@@ -75,4 +75,94 @@ return {
 		vi = "Không có buổi tập nào đang chạy.",
 		en = "No training session is running.",
 	},
+	-- Chế độ quay phim (DevController / DevService "Scene", danh sách Shared/FilmScenes)
+	FilmButton = { vi = "🎬", en = "🎬" },
+	FilmTitle = { vi = "🎬 Chọn cảnh quay", en = "🎬 Pick a shot" },
+	FilmHint = {
+		vi = "Chọn cảnh là nhảy tới ngay. Nút dev tự ẩn cho khung hình sạch — bấm phím ` hoặc F2 để mở lại.",
+		en = "Pick a shot to jump straight in. Dev buttons hide for a clean frame — press ` or F2 to reopen.",
+	},
+	FilmPlay = { vi = "Quay", en = "Go" },
+	FilmCueTitle = { vi = "🎬 Cảnh %d · %s", en = "🎬 Shot %d · %s" },
+	FilmSection1 = { vi = "Mục 1 · Mở đầu", en = "Part 1 · Opening" },
+	FilmSection4 = { vi = "Mục 4 · Game của tôi", en = "Part 4 · My game" },
+	FilmSection5 = { vi = "Mục 5 · Ông Tám", en = "Part 5 · Old Man Tam" },
+	FilmScene1 = { vi = "Kéo cá khổng lồ", en = "Reel in a giant fish" },
+	FilmCue1 = {
+		vi = "Vực Thẳm, cấp 60. Chạm vào mặt nước: ~2 giây sau cá bậc 10 khổng lồ cắn, giữ để kéo lên (không giao tranh).",
+		en = "Abyss, level 60. Tap the water: a giant tier-10 fish bites in ~2s, hold to reel it in (no fight).",
+	},
+	FilmScene2 = { vi = "Boss thế giới đông người", en = "Crowded world boss" },
+	FilmCue2 = {
+		vi = "Studio: Test → Clients and Servers, 3–4 người. Cả nhóm được đưa tới mép cầu tàu trước boss: chạm nước về phía boss để vào trận.",
+		en = "Studio: Test → Clients and Servers, 3–4 players. Everyone is moved to the pier facing the boss: tap the water toward it to join.",
+	},
+	FilmScene3 = { vi = "Ông Tám bay xuống hồ", en = "Old Man Tam flies into the lake" },
+	FilmCue3 = {
+		vi = "Đứng trước mặt Ông Tám. Bấm vào ông để đấm, giữ chuột để đá bay xuống hồ.",
+		en = "Standing in front of Old Man Tam. Click him to punch, hold to kick him into the lake.",
+	},
+	FilmScene4 = { vi = "Thu phân ở nhà xí", en = "Collect waste at the outhouse" },
+	FilmCue4 = {
+		vi = "Đứng trước nhà xí, đã có phân sẵn. Bấm nút tương tác ở cửa để thu.",
+		en = "At the outhouse, waste is ready. Press the prompt at the door to collect.",
+	},
+	FilmScene5 = { vi = "Gặt lúa ngoài ruộng", en = "Harvest wheat in the field" },
+	FilmCue5 = {
+		vi = "Đứng ở ruộng, lúa chín sẵn. Bấm nút tương tác ở cây lúa để gặt.",
+		en = "In the field, wheat is ripe. Press the prompt on a plant to harvest.",
+	},
+	FilmScene6 = { vi = "Chế mồi nền ở Bàn Chế Tạo", en = "Craft ground bait" },
+	FilmCue6 = {
+		vi = "Bàn Chế Tạo, đã có phân + lúa. Bảng chế tạo mở sẵn tab Mồi nền: bấm Chế tạo.",
+		en = "At the crafting table with waste + wheat. The Ground Bait tab is open: press Craft.",
+	},
+	FilmScene7 = {
+		vi = "Chạm nước: tự rải mồi, gắn mồi, thả câu",
+		en = "Tap the water: auto chum, bait, cast",
+	},
+	FilmCue7 = {
+		vi = "Bến Cảng, có sẵn mồi. Chạm / bấm vào mặt nước rồi để nhân vật tự làm.",
+		en = "Harbor, bait in the bag. Tap the water and let the character do the rest.",
+	},
+	FilmScene8 = { vi = "Giữ để kéo cá thường", en = "Hold to reel a normal fish" },
+	FilmCue8 = {
+		vi = "Chạm nước thả câu: cá cắn sau ~2 giây, giữ chuột / nút để kéo lên bờ.",
+		en = "Tap the water to cast: a fish bites in ~2s, hold the mouse / button to reel it in.",
+	},
+	FilmScene9 = { vi = "Cá Hiếm đánh lại", en = "A Rare fish fights back" },
+	FilmCue9 = {
+		vi = "Cấp 30, đồ tốt. Chạm nước: cá Hiếm cắn sau ~2 giây, kéo lên là vào giao tranh và bảng hệ thống hiện lên.",
+		en = "Level 30, good gear. Tap the water: a Rare fish bites in ~2s, reel it in and the fight panel appears.",
+	},
+	FilmScene10 = { vi = "Bảng 6 chỉ số", en = "The 6-stat panel" },
+	FilmCue10 = {
+		vi = "Bảng chỉ số mở sẵn (phím C). Giữ yên 3 giây cho người xem đọc.",
+		en = "The stat panel is open (key C). Hold still for 3 seconds so viewers can read it.",
+	},
+	FilmScene11 = { vi = "Buổi tập ở Phòng Gym", en = "A Gym session" },
+	FilmCue11 = {
+		vi = "Đứng ở Phòng Gym, đủ xu. Bảng tập mở sẵn: bấm bắt đầu tập.",
+		en = "At the Gym with plenty of coins. The training panel is open: start a session.",
+	},
+	FilmScene12 = { vi = "Né đòn boss ◀ ▶", en = "Dodge the boss ◀ ▶" },
+	FilmCue12 = {
+		vi = "Boss đã xuất hiện, bạn đứng trước boss. Chạm nước về phía boss để vào trận; khi boss ra đòn bấm ◀ ▶ (hoặc A / D).",
+		en = "The boss is up and you face it. Tap the water toward it to join; when it attacks press ◀ ▶ (or A / D).",
+	},
+	FilmScene13 = { vi = "Câu trượt cạnh Ông Tám", en = "Miss a catch next to Old Man Tam" },
+	FilmCue13 = {
+		vi = "Đứng cạnh Ông Tám, có mồi. Chạm nước: cá cắn ~2 giây rồi thoát, ông chê, cá nhảy lên trêu.",
+		en = "Next to Old Man Tam with bait. Tap the water: a fish bites then escapes, he heckles, the fish taunts you.",
+	},
+	FilmScene14 = { vi = "Đấm / đá Ông Tám", en = "Punch / kick Old Man Tam" },
+	FilmCue14 = {
+		vi = "Đứng trước mặt ông. Bấm = đấm (4–5 lần cho tím mặt), giữ = đá bay xuống hồ.",
+		en = "In front of him. Click = punch (4–5 times to bruise him), hold = kick into the lake.",
+	},
+	FilmScene15 = { vi = "Ông Tám lóp ngóp bò lên bờ", en = "Old Man Tam crawls back out" },
+	FilmCue15 = {
+		vi = "Ông đã tím mặt sẵn và tự bị đá sau 1 giây. Quay ông ngụp lặn, bơi vào, bò lên với mắt gấu trúc.",
+		en = "He is already bruised and gets kicked after 1 second. Film him splash, swim and crawl out with panda eyes.",
+	},
 }

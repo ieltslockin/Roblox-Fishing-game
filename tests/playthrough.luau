@@ -2276,6 +2276,79 @@ scenario(
 	end
 )
 
+scenario(
+	"chế độ quay phim: dựng cảnh, cá dàn dựng, câu trượt, boss; người thường bị chặn",
+	function()
+		local server = newServer()
+		local bot = Bot.new(server)
+		local Config = server:require("src/shared/Config")
+		local services = server.Services
+		server:run(function()
+			bot:fire("DevCommand", "Scene", 1)
+			bot:wait(0.5)
+			check(bot:data().Level == 1, "người thường dựng được cảnh quay")
+			table.insert(Config.Dev.Admins, bot.Player.UserId)
+
+			-- Cảnh 7–8: câu cá thường ở Bến Cảng, cá bậc 2 cắn sau ~2 giây
+			bot:go("Fishing_Harbor")
+			bot:fire("DevCommand", "Scene", 7)
+			bot:wait(1)
+			check(
+				bot:data().Tutorial.Done and bot:data().Level >= 5,
+				"cảnh 7 phải bỏ hướng dẫn và lên cấp"
+			)
+			check(bot:count("Bait_1") >= 10 and bot:count("GroundBait_1") >= 10, "cảnh 7 thiếu mồi")
+			bot:go("Fishing_Harbor")
+			local outcome = bot:fishOnce()
+			check(outcome == "Fishing:Caught", "cảnh 7: phải câu được cá, ra " .. tostring(outcome))
+			local bag = bot:data().FishBag
+			check(bag[#bag].Tier == 2, "cảnh 7: cá dàn dựng phải bậc 2")
+
+			-- Cảnh 1: cá khổng lồ bậc 10, kéo lên là vào giỏ (không giao tranh)
+			bot:fire("DevCommand", "Scene", 1)
+			bot:wait(1)
+			check(bot:data().Level >= 60, "cảnh 1 phải lên cấp 60")
+			bot:go("Fishing_Harbor")
+			outcome = bot:fishOnce()
+			check(
+				outcome == "Fishing:Caught",
+				"cảnh 1: cá khổng lồ phải vào giỏ, ra " .. tostring(outcome)
+			)
+			bag = bot:data().FishBag
+			check(
+				bag[#bag].Tier == 10 and bag[#bag].Weight >= 1e9,
+				"cảnh 1: phải là cá bậc 10 nặng"
+			)
+
+			-- Câu trượt (cảnh 13 dùng cùng cơ chế): cá cắn rồi thoát
+			services.FishingService:SetDevNext(bot.Player, { Tier = 1, BiteIn = 2, Miss = true, Uses = 1 })
+			bot.Reel = "ignore"
+			outcome = bot:fishOnce()
+			bot.Reel = "win"
+			check(
+				outcome == "Fishing:Escaped",
+				"câu trượt dàn dựng phải để cá thoát, ra " .. tostring(outcome)
+			)
+
+			-- Cảnh 2: gọi boss; cảnh câu cá dọn boss đi
+			bot:fire("DevCommand", "Scene", 2)
+			bot:wait(1)
+			check(services.WorldBossService:IsAlive(), "cảnh 2 phải gọi boss")
+			bot:fire("DevCommand", "Scene", 9)
+			bot:wait(1)
+			check(not services.WorldBossService:IsAlive(), "cảnh câu cá phải dọn boss")
+
+			-- Cảnh không có trong map giả (Ông Tám), id lạ: không lỗi
+			for _, id in { 15, 14, 4, 6, 10, 11, 99, "x", 0 / 0 } do
+				bot:fire("DevCommand", "Scene", id)
+				bot:wait(0.4)
+			end
+			table.remove(Config.Dev.Admins, table.find(Config.Dev.Admins, bot.Player.UserId))
+		end, 900)
+		return server, bot
+	end
+)
+
 scenario("nạp Robux: sản phẩm chưa khai báo không cộng ngọc", function()
 	local server = newServer()
 	local bot = Bot.new(server)

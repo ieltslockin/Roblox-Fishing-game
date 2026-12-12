@@ -1,9 +1,14 @@
--- DevController: bảng thử cho chủ game. Nút "THỬ" chỉ hiện khi server đặt attribute DevPanel = true trên người chơi
--- (Studio hoặc UserId trong Config.Dev.Admins). Server vẫn kiểm lại quyền ở mọi lệnh DevCommand.
+-- DevController: bảng thử cho chủ game + CHẾ ĐỘ QUAY PHIM. Nút "THỬ" và "🎬" chỉ hiện khi server đặt attribute
+-- DevPanel = true trên người chơi (Studio hoặc UserId trong Config.Dev.Admins). Server vẫn kiểm lại quyền ở mọi lệnh.
+--
+-- Quay phim (Shared/FilmScenes): bấm 🎬 hoặc phím ` / F2 -> chọn cảnh -> server dựng cảnh (DevCommand "Scene"),
+-- client ẩn 2 nút dev cho khung hình sạch, mở sẵn bảng cần quay và hiện thẻ nhắc (tự ẩn, bấm để tắt).
 
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local FilmScenes = require(Shared.FilmScenes)
 local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
 
@@ -15,7 +20,12 @@ local DevController = {}
 
 local ctx
 local window
+local director
 local openButton
+local filmButton
+local cueCard
+local cueToken = 0
+local filming = false
 local localPlayer = Players.LocalPlayer
 
 local COMMANDS = {
@@ -29,11 +39,171 @@ local COMMANDS = {
 	{ Name = "Reset", Key = "Retention.DevReset", Color = Theme.Bad, Confirm = true },
 }
 
+local HOTKEYS = { [Enum.KeyCode.Backquote] = true, [Enum.KeyCode.F2] = true }
+local CUE_SECONDS = 7
+
+local function allowed()
+	return localPlayer:GetAttribute("DevPanel") == true
+end
+
 local function refreshVisible()
-	openButton.Visible = localPlayer:GetAttribute("DevPanel") == true
-	if not openButton.Visible then
+	local show = allowed() and not filming
+	openButton.Visible = show
+	filmButton.Visible = show
+	if not allowed() then
 		window:Close()
+		director:Close()
 	end
+end
+
+-- ===== Thẻ nhắc việc cần làm của cảnh vừa chọn =====
+local function hideCue()
+	cueToken += 1
+	cueCard.Visible = false
+end
+
+local function showCue(scene)
+	cueToken += 1
+	local token = cueToken
+	cueCard.Title.Text =
+		Locale.T("Retention.FilmCueTitle", scene.Id, Locale.T("Retention.FilmScene" .. scene.Id))
+	cueCard.Body.Text = Locale.T("Retention.FilmCue" .. scene.Id)
+	cueCard.Visible = true
+	task.delay(CUE_SECONDS, function()
+		if cueToken == token then
+			cueCard.Visible = false
+		end
+	end)
+end
+
+local function buildCue()
+	local card = UIKit.create("TextButton", {
+		Name = "FilmCue",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 70),
+		Size = UDim2.fromOffset(560, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = Theme.PanelDark,
+		BackgroundTransparency = 0.08,
+		AutoButtonColor = false,
+		Text = "",
+		Visible = false,
+		ZIndex = 20,
+		Parent = ctx.Gui,
+	})
+	UIKit.corner(card, 14)
+	UIKit.stroke(card, Theme.Warn, 3, 0)
+	UIKit.padding(card, 14, 10, 14, 12)
+	UIKit.list(card, Enum.FillDirection.Vertical, 4)
+	local title = UIKit.label({
+		Name = "Title",
+		Font = Theme.FontBold,
+		TextSize = 20,
+		TextColor3 = Theme.Warn,
+		LayoutOrder = 1,
+		ZIndex = 21,
+		Parent = card,
+	})
+	local body = UIKit.label({
+		Name = "Body",
+		TextSize = 16,
+		TextWrapped = true,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.fromScale(1, 0),
+		LayoutOrder = 2,
+		ZIndex = 21,
+		Parent = card,
+	})
+	card.Activated:Connect(hideCue)
+	return { Frame = card, Title = title, Body = body }
+end
+
+-- ===== Chọn cảnh =====
+local function openPanel(kind)
+	if kind == "Craft" and ctx.CraftingController then
+		ctx.CraftingController:Open("GroundBait")
+	elseif kind == "Stats" and ctx.CharacterController then
+		ctx.CharacterController:Toggle("Stats")
+	elseif kind == "Training" and ctx.TrainingController then
+		ctx.TrainingController:Open(FilmScenes.TrainingFacility)
+	end
+end
+
+local function playScene(scene)
+	director:Close()
+	window:Close()
+	filming = true
+	refreshVisible()
+	Net.fireServer("DevCommand", "Scene", scene.Id)
+	showCue(scene)
+	if scene.Open then
+		task.delay(0.9, function()
+			openPanel(scene.Open)
+		end)
+	end
+end
+
+local function buildDirector()
+	director = UIKit.window(ctx.Gui, "Retention.FilmTitle", 700, 600, { Popup = true })
+	local hint = UIKit.label({
+		Text = Locale.T("Retention.FilmHint"),
+		TextSize = 15,
+		TextColor3 = Theme.SubText,
+		TextWrapped = true,
+		Size = UDim2.new(1, 0, 0, 40),
+		Parent = director.Content,
+	})
+	Locale.bind(hint, "Retention.FilmHint")
+	local list = UIKit.scroll({
+		Position = UDim2.fromOffset(0, 46),
+		Size = UDim2.new(1, 0, 1, -46),
+		Parent = director.Content,
+	})
+	local order = 0
+	for _, section in FilmScenes.Sections do
+		order += 1
+		local header = UIKit.label({
+			Text = Locale.T(section.Key),
+			Font = Theme.FontBold,
+			TextSize = 20,
+			TextColor3 = Theme.Warn,
+			Size = UDim2.new(1, 0, 0, 30),
+			LayoutOrder = order,
+			Parent = list,
+		})
+		Locale.bind(header, section.Key)
+		for _, id in section.Scenes do
+			local scene = FilmScenes.ById[id]
+			order += 1
+			UIKit.itemRow(
+				list,
+				order,
+				string.format("%d. %s", id, Locale.T("Retention.FilmScene" .. id)),
+				nil,
+				Locale.T("Retention.FilmCue" .. id),
+				{
+					{
+						Text = Locale.T("Retention.FilmPlay"),
+						Width = 110,
+						Color = Theme.Warn,
+						OnClick = function()
+							playScene(scene)
+						end,
+					},
+				}
+			)
+		end
+	end
+end
+
+local function toggleDirector()
+	if not allowed() then
+		return
+	end
+	filming = false
+	refreshVisible()
+	hideCue()
+	director:Toggle()
 end
 
 function DevController:Init(context)
@@ -88,11 +258,28 @@ function DevController:Init(context)
 	}, function()
 		window:Toggle()
 	end)
+	filmButton = UIKit.button({
+		Name = "FilmButton",
+		TextKey = "Retention.FilmButton",
+		TextSize = 20,
+		Position = UDim2.fromOffset(258, 136),
+		Size = UDim2.fromOffset(48, 40),
+		BackgroundColor3 = Theme.Bad,
+		Visible = false,
+		Parent = ctx.Gui,
+	}, toggleDirector)
+	buildDirector()
+	cueCard = buildCue()
 end
 
 function DevController:Start()
 	localPlayer:GetAttributeChangedSignal("DevPanel"):Connect(refreshVisible)
 	refreshVisible()
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and HOTKEYS[input.KeyCode] then
+			toggleDirector()
+		end
+	end)
 end
 
 return DevController

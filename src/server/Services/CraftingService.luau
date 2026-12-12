@@ -105,6 +105,13 @@ local function startPoop(player, prompt)
 	end)
 end
 
+-- Bảng thử / chế độ quay phim: nhà xí có phân ngay, lúa chín ngay, nhân vật "mắc" ngay
+function CraftingService:DevResetGather(player)
+	outhouseReady[player] = nil
+	poopReady[player] = nil
+	wheatReady[player] = nil
+end
+
 local function harvestOuthouse(player, prompt)
 	if pooping[player] then
 		notifyT(player, "Info", "Gather.PoopBusy")
