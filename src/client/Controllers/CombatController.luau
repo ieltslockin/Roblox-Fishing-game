@@ -221,6 +221,31 @@ function CombatController:UseSkill(skillId)
 	Net.fireServer("UseSkill", skillId)
 end
 
+-- Chế độ quay tự động (Controllers/AutoDirector): kỹ năng dùng được ngay không (không hiện thông báo)
+function CombatController:CanUseSkill(skillId)
+	local skill = SkillData.ById[skillId]
+	local data = ctx.StateController:Data()
+	if not fight or not skill or not data or data.Level < skill.UnlockLevel then
+		return false
+	end
+	if cutscene():IsPlaying() or os.clock() < fight.BusyUntil then
+		return false
+	end
+	local cooldown = cooldownEnds[skillId]
+	if cooldown and os.clock() < cooldown.End then
+		return false
+	end
+	return currentMana() + 0.01 >= (skill.ManaCost or 0)
+end
+
+-- Chế độ quay tự động: làn đang đứng + đòn sắp tới (Lanes = các làn bị đánh, Unavoidable)
+function CombatController:AutoInfo()
+	if not fight then
+		return nil
+	end
+	return { Lane = fight.Lane, Pending = fight.PendingAttack }
+end
+
 function CombatController:UsePotion()
 	if os.clock() < potionCooldownEnd then
 		return

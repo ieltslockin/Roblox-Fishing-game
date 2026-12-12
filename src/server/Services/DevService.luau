@@ -132,7 +132,7 @@ local function prep(player, data, level)
 		return false
 	end
 	commands.SkipTutorial(player, data)
-	services.PlayerService:DevSetLevel(player, level or 1)
+	services.PlayerService:DevSetLevel(player, level or 1, true)
 	table.clear(data.BrokenRods)
 	local capacity = services.PlayerService:GetBagCapacity(player)
 	while #data.FishBag > math.max(0, capacity - 5) do
@@ -183,8 +183,10 @@ local function bossScene(players)
 end
 
 function SETUPS.BossCrowd()
-	-- Đưa MỌI người trong server (Studio: Test > Clients and Servers, 3–4 người) tới chỗ boss
+	-- Đưa MỌI người trong server (Studio: Test > Clients and Servers, 3–4 người) tới chỗ boss;
+	-- FilmCrowd tăng -> các cửa sổ dev khác tự thả câu vào boss và tự đánh (client AutoDirector.crowd)
 	bossScene(Players:GetPlayers())
+	workspace:SetAttribute("FilmCrowd", (workspace:GetAttribute("FilmCrowd") or 0) + 1)
 end
 
 function SETUPS.BossDodge(player)

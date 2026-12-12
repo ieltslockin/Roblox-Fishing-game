@@ -1,8 +1,12 @@
 -- DevController: bảng thử cho chủ game + CHẾ ĐỘ QUAY PHIM. Nút "THỬ" và "🎬" chỉ hiện khi server đặt attribute
 -- DevPanel = true trên người chơi (Studio hoặc UserId trong Config.Dev.Admins). Server vẫn kiểm lại quyền ở mọi lệnh.
 --
--- Quay phim (Shared/FilmScenes): bấm 🎬 hoặc phím ` / F2 -> chọn cảnh -> server dựng cảnh (DevCommand "Scene"),
--- client ẩn 2 nút dev cho khung hình sạch, mở sẵn bảng cần quay và hiện thẻ nhắc (tự ẩn, bấm để tắt).
+-- Quay phim (Shared/FilmScenes): bấm 🎬 hoặc phím F2 / ` -> bảng chọn chế độ:
+--   * TỰ ĐỘNG: Controllers/AutoDirector chạy hết các cảnh, nhân vật tự lái, quay video từng cảnh (CaptureService)
+--     rồi mời lưu vào thư viện Captures. Bấm F2 / ` lần nữa để dừng.
+--   * THỦ CÔNG: chọn từng cảnh -> server dựng cảnh (DevCommand "Scene"), client ẩn 2 nút dev cho khung hình sạch,
+--     mở sẵn bảng cần quay và hiện thẻ nhắc (tự ẩn, bấm để tắt).
+-- Cảnh boss đông người: mọi cửa sổ dev khác tự vào trận (attribute FilmCrowd trên workspace).
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -11,6 +15,8 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local FilmScenes = require(Shared.FilmScenes)
 local Locale = require(Shared.Locale)
 local Net = require(Shared.Net)
+
+local AutoDirector = require(script.Parent:WaitForChild("AutoDirector"))
 
 local UI = script.Parent.Parent:WaitForChild("UI")
 local UIKit = require(UI.UIKit)
@@ -21,6 +27,10 @@ local DevController = {}
 local ctx
 local window
 local director
+local chooser
+local recordButton
+local recordVideo = true
+local crowdIgnoreUntil = 0
 local openButton
 local filmButton
 local cueCard
@@ -53,6 +63,7 @@ local function refreshVisible()
 	if not allowed() then
 		window:Close()
 		director:Close()
+		chooser:Close()
 	end
 end
 
@@ -62,18 +73,25 @@ local function hideCue()
 	cueCard.Visible = false
 end
 
-local function showCue(scene)
+local function showCard(title, body, seconds)
 	cueToken += 1
 	local token = cueToken
-	cueCard.Title.Text =
-		Locale.T("Retention.FilmCueTitle", scene.Id, Locale.T("Retention.FilmScene" .. scene.Id))
-	cueCard.Body.Text = Locale.T("Retention.FilmCue" .. scene.Id)
+	cueCard.Title.Text = title
+	cueCard.Body.Text = body
 	cueCard.Visible = true
-	task.delay(CUE_SECONDS, function()
+	task.delay(seconds, function()
 		if cueToken == token then
 			cueCard.Visible = false
 		end
 	end)
+end
+
+local function showCue(scene)
+	showCard(
+		Locale.T("Retention.FilmCueTitle", scene.Id, Locale.T("Retention.FilmScene" .. scene.Id)),
+		Locale.T("Retention.FilmCue" .. scene.Id),
+		CUE_SECONDS
+	)
 end
 
 local function buildCue()
@@ -134,6 +152,9 @@ local function playScene(scene)
 	window:Close()
 	filming = true
 	refreshVisible()
+	if scene.Setup == "BossCrowd" then
+		crowdIgnoreUntil = os.clock() + 5 -- thủ công: cửa sổ này do bạn điều khiển, chỉ cửa sổ khác tự vào trận
+	end
 	Net.fireServer("DevCommand", "Scene", scene.Id)
 	showCue(scene)
 	if scene.Open then
@@ -144,7 +165,7 @@ local function playScene(scene)
 end
 
 local function buildDirector()
-	director = UIKit.window(ctx.Gui, "Retention.FilmTitle", 700, 600, { Popup = true })
+	director = UIKit.window(ctx.Gui, "Retention.FilmPickTitle", 700, 600, { Popup = true })
 	local hint = UIKit.label({
 		Text = Locale.T("Retention.FilmHint"),
 		TextSize = 15,
@@ -196,14 +217,139 @@ local function buildDirector()
 	end
 end
 
+-- ===== Tự động =====
+local function autoReport(report)
+	filming = false
+	refreshVisible()
+	local lines = {}
+	if report.Stopped then
+		table.insert(lines, Locale.T("Retention.FilmStopped"))
+	end
+	table.insert(lines, Locale.T("Retention.FilmDone", report.Done, report.Clips))
+	if report.Skipped > 0 then
+		table.insert(lines, Locale.T("Retention.FilmSkipped", report.Skipped))
+	end
+	if report.Saved then
+		table.insert(lines, Locale.T("Retention.FilmSaved"))
+	elseif report.RecordError then
+		table.insert(lines, Locale.T("Retention.FilmNoRecord", report.RecordError))
+	end
+	if report.Error then
+		table.insert(lines, Locale.T("Retention.FilmError", report.Error))
+	end
+	showCard(Locale.T("Retention.FilmDoneTitle"), table.concat(lines, "\n"), 30)
+end
+
+local function startAuto()
+	chooser:Close()
+	director:Close()
+	window:Close()
+	filming = true
+	refreshVisible()
+	AutoDirector.start(ctx, {
+		Record = recordVideo,
+		OnStatus = function(index, total, scene)
+			if not index then
+				hideCue()
+				return
+			end
+			showCard(
+				Locale.T(
+					"Retention.FilmAutoStatus",
+					index,
+					total,
+					Locale.T("Retention.FilmScene" .. scene.Id)
+				),
+				Locale.T("Retention.FilmCue" .. scene.Id),
+				10
+			)
+		end,
+		OnDone = autoReport,
+	})
+end
+
+local function refreshRecordButton()
+	Locale.bind(recordButton, if recordVideo then "Retention.FilmRecordOn" else "Retention.FilmRecordOff")
+end
+
+local function buildChooser()
+	chooser = UIKit.window(ctx.Gui, "Retention.FilmTitle", 560, 400, { Popup = true })
+	local hint = UIKit.label({
+		Text = Locale.T("Retention.FilmModeHint"),
+		TextSize = 15,
+		TextColor3 = Theme.SubText,
+		TextWrapped = true,
+		Size = UDim2.new(1, 0, 0, 44),
+		Parent = chooser.Content,
+	})
+	Locale.bind(hint, "Retention.FilmModeHint")
+	local modes = {
+		{
+			Key = "Retention.FilmAuto",
+			Desc = "Retention.FilmAutoDesc",
+			Color = Theme.Good,
+			OnClick = startAuto,
+		},
+		{
+			Key = "Retention.FilmManual",
+			Desc = "Retention.FilmManualDesc",
+			Color = Theme.MenuColors.Map,
+			OnClick = function()
+				chooser:Close()
+				director:Open()
+			end,
+		},
+	}
+	for index, mode in modes do
+		local y = 52 + (index - 1) * 104
+		UIKit.button({
+			TextKey = mode.Key,
+			TextSize = 24,
+			BackgroundColor3 = mode.Color,
+			Position = UDim2.fromOffset(0, y),
+			Size = UDim2.new(1, 0, 0, 58),
+			Parent = chooser.Content,
+		}, mode.OnClick)
+		local desc = UIKit.label({
+			Text = Locale.T(mode.Desc),
+			TextSize = 14,
+			TextColor3 = Theme.SubText,
+			Position = UDim2.fromOffset(4, y + 62),
+			Size = UDim2.new(1, -8, 0, 32),
+			TextWrapped = true,
+			Parent = chooser.Content,
+		})
+		Locale.bind(desc, mode.Desc)
+	end
+	recordButton = UIKit.button({
+		TextKey = "Retention.FilmRecordOn",
+		TextSize = 16,
+		BackgroundColor3 = Theme.PanelDark,
+		Position = UDim2.fromOffset(0, 262),
+		Size = UDim2.new(1, 0, 0, 40),
+		Parent = chooser.Content,
+	}, function()
+		recordVideo = not recordVideo
+		refreshRecordButton()
+	end)
+end
+
 local function toggleDirector()
 	if not allowed() then
+		return
+	end
+	if AutoDirector.isRunning() then
+		AutoDirector.stop() -- đang quay tự động: F2 / ` = dừng (OnDone hiện báo cáo)
 		return
 	end
 	filming = false
 	refreshVisible()
 	hideCue()
-	director:Toggle()
+	if director:IsOpen() then
+		director:Close()
+		return
+	end
+	chooser:Toggle()
 end
 
 function DevController:Init(context)
@@ -269,6 +415,7 @@ function DevController:Init(context)
 		Parent = ctx.Gui,
 	}, toggleDirector)
 	buildDirector()
+	buildChooser()
 	cueCard = buildCue()
 end
 
@@ -278,6 +425,12 @@ function DevController:Start()
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and HOTKEYS[input.KeyCode] then
 			toggleDirector()
+		end
+	end)
+	-- Cảnh boss đông người: cửa sổ dev này tự thả câu vào boss và tự đánh
+	workspace:GetAttributeChangedSignal("FilmCrowd"):Connect(function()
+		if allowed() and os.clock() >= crowdIgnoreUntil and not AutoDirector.isRunning() then
+			AutoDirector.crowd(ctx)
 		end
 	end)
 end

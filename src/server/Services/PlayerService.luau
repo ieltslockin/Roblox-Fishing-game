@@ -278,8 +278,9 @@ function PlayerService:AddXP(player, amount)
 	self:Changed(player, leveled)
 end
 
--- Bảng thử / quay phim: lên thẳng cấp `level` (cộng điểm tiềm năng như lên cấp thường, chỉ một thông báo)
-function PlayerService:DevSetLevel(player, level)
+-- Bảng thử / quay phim: lên thẳng cấp `level` (cộng điểm tiềm năng như lên cấp thường, chỉ một thông báo;
+-- silent = true: không thông báo — khung hình quay phim sạch)
+function PlayerService:DevSetLevel(player, level, silent)
 	local data = self:GetData(player)
 	level = math.clamp(math.floor(level), 1, Config.MaxLevel)
 	if not data or data.Level >= level then
@@ -289,7 +290,9 @@ function PlayerService:DevSetLevel(player, level)
 	data.StatPoints += points
 	data.Level = level
 	data.XP = 0
-	self:NotifyT(player, "LevelUp", "Server.LevelUp", data.Level, points)
+	if not silent then
+		self:NotifyT(player, "LevelUp", "Server.LevelUp", data.Level, points)
+	end
 	self:Changed(player, true)
 	self.Events.LevelChanged:Fire(player, data.Level)
 end

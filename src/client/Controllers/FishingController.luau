@@ -33,7 +33,8 @@ FishingController.Phase = "Idle" -- Idle | Waiting | Intro | Reeling | Resolving
 local ctx
 local selectedBait = nil
 local selectedGroundBait = nil
-local reel = nil -- { SessionId, Sim, Toggles, LastHolding, Accumulator }
+local reel = nil -- { SessionId, Sim, Toggles, LastHolding, Accumulator, Policy }
+local autoReel = false -- chế độ quay tự động (Controllers/AutoDirector): tự giữ / nhả theo chiến thuật tính trước
 local holdSources = { Key = false, Mouse = false, Button = false }
 local mouseDown = nil -- { Position, Time } lần nhấn chuột trái gần nhất (để phân biệt bấm với kéo camera)
 local panel = {}
@@ -205,6 +206,17 @@ function FishingController:TapWater(screenPosition)
 	if not hit then
 		return false
 	end
+	return self:AutoFishAt(hit)
+end
+
+-- Thả câu vào một điểm trên mặt nước (chạm nước, hoặc chế độ quay tự động)
+function FishingController:AutoFishAt(hit)
+	if self.Phase ~= "Idle" and self.Phase ~= "Waiting" then
+		return false
+	end
+	if ctx.CombatController and ctx.CombatController:IsFighting() then
+		return false
+	end
 	ripple(hit)
 	ensureSelection()
 	Net.fireServer("AutoFish", hit, selectedGroundBait, selectedBait)
@@ -372,7 +384,7 @@ local function stepReel(dt)
 	while reel.Accumulator >= ReelSim.DT and steps < 10 do
 		reel.Accumulator -= ReelSim.DT
 		steps += 1
-		local holding = isHolding()
+		local holding = if reel.Policy then reel.Policy(reel.Sim) else isHolding()
 		if holding ~= reel.LastHolding then
 			table.insert(reel.Toggles, reel.Sim.Step + 1)
 			reel.LastHolding = holding
@@ -388,6 +400,37 @@ local function stepReel(dt)
 	updateReelPanel()
 end
 
+-- Chế độ tự động: thử các ngưỡng (lực căng, thể lực) trên chính mô phỏng của lượt cắn (cùng seed với server)
+-- và trả về chiến thuật kéo lên được cá; không có thì dùng ngưỡng mặc định.
+local function planAutoReel(params, seed)
+	local function policyFor(tension, stamina)
+		return function(state)
+			return not state.Thrashing
+				and state.Tension < tension
+				and state.Stamina > params.StaminaMax * stamina
+		end
+	end
+	for _, tension in { 0.75, 0.6, 0.85, 0.5, 0.92, 0.4, 0.3 } do
+		for _, stamina in { 0.12, 0.3, 0.5, 0.05 } do
+			local policy = policyFor(tension, stamina)
+			local state = ReelSim.new(params, seed)
+			local guard = 0
+			while not state.Result and guard < 20000 do
+				guard += 1
+				ReelSim.step(state, policy(state))
+			end
+			if state.Result == "Caught" then
+				return policy
+			end
+		end
+	end
+	return policyFor(0.75, 0.12)
+end
+
+function FishingController:SetAutoReel(enabled)
+	autoReel = enabled == true
+end
+
 local function startReel(payload)
 	reel = {
 		SessionId = payload.SessionId,
@@ -395,6 +438,7 @@ local function startReel(payload)
 		Toggles = {},
 		LastHolding = false,
 		Accumulator = 0,
+		Policy = if autoReel then planAutoReel(payload.Params, payload.Seed) else nil,
 	}
 	FishingController.Phase = "Reeling"
 	CharacterFX.setReeling(true)

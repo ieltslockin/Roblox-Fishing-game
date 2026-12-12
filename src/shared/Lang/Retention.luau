@@ -83,6 +83,43 @@ return {
 		en = "Pick a shot to jump straight in. Dev buttons hide for a clean frame — press ` or F2 to reopen.",
 	},
 	FilmPlay = { vi = "Quay", en = "Go" },
+	FilmModeHint = {
+		vi = "F2 hoặc ` để mở / dừng. Tự động: nhân vật tự chạy hết các cảnh, game tự quay từng cảnh rồi mời lưu vào Captures.",
+		en = "F2 or ` to open / stop. Auto: the character plays every shot by itself and the game records each one, then offers to save them to Captures.",
+	},
+	FilmAuto = { vi = "▶ TỰ ĐỘNG", en = "▶ AUTO" },
+	FilmAutoDesc = {
+		vi = "Chạy lần lượt các cảnh (~4 phút), nhân vật tự lái, tự đặt góc máy.",
+		en = "Plays every shot in order (~4 min) with autopilot and camera angles.",
+	},
+	FilmManual = { vi = "☰ THỦ CÔNG", en = "☰ MANUAL" },
+	FilmManualDesc = {
+		vi = "Chọn từng cảnh và tự điều khiển như bình thường.",
+		en = "Pick each shot and play it yourself.",
+	},
+	FilmRecordOn = { vi = "🔴 Quay video: BẬT", en = "🔴 Record video: ON" },
+	FilmRecordOff = { vi = "⚪ Quay video: TẮT", en = "⚪ Record video: OFF" },
+	FilmPickTitle = { vi = "🎬 Chọn cảnh (thủ công)", en = "🎬 Pick a shot (manual)" },
+	FilmAutoStatus = { vi = "🎬 Tự động %d/%d · %s", en = "🎬 Auto %d/%d · %s" },
+	FilmStopped = {
+		vi = "⏹ Đã dừng quay tự động giữa chừng.",
+		en = "⏹ Auto shoot stopped midway.",
+	},
+	FilmDoneTitle = { vi = "🎬 Quay xong", en = "🎬 Shoot finished" },
+	FilmDone = { vi = "Xong %d cảnh, %d đoạn video.", en = "%d shots done, %d video clips." },
+	FilmSaved = {
+		vi = "Roblox đã mời lưu video vào thư viện Captures (menu Roblox → Captures).",
+		en = "Roblox offered to save the videos to your Captures gallery (Roblox menu → Captures).",
+	},
+	FilmNoRecord = {
+		vi = "Không quay được bằng Roblox (%s). Có thể Studio chưa hỗ trợ: chạy trong Roblox thật, hoặc bấm Win+Alt+R (Xbox Game Bar) để Windows quay ra file MP4.",
+		en = "Roblox could not record (%s). Studio may not support it: run in the real Roblox app, or press Win+Alt+R (Xbox Game Bar) to record an MP4.",
+	},
+	FilmSkipped = {
+		vi = "Bỏ qua %d cảnh (boss đông người cần từ 2 người chơi).",
+		en = "Skipped %d shot(s) (crowded boss needs 2+ players).",
+	},
+	FilmError = { vi = "Lỗi: %s", en = "Error: %s" },
 	FilmCueTitle = { vi = "🎬 Cảnh %d · %s", en = "🎬 Shot %d · %s" },
 	FilmSection1 = { vi = "Mục 1 · Mở đầu", en = "Part 1 · Opening" },
 	FilmSection4 = { vi = "Mục 4 · Game của tôi", en = "Part 4 · My game" },

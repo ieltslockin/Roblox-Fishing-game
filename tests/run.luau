@@ -39,6 +39,7 @@ local MODULES = {
 	"RetentionData",
 	"MarketRules",
 	"NpcFunRules",
+	"FilmScenes",
 }
 for _, name in MODULES do
 	test("nạp module " .. name, function()
@@ -2168,6 +2169,25 @@ test("Ông Tám: đấm / đá / hồi bầm / pha bị đá", function()
 	end
 	for _, phase in Rules.PHASES do
 		check(seen[phase.Name], "thiếu pha " .. phase.Name)
+	end
+end)
+
+test("chế độ quay phim: cảnh tự động hợp lệ, đủ lời vi/en", function()
+	local FilmScenes = Loader.shared("FilmScenes")
+	local Locale = Loader.shared("Locale")
+	local seen = {}
+	for _, id in FilmScenes.AutoOrder do
+		local scene = FilmScenes.ById[id]
+		check(scene ~= nil, "AutoOrder có cảnh lạ " .. tostring(id))
+		check(not seen[id], "AutoOrder lặp cảnh " .. id)
+		seen[id] = true
+		check(scene.Camera and scene.Camera.Distance > 0, "cảnh " .. id .. " thiếu góc máy")
+	end
+	for _, scene in FilmScenes.List do
+		for _, prefix in { "Retention.FilmScene", "Retention.FilmCue" } do
+			local entry = Locale.Strings[prefix .. scene.Id]
+			check(entry and entry.vi and entry.en, "thiếu lời " .. prefix .. scene.Id)
+		end
 	end
 end)
 
